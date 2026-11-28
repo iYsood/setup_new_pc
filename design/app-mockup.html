@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>D7M Services — App mockup</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJkN20tZyIgeDE9IjgiIHkxPSI0IiB4Mj0iNTYiIHkyPSI2MCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4QjVDRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiM2QTRDRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTlEM0YwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNMzIgMyA1NyAxNy41djI5TDMyIDYxIDcgNDYuNXYtMjlaIiBmaWxsPSJ1cmwoI2Q3bS1nKSIvPgogIDxwYXRoIGQ9Ik0zMiA3LjYgNTMgMTkuOHYyNC40TDMyIDU2LjQgMTEgNDQuMlYxOS44WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjIyIi8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMTkgMThoMTRjOC44IDAgMTQgNS44IDE0IDE0cy01LjIgMTQtMTQgMTRIMTlabTcgNnYxNmg2LjVjNC42IDAgNy41LTMuMSA3LjUtOHMtMi45LTgtNy41LThaIi8+CiAgPHBhdGggZD0iTTQxIDEyaDVMMjkgNTJoLTVaIiBmaWxsPSJ1cmwoI2Q3bS1nKSIvPgogIDxwYXRoIGQ9Ik00MyAxMmgzTDI5IDUyaC0zWiIgZmlsbD0iI0U3Qzc3QiIgZmlsbC1vcGFjaXR5PSIuOSIvPgo8L3N2Zz4K">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --grad:linear-gradient(135deg,#8B5CFF 0%,#6A4CFF 55%,#19D3F0 100%);
+  --bg:#ECEBF3;--canvas:#F4F3F9;--surface:#FFFFFF;--surface-2:#F8F7FC;--hover:#F1EFF9;
+  --border:#E4E2EE;--border-2:#D6D3E4;--text:#14131C;--muted:#6B6880;--faint:#9C99AF;
+  --primary:#6A4CFF;--primary-soft:#EEEAFF;--cyan:#0AA9C8;--cyan-soft:#E2F7FB;--gold:#B98A2E;--gold-soft:#FBF3E1;
+  --ok:#0F9F68;--ok-soft:#E3F6EE;--bad:#E23D5A;--bad-soft:#FDE8EC;--warn:#B7791F;--warn-soft:#FDF3E1;
+  --shadow:0 1px 2px rgba(20,19,28,.04),0 8px 24px rgba(20,19,28,.06);
+  --win-shadow:0 30px 80px rgba(40,30,90,.18),0 2px 8px rgba(20,19,28,.08);
+}
+[data-theme=dark]{
+  --bg:#05050A;--canvas:#0A0A10;--surface:#13131C;--surface-2:#181824;--hover:#1E1E2C;
+  --border:#252534;--border-2:#33334A;--text:#EDEBF7;--muted:#9592AD;--faint:#65627C;
+  --primary:#8B6CFF;--primary-soft:#211A45;--cyan:#22D3EE;--cyan-soft:#0B2A33;--gold:#E7C77B;--gold-soft:#2A2312;
+  --ok:#1FC98A;--ok-soft:#0C2A1F;--bad:#FF4D6A;--bad-soft:#33111A;--warn:#F2B84B;--warn-soft:#2E2210;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --win-shadow:0 40px 120px rgba(106,76,255,.18),0 2px 8px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;transition:background .3s}
+[dir=rtl] body,[dir=rtl] button,[dir=rtl] input{font-family:'IBM Plex Sans Arabic',Inter,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.win{width:1240px;height:800px;background:var(--canvas);border-radius:14px;border:1px solid var(--border);box-shadow:var(--win-shadow);display:grid;grid-template-rows:48px 1fr 30px;overflow:hidden;transition:background .3s,border-color .3s}
+.title{display:flex;align-items:center;gap:12px;padding-inline:14px 0;border-bottom:1px solid var(--border);background:var(--surface)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:26px;height:26px}
+.brand b{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:900;font-size:15px;letter-spacing:.5px}
+.brand span{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:600;letter-spacing:3px;font-size:11px;color:var(--muted)}
+.search{margin-inline-start:28px;display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:0 10px;height:30px;width:300px;color:var(--faint);font-size:13px}
+.tb-actions{margin-inline-start:auto;display:flex;align-items:center;gap:4px}
+.icon-btn{height:32px;min-width:32px;padding:0 9px;border-radius:8px;display:flex;align-items:center;gap:6px;justify-content:center;color:var(--muted);font-size:13px;font-weight:500}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.icon-btn i{font-size:18px}
+.wc{display:flex;margin-inline-start:8px}
+.wc span{width:46px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px}
+.wc span:last-child:hover{background:#E81123;color:#fff}
+.body{display:grid;grid-template-columns:220px 1fr;min-height:0}
+.side{border-inline-end:1px solid var(--border);background:var(--surface);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.nav{display:flex;align-items:center;gap:11px;height:40px;padding:0 12px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:500;position:relative;width:100%;text-align:start}
+.nav i{font-size:19px}
+.nav:hover{background:var(--hover);color:var(--text)}
+.nav.on{background:var(--primary-soft);color:var(--primary)}
+.nav.on::before{content:"";position:absolute;inset-inline-start:-10px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--grad)}
+.nav .count{margin-inline-start:auto;font-size:11px;background:var(--bad-soft);color:var(--bad);border-radius:20px;padding:1px 7px;font-weight:600}
+.side-sec{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;letter-spacing:2px;font-size:11px;color:var(--faint);padding:14px 12px 6px;text-transform:uppercase}
+.ready{margin-top:auto;border-radius:14px;padding:14px;background:var(--surface-2);border:1px solid var(--border)}
+.ready small{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;letter-spacing:2px;font-size:11px;color:var(--faint);text-transform:uppercase}
+.ready .n{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:26px;margin:4px 0 8px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar{height:6px;border-radius:6px;background:var(--border);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--grad);border-radius:6px;transition:width .25s}
+.bar.cy>i{background:linear-gradient(90deg,#19D3F0,#6A4CFF)}
+.main{overflow:auto;padding:26px 30px 30px;min-width:0}
+.main::-webkit-scrollbar{width:10px}.main::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:10px;border:3px solid var(--canvas)}
+.eyebrow{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;letter-spacing:3px;font-size:12px;color:var(--primary);text-transform:uppercase}
+h1{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;font-size:30px;letter-spacing:.3px;line-height:1.15;margin-top:2px}
+[dir=rtl] h1{font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;font-weight:600;font-size:26px}
+[dir=rtl] .eyebrow,[dir=rtl] .side-sec,[dir=rtl] .ready small{letter-spacing:0;font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;font-weight:600}
+.lead{color:var(--muted);font-size:14px;margin-top:6px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:20px}
+.btn{height:38px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn i{font-size:17px}
+.btn.pri{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(106,76,255,.35)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sec{background:var(--surface);border:1px solid var(--border-2)}
+.btn.sec:hover{background:var(--hover)}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:9px}
+.btn.ghost{color:var(--muted)}
+.btn.ghost:hover{background:var(--hover);color:var(--text)}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.hero{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:14px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);transition:background .3s,border-color .2s}
+.ring{padding:16px 22px;display:flex;align-items:center;gap:16px}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+[dir=rtl] .ring svg{transform:rotate(-90deg) scaleY(-1)}
+.ring .big{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:24px}
+.stat{padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.stat small{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.stat b{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:24px}
+.stat em{font-style:normal;font-size:12px;color:var(--faint)}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.chip{height:32px;padding:0 13px;border-radius:9px;font-size:13px;font-weight:500;color:var(--muted);border:1px solid transparent}
+.chip:hover{background:var(--hover)}
+.chip.on{background:var(--surface);border-color:var(--border-2);color:var(--text);box-shadow:var(--shadow)}
+.chip span{color:var(--faint);margin-inline-start:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.app{padding:16px;display:flex;flex-direction:column;gap:12px;position:relative}
+.app:hover{border-color:var(--border-2)}
+.app.active{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft),var(--shadow)}
+.app-top{display:flex;align-items:flex-start;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;background:var(--surface-2);border:1px solid var(--border);color:var(--primary)}
+.app h3{font-size:14.5px;font-weight:600;line-height:1.3}
+.app p{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+.pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.q{background:var(--primary-soft);color:var(--primary)}
+.pill.run{background:var(--cyan-soft);color:var(--cyan)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.gold{background:var(--gold-soft);color:var(--gold)}
+.pill.gold::before{display:none}
+.app .st{margin-inline-start:auto}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:2px 7px;direction:ltr}
+.app-foot{display:flex;align-items:center;gap:8px;margin-top:auto}
+.app-foot .ver{font-size:12px;color:var(--faint);direction:ltr}
+.app-foot .btn{margin-inline-start:auto}
+.prog{display:flex;flex-direction:column;gap:6px}
+.prog .row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.prog .row b{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:700;font-size:12px;color:var(--text)}
+.prog .row .ph{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--text)}
+.steps{display:flex;gap:6px;font-size:11px;color:var(--faint)}
+.steps span{display:flex;align-items:center;gap:4px}
+.steps .done{color:var(--ok)}.steps .now{color:var(--primary);font-weight:600}
+.dock{position:sticky;bottom:-30px;margin:20px -30px -30px;padding:12px 30px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;gap:16px;box-shadow:0 -10px 30px rgba(20,19,28,.05)}
+.dock .lbl{font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.dock .lbl small{font-weight:400;color:var(--muted)}
+.dock .bar{flex:1;height:8px}
+.dock b{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:14px;min-width:48px;text-align:end}
+.status{display:flex;align-items:center;gap:16px;padding:0 14px;border-top:1px solid var(--border);background:var(--surface);font-size:11.5px;color:var(--muted)}
+.status span{display:flex;align-items:center;gap:5px}
+.status i{font-size:14px}
+.status .r{margin-inline-start:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.off{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.svc{padding:20px;display:flex;flex-direction:column;gap:16px}
+.svc-h{display:flex;align-items:center;gap:14px}
+.svc-h .logo{width:52px;height:52px;font-size:28px}
+.svc-h h3{font-size:17px;font-weight:600}
+.svc-h p{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px;margin-top:3px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kv div{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.kv small{font-size:11px;color:var(--faint);display:block}
+.kv b{font-size:14px;font-weight:600;direction:ltr;display:inline-block;margin-top:2px}
+.acts{display:flex;gap:8px}
+.acts .btn{flex:1}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links button{font-size:12px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);display:flex;align-items:center;gap:6px;color:var(--muted)}
+.links button:hover{color:var(--text);border-color:var(--border-2)}
+.links i{font-size:15px}
+.toggle{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);padding-top:14px;border-top:1px solid var(--border)}
+.sw{width:38px;height:22px;border-radius:22px;background:var(--border-2);position:relative;transition:background .2s;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:inset-inline-start .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--primary)}
+.sw.on::after{inset-inline-start:19px}
+.alert{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.alert i{font-size:17px;margin-top:1px}
+.alert b{color:var(--text);font-weight:600}
+.list{padding:6px 18px}
+.li{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--border)}
+.li:first-child{border-top:0}
+.li .logo{width:42px;height:42px;font-size:22px}
+.li .t{flex:1;min-width:0}
+.li h4{font-size:14px;font-weight:600;direction:ltr;text-align:start}
+[dir=rtl] .li h4{text-align:right}
+.li p{font-size:12px;color:var(--muted);margin-top:2px}
+.li .prog{width:230px}
+.hw{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.hw .card{padding:14px 16px}
+.hw small{font-size:11px;color:var(--faint);display:flex;align-items:center;gap:6px;font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+[dir=rtl] .hw small{font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;letter-spacing:0}
+.hw b{display:block;font-size:13.5px;font-weight:600;margin-top:6px;direction:ltr;text-align:start}
+[dir=rtl] .hw b{text-align:right}
+.scan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:60px 20px;text-align:center;color:var(--muted);font-size:14px}
+.radar{width:90px;height:90px;border-radius:50%;border:2px solid var(--primary-soft);position:relative;display:flex;align-items:center;justify-content:center}
+.radar i{font-size:36px;color:var(--primary)}
+.radar.spin::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:var(--primary);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.php{padding:20px;display:flex;flex-direction:column;gap:14px;cursor:pointer;position:relative}
+.php.on{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft),var(--shadow)}
+.php .v{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:900;font-size:40px;line-height:1}
+.php .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--border-2);position:absolute;top:20px;inset-inline-end:20px}
+.php.on .radio{border-color:var(--primary);background:radial-gradient(circle,var(--primary) 45%,transparent 50%)}
+.ext{display:flex;flex-wrap:wrap;gap:8px}
+.ext label{display:flex;align-items:center;gap:8px;font-size:12.5px;border:1px solid var(--border);background:var(--surface-2);border-radius:9px;padding:7px 10px;cursor:pointer;direction:ltr}
+.ext input{accent-color:var(--primary)}
+.path{font-family:Consolas,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;direction:ltr;color:var(--muted);line-height:1.8}
+.path b{color:var(--primary);font-weight:600}
+.log{font-family:Consolas,monospace;font-size:12.5px;padding:8px 0}
+.log div{display:flex;gap:12px;padding:8px 18px;border-top:1px solid var(--border);direction:ltr}
+.log div:first-child{border-top:0}
+.log time{color:var(--faint);flex-shrink:0}
+.log .lv{width:52px;flex-shrink:0;font-weight:700}
+.lv.i{color:var(--cyan)}.lv.s{color:var(--ok)}.lv.w{color:var(--warn)}
+.set{padding:6px 20px}
+.set-row{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--border)}
+.set-row:first-child{border-top:0}
+.set-row .t{flex:1}
+.set-row h4{font-size:14px;font-weight:600}
+.set-row p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.seg button{height:30px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:6px}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.wl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.wl label{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;cursor:pointer;background:var(--surface-2)}
+.wl label.on{border-color:var(--primary);background:var(--primary-soft)}
+.wl input{accent-color:var(--primary);width:16px;height:16px}
+.sec-title{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;font-size:17px;letter-spacing:.5px;margin:22px 0 10px}
+[dir=rtl] .sec-title{font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;font-weight:600;font-size:16px}
+.toast{position:fixed;bottom:40px;inset-inline-end:40px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--win-shadow);padding:12px 16px;display:flex;gap:10px;align-items:center;font-size:13px;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none}
+.toast.show{transform:none;opacity:1}
+.toast i{color:var(--ok);font-size:20px}
+.fade{animation:fd .25s ease}
+@keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.win{position:relative}
+.mono{font-family:Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+.btn:disabled{opacity:.42;cursor:not-allowed;filter:none;transform:none}
+.tip{position:relative}
+.tip:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--surface);font:500 11.5px/1.3 Inter,'IBM Plex Sans Arabic','Segoe UI',sans-serif;padding:6px 9px;border-radius:7px;white-space:nowrap;z-index:60;pointer-events:none;box-shadow:var(--shadow)}
+.tip:hover::before{content:"";position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--text);z-index:60}
+.svc-tools{display:flex;gap:4px;flex-shrink:0}
+.svc-tools .icon-btn{border:1px solid var(--border);background:var(--surface-2)}
+.svc-h h3,.svc-h p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc-h>.pill{flex-shrink:0}
+.kv b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.alert{align-items:center}
+.alert .btn{flex-shrink:0}
+.app h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-top{align-items:center}
+.li h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbd{font-size:10.5px;opacity:.75;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:0 4px;margin-inline-start:4px;font-weight:500}
+.ed-body{flex:1;display:grid;grid-template-columns:210px 1fr;min-height:0}
+.ed-files{border-inline-end:1px solid var(--border);padding:10px 8px;overflow:auto;background:var(--surface-2)}
+.ed-f{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;border-radius:8px;font-size:12.5px;color:var(--muted);font-family:Consolas,monospace;text-align:start}
+.ed-f span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
+.ed-f:hover{background:var(--hover);color:var(--text)}
+.ed-f.on{background:var(--primary-soft);color:var(--primary)}
+.ed-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex-shrink:0}
+.ed-ro{font-family:Inter,'IBM Plex Sans Arabic',sans-serif;font-size:10px;color:var(--faint)}
+.ed-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ed-bar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:13px}
+.ed-bar .icon-btn{height:28px;min-width:28px}
+.ed-ban{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:12.5px;background:var(--primary-soft);color:var(--text);border-bottom:1px solid var(--border);animation:fd .2s ease}
+.ed-ban.warn{background:var(--warn-soft)}
+.ed-ban.warn>i{color:var(--warn);font-size:18px}
+.ed-code{flex:1;display:flex;min-height:0;background:var(--canvas);direction:ltr}
+.ed-gut{margin:0;padding:12px 10px 12px 14px;font:12.5px/1.6 Consolas,monospace;color:var(--faint);text-align:right;overflow:hidden;user-select:none;border-right:1px solid var(--border);min-width:48px}
+.ed-code textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:12.5px/1.6 Consolas,monospace;padding:12px 14px;white-space:pre;overflow:auto;tab-size:4}
+.ed-code textarea[readonly]{color:var(--muted)}
+.tb-tools{display:flex;align-items:center;gap:2px;margin-inline-start:8px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.tb-tools .icon-btn{height:26px;min-width:30px;padding:0 7px;border-radius:7px}
+.tb-tools .icon-btn.on{background:var(--primary-soft);color:var(--primary)}
+.lang-badge{font-family:Rajdhani,'IBM Plex Sans Arabic','Segoe UI',sans-serif;font-weight:700;font-size:12px;letter-spacing:.5px}
+.overlay{position:absolute;inset:0;z-index:30;background:rgba(10,10,16,.42);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+.overlay.anim{animation:fo .2s ease}
+@keyframes fo{from{opacity:0}}
+.modal{width:780px;max-height:calc(100% - 56px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--win-shadow)}
+.anim .modal{animation:mi .28s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes mi{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.m-h{display:flex;align-items:flex-start;gap:14px;padding:20px 22px 16px;border-bottom:1px solid var(--border)}
+.m-h h2{font-size:18px;font-weight:600}
+.m-h p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.m-b{overflow:auto;padding:16px 22px;flex:1}
+.m-f{display:flex;align-items:center;gap:10px;padding:14px 22px;border-top:1px solid var(--border);background:var(--surface-2);border-radius:0 0 18px 18px}
+.m-f .sum{font-size:12.5px;color:var(--muted);margin-inline-end:auto}
+.m-f .sum b{color:var(--text);font-weight:600}
+.opts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opts .lbl{font-size:12px;color:var(--faint)}
+.grp{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;letter-spacing:2px;font-size:11.5px;color:var(--faint);text-transform:uppercase;margin:18px 0 8px}
+[dir=rtl] .grp{font-family:'IBM Plex Sans Arabic','Segoe UI',sans-serif;letter-spacing:0}
+.vrow{display:grid;grid-template-columns:18px 96px 1fr 120px 92px;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s}
+.vrow:hover{border-color:var(--border-2)}
+.vrow.on{border-color:var(--primary);background:var(--primary-soft)}
+.vrow.inst{cursor:default}
+.vrow input{accent-color:var(--primary);width:16px;height:16px}
+.vrow .vv{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:18px;direction:ltr;text-align:start}
+.vrow .vm{font-size:11.5px;color:var(--muted);direction:ltr;text-align:start;margin-top:5px}
+.vrow select{height:30px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);padding:0 8px;font:inherit;font-size:12.5px;direction:ltr;width:100%}
+.vrow .act{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;justify-content:flex-end;cursor:pointer}
+.note{display:flex;gap:8px;font-size:12px;color:var(--muted);line-height:1.55;align-items:flex-start}
+.note i{font-size:16px;flex-shrink:0}
+.pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pk label{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:9px 11px;cursor:pointer;background:var(--surface-2);transition:border-color .15s,background .15s;min-width:0}
+.pk label:hover{border-color:var(--border-2)}
+.pk label.on{border-color:var(--primary);background:var(--primary-soft)}
+.pk label.core{cursor:default;opacity:.8}
+.pk input{accent-color:var(--primary);width:15px;height:15px;flex-shrink:0}
+.pk b{font-size:13px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk small{font-size:11px;color:var(--faint);font-family:Consolas,monospace;direction:ltr;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.cores{display:flex;flex-wrap:wrap;gap:6px}
+.cmd{font-family:Consolas,monospace;font-size:12px;background:var(--canvas);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--muted);direction:ltr;margin:14px 0 10px;line-height:1.6;word-break:break-all;text-align:left}
+.cmd b{color:var(--primary);font-weight:600}
+.splash{position:absolute;inset:0;z-index:50;background:var(--canvas);display:flex;align-items:center;justify-content:center;transition:opacity .6s ease,transform .6s ease;overflow:hidden}
+.splash::before{content:"";position:absolute;inset:-20%;background:radial-gradient(38% 34% at 50% 36%,rgba(123,92,255,.20),transparent 70%),radial-gradient(28% 28% at 62% 62%,rgba(25,211,240,.12),transparent 70%)}
+.splash::after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(55% 55% at 50% 45%,#000,transparent);mask-image:radial-gradient(55% 55% at 50% 45%,#000,transparent);opacity:.6}
+.splash.out{opacity:0;transform:scale(1.05);pointer-events:none}
+.splash.gone{display:none}
+.sp-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:460px}
+.sp-logo{width:92px;height:92px;position:relative;animation:float 3s ease-in-out infinite}
+.sp-logo::before{content:"";position:absolute;inset:-16px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,#8B5CFF 80%,#19D3F0 100%);animation:sp 1.4s linear infinite;-webkit-mask:radial-gradient(circle,transparent 63%,#000 65%);mask:radial-gradient(circle,transparent 63%,#000 65%)}
+.sp-logo svg{width:100%;height:100%;filter:drop-shadow(0 14px 30px rgba(106,76,255,.45));position:relative}
+@keyframes float{50%{transform:translateY(-6px)}}
+.sp-name{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:900;font-size:40px;letter-spacing:1px;margin-top:30px;line-height:1}
+.sp-sub{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:600;letter-spacing:11px;font-size:13px;color:var(--muted);margin-top:8px;padding-inline-start:11px}
+.sp-bar{width:100%;margin-top:42px}
+.sp-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;font-size:13.5px}
+.sp-row b{font-family:Orbitron,'Segoe UI',sans-serif;font-weight:800;font-size:15px}
+.sp-stage{font-weight:500}
+.sp-detail{font-family:Consolas,monospace;font-size:11.5px;color:var(--faint);margin-top:9px;direction:ltr;text-align:left;height:16px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-list{display:grid;grid-template-columns:1fr 1fr;gap:9px 24px;margin-top:28px;width:100%}
+.sp-list div{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--faint);transition:color .2s}
+.sp-list div.now{color:var(--text);font-weight:500}
+.sp-list div.ok{color:var(--muted)}
+.mk{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border-2);flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#fff;line-height:1}
+.now .mk{border-color:var(--primary);border-top-color:transparent;animation:sp .8s linear infinite}
+.ok .mk{background:var(--ok);border-color:var(--ok)}
+.ok .mk::after{content:"\2713";font-weight:700}
+.sp-foot{position:absolute;bottom:22px;z-index:1;font-size:11.5px;color:var(--faint);display:flex;gap:10px}
+.win>.title,.win>.body,.win>.status{transition:opacity .5s .15s,filter .5s .15s}
+.win.booting>.title,.win.booting>.body,.win.booting>.status{opacity:0;filter:blur(6px)}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="title">
+    <div class="brand"><svg viewBox="0 0 64 64" aria-label="D7M"><defs><linearGradient id="d7m-g" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CFF"/><stop offset=".55" stop-color="#6A4CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#d7m-g)"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="url(#d7m-g)"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg><b>D7M</b><span>SERVICES</span></div>
+    <div class="search"><i class="ti ti-search"></i><span id="search-ph"></span></div>
+    <div class="tb-tools">
+      <button class="icon-btn" id="lang-btn" onclick="toggleLang()"><i class="ti ti-language"></i><span class="lang-badge" id="lang-lbl"></span></button>
+      <button class="icon-btn" id="theme-btn" onclick="toggleTheme()"><i class="ti ti-moon" id="theme-ic"></i></button>
+      <button class="icon-btn" id="set-btn" onclick="go('settings')"><i class="ti ti-settings"></i></button>
+    </div>
+    <div class="tb-actions">
+      <button class="icon-btn"><i class="ti ti-bell"></i></button>
+      <div class="wc"><span><i class="ti ti-minus"></i></span><span><i class="ti ti-square"></i></span><span><i class="ti ti-x"></i></span></div>
+    </div>
+  </div>
+  <div class="body">
+    <aside class="side" id="side"></aside>
+    <main class="main" id="main"></main>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="modal"></div>
+  <div class="splash" id="splash"></div>
+</div>
+<div class="toast" id="toast"><i class="ti ti-circle-check"></i><span id="toast-t"></span></div>
+
+<script>
+const T={
+en:{search:'Search apps, drivers, services…',lang:'العربية',navMain:'Workspace',apps:'Apps',services:'Services',drivers:'Drivers',php:'PHP environment',activity:'Activity',settings:'Settings',ready:'PC readiness',
+appsEy:'Fresh install',appsH:'Set up your PC in one go',appsL:'Pick what you need. D7M downloads, installs and adds everything to PATH for you.',installAll:'Install all',missingN:n=>`${n} missing`,
+installed:'Installed',missing:'Not installed',queued:'Queued',downloading:'Downloading',installing:'Installing',done:'Done',
+all:'All',fInst:'Installed',fMiss:'Missing',install:'Install',open:'Open',update:'Update',cancel:'Cancel',queuedBtn:'Queued',
+stApps:'Apps installed',stDown:'To download',stTime:'Estimated time',of:'of',min:'min',left:'left',
+dockIdle:'Queue is empty',dockRun:(a,b)=>`Installing ${a} of ${b}`,overall:'Overall',
+svcEy:'Local servers',svcH:'Services',svcL:'Start, stop and watch your web stack.',running:'Running',stopped:'Stopped',start:'Start',stop:'Stop',restart:'Restart',port:'Port',uptime:'Uptime',pid:'Process',autostart:'Start with Windows',
+portWarn:'<b>Port 80 is taken by IIS (W3SVC).</b> Apache will use 8080 until you stop it.',testCfg:'Config test passed',
+drvEy:'Hardware',drvH:'Drivers',drvL:'D7M reads your hardware and gets the official drivers and tools for it.',scan:'Scan hardware',rescan:'Scan again',scanning:'Reading hardware from Windows…',scanIdle:'Scan to detect your CPU, GPU, motherboard and devices without drivers.',
+cpu:'Processor',gpu:'Graphics',board:'Motherboard',ram:'Memory',uptodate:'Up to date',noDriver:'No driver',
+phpEy:'Runtime',phpH:'PHP environment',phpL:'Both versions stay installed. Pick which one is active in PATH and in Apache.',active:'Active',setActive:'Make active',ext:'Extensions',pathT:'How switching works',
+actEy:'History',actH:'Activity',actL:'Everything D7M did on this PC.',
+setEy:'Preferences',setH:'Settings',setL:'Language, look, and what gets installed.',language:'Language',languageD:'Interface language and layout direction',theme:'Theme',themeD:'Light by default. Switch anytime from the title bar.',light:'Light',dark:'Dark',
+vsT:'Visual Studio workloads',vsD:'Installed with Visual Studio Community',instDir:'Install folder',instDirD:'Where Apache, PHP and tools go',parallel:'Parallel downloads',parallelD:'Installs always run one at a time',
+admin:'Running as administrator',net:'Online',win:'Windows 11 Pro 24H2',toastDone:n=>`${n} installed`,
+desc:{rt:'VC++ 2005–2022, .NET, DirectX, Java',py:'pip included, added to PATH',node:'npm included, LTS channel',git:'Git Bash, Credential Manager',maria:'Server as a Windows service + HeidiSQL',apache:'Win64 VS17 build, set up as a service',php:'Thread safe builds for Apache',discord:'Voice and chat',atom:'Legacy, archived by GitHub',pulsar:'Community fork of Atom',vs:'.NET desktop + C++ desktop',steam:'Game launcher',office:'Word, Excel, PowerPoint, Outlook'},
+drv:{cpu:'AMD Chipset Drivers',gpu:'NVIDIA App (drivers)',board:'MSI Center',lan:'Realtek LAN · Windows Update',pci:'Unknown PCI device · Windows Update',audio:'Realtek Audio · Windows Update'}
+},
+ar:{search:'ابحث عن برنامج أو تعريف أو خدمة…',lang:'English',navMain:'مساحة العمل',apps:'البرامج',services:'الخدمات',drivers:'التعريفات',php:'بيئة PHP',activity:'السجل',settings:'الإعدادات',ready:'جاهزية الجهاز',
+appsEy:'فورمات جديد',appsH:'جهّز جهازك بضغطة وحدة',appsL:'اختر اللي تحتاجه، و D7M يحمّل ويثبّت ويضيف كل شي للـ PATH عنك.',installAll:'تثبيت الكل',missingN:n=>`${n} غير مثبت`,
+installed:'مثبت',missing:'غير مثبت',queued:'في الانتظار',downloading:'جارٍ التحميل',installing:'جارٍ التثبيت',done:'تم',
+all:'الكل',fInst:'المثبتة',fMiss:'الناقصة',install:'تثبيت',open:'فتح',update:'تحديث',cancel:'إلغاء',queuedBtn:'في الانتظار',
+stApps:'البرامج المثبتة',stDown:'حجم التحميل',stTime:'الوقت المتوقع',of:'من',min:'دقيقة',left:'متبقي',
+dockIdle:'قائمة الانتظار فاضية',dockRun:(a,b)=>`جارٍ تثبيت ${a} من ${b}`,overall:'الإجمالي',
+svcEy:'السيرفرات المحلية',svcH:'الخدمات',svcL:'شغّل وأوقف وراقب سيرفراتك.',running:'يعمل',stopped:'متوقف',start:'تشغيل',stop:'إيقاف',restart:'إعادة تشغيل',port:'المنفذ',uptime:'مدة التشغيل',pid:'العملية',autostart:'تشغيل تلقائي مع Windows',
+portWarn:'<b>المنفذ 80 مستخدم من IIS (W3SVC).</b> Apache بيستخدم 8080 لين توقفه.',testCfg:'فحص الإعدادات سليم',
+drvEy:'القطع',drvH:'التعريفات',drvL:'D7M يقرأ قطع جهازك ويجيب لها التعريفات والأدوات الرسمية.',scan:'فحص الجهاز',rescan:'إعادة الفحص',scanning:'جارٍ قراءة القطع من Windows…',scanIdle:'افحص جهازك عشان يتعرف على المعالج وكرت الشاشة واللوحة الأم والأجهزة اللي بدون تعريف.',
+cpu:'المعالج',gpu:'كرت الشاشة',board:'اللوحة الأم',ram:'الذاكرة',uptodate:'محدّث',noDriver:'بدون تعريف',
+phpEy:'بيئة التشغيل',phpH:'بيئة PHP',phpL:'النسختين مثبتة، واختر أي وحدة تكون فعّالة في الـ PATH وفي Apache.',active:'فعّالة',setActive:'تفعيل',ext:'الإضافات',pathT:'كيف يشتغل التبديل',
+actEy:'التاريخ',actH:'السجل',actL:'كل شي سواه D7M على هذا الجهاز.',
+setEy:'التفضيلات',setH:'الإعدادات',setL:'اللغة والشكل والبرامج اللي تتثبت.',language:'اللغة',languageD:'لغة الواجهة واتجاهها',theme:'المظهر',themeD:'فاتح افتراضيًا، وتقدر تبدّله من الشريط العلوي.',light:'فاتح',dark:'داكن',
+vsT:'مكونات Visual Studio',vsD:'تتثبت مع Visual Studio Community',instDir:'مجلد التثبيت',instDirD:'مكان Apache و PHP والأدوات',parallel:'التحميل المتوازي',parallelD:'التثبيت دايم يكون واحد ورا الثاني',
+admin:'يعمل بصلاحية المسؤول',net:'متصل',win:'Windows 11 Pro 24H2',toastDone:n=>`تم تثبيت ${n}`,
+desc:{rt:'VC++ 2005–2022 و .NET و DirectX و Java',py:'معه pip ومضاف للـ PATH',node:'معه npm، نسخة LTS',git:'Git Bash ومدير بيانات الدخول',maria:'السيرفر كخدمة Windows مع HeidiSQL',apache:'نسخة Win64 VS17، تتسجل كخدمة',php:'نسخ Thread Safe متوافقة مع Apache',discord:'محادثة صوتية وكتابية',atom:'قديم، أرشفته GitHub',pulsar:'النسخة المطوّرة من Atom',vs:'سطح المكتب .NET و C++',steam:'منصة الألعاب',office:'Word و Excel و PowerPoint و Outlook'},
+drv:{cpu:'تعريفات شيبست AMD',gpu:'NVIDIA App (التعريفات)',board:'MSI Center',lan:'كرت الشبكة Realtek · Windows Update',pci:'جهاز PCI غير معروف · Windows Update',audio:'الصوت Realtek · Windows Update'}
+}};
+Object.assign(T.en,{
+ phpL:'Every installed version lives side by side. Pick which one is active in PATH and in Apache.',
+ chooseV:'Choose versions',phpMT:'Choose PHP versions',phpMS:'Live list from windows.php.net. Install as many as you want side by side, then pick the active one.',
+ stActive:'Active support',stSec:'Security fixes only',stEol:'End of life',supported:'Supported',eolG:'Older versions',latest:'Latest',makeActive:'Active',
+ threadSafe:'Thread safe · Apache',nts:'Non-thread safe',build:'Build',arch:'Architecture',nVer:n=>`${n} new ${n===1?'version':'versions'}`,installN:n=>`Install ${n}`,
+ eolNote:'These versions get no security fixes anymore. Use them only to run old projects.',
+ phpEmptyH:'No PHP installed yet',phpEmptyL:'Pick any versions from 7.0 to the latest. They install side by side in C:\\php.',addV:'Add versions',
+ pkgT:n=>`${n} packages`,pkgMT:n=>`${n} language packages`,pkgMS:n=>`Pick the languages and tools that install with ${n}.`,
+ preset:'Preset',pPopular:'Popular',pWeb:'Web',pGame:'Game dev',pAll:'Everything',pNone:'None',builtIn:'Built in',langs:'Languages',tools:'Tools',
+ atomNote:"Atom's package registry shut down in 2022, so D7M installs Atom packages straight from their GitHub repos.",
+ pulsarNote:'Packages come from the Pulsar package registry and update with the editor.',
+ packages:'Packages',pkgPh:'Installing packages',pkgRow:(p,i,n)=>`${p} · ${i} of ${n}`,
+ svcInstall:n=>`Install ${n} to control its service from here.`,
+ replay:'Startup screen',replayD:'Plays each time D7M opens, while it checks your PC.',replayB:'Replay',
+ b1:'Starting D7M Services',b2:'Checking administrator rights',b3:'Reading system information',b4:'Scanning hardware',b5:'Checking internet connection',b6:'Detecting installed apps',b7:'Checking services',b8:'Fetching latest versions',ready:'Ready',bootFoot:'Checking your PC',bootDone:'All checks done'
+});
+Object.assign(T.ar,{
+ phpL:'كل الإصدارات المثبتة موجودة جنب بعض، واختر أي وحدة تكون فعّالة في الـ PATH وفي Apache.',
+ chooseV:'اختر الإصدارات',phpMT:'اختر إصدارات PHP',phpMS:'القائمة مباشرة من windows.php.net. ثبّت اللي تبي منها جنب بعض، وبعدها اختر الفعّالة.',
+ stActive:'دعم كامل',stSec:'تحديثات أمنية فقط',stEol:'انتهى دعمه',supported:'المدعومة',eolG:'إصدارات قديمة',latest:'الأحدث',makeActive:'فعّالة',
+ threadSafe:'Thread Safe · لـ Apache',nts:'Non-Thread Safe',build:'النوع',arch:'المعمارية',nVer:n=>`${n} إصدار جديد`,installN:n=>`تثبيت ${n}`,
+ eolNote:'هالإصدارات ما توصلها تحديثات أمنية، استخدمها بس لتشغيل المشاريع القديمة.',
+ phpEmptyH:'ما فيه PHP مثبت',phpEmptyL:'اختر أي إصدارات من 7.0 لين الأحدث، وتتثبت جنب بعض في C:\\php.',addV:'إضافة إصدارات',
+ pkgT:n=>`${n} حزمة`,pkgMT:n=>`حزم اللغات لـ ${n}`,pkgMS:n=>`اختر اللغات والأدوات اللي تتثبت مع ${n}.`,
+ preset:'مجموعة جاهزة',pPopular:'الأشهر',pWeb:'الويب',pGame:'تطوير الألعاب',pAll:'الكل',pNone:'بدون',builtIn:'مدمجة',langs:'اللغات',tools:'الأدوات',
+ atomNote:'سجل حزم Atom انقفل في 2022، فـ D7M يثبت حزم Atom مباشرة من مستودعاتها في GitHub.',
+ pulsarNote:'الحزم تنزل من سجل حزم Pulsar وتتحدث مع المحرر.',
+ packages:'الحزم',pkgPh:'تثبيت الحزم',pkgRow:(p,i,n)=>`${p} · ${i} من ${n}`,
+ svcInstall:n=>`ثبّت ${n} عشان تتحكم بخدمته من هنا.`,
+ replay:'شاشة التشغيل',replayD:'تطلع كل ما تفتح D7M وهو يفحص جهازك.',replayB:'إعادة العرض',
+ b1:'تشغيل D7M Services',b2:'التحقق من صلاحية المسؤول',b3:'قراءة معلومات النظام',b4:'فحص مكونات الجهاز',b5:'التحقق من الإنترنت',b6:'البحث عن البرامج المثبتة',b7:'فحص الخدمات',b8:'جلب آخر الإصدارات',ready:'جاهز',bootFoot:'جارٍ فحص جهازك',bootDone:'خلصت كل الفحوصات'
+});
+Object.assign(T.en,{editCfg:'Edit config files',openFolder:'Open folder',needRestart:n=>`Config changed. Restart ${n} to apply it.`,applyNext:'Config changed. It applies next time the service starts.',restartNow:'Restart now',later:'Later',startFirst:'Start the service first',
+ edT:n=>`${n} config`,files:'Files',readOnly:'Read only',unsaved:'Unsaved changes',save:'Save',revert:'Revert',savedRun:(f,n)=>`${f} saved. ${n} needs a restart to apply it.`,savedStop:(f,n)=>`${f} saved. It applies next time ${n} starts.`,
+ phpIniNote:'Apache loads php.ini, so Apache is what restarts.',closeAsk:f=>`${f} has unsaved changes.`,discard:'Discard',testing:'Testing config, then restarting…',
+ watchNote:'Edits are live. D7M also watches these files, so changes from another editor get the same restart prompt.',lines:n=>`${n} lines`,opened:p=>`Opened ${p}`});
+Object.assign(T.ar,{editCfg:'تعديل ملفات الإعدادات',openFolder:'فتح المجلد',needRestart:n=>`تم تعديل الإعدادات. أعد تشغيل ${n} عشان تتطبق.`,applyNext:'تم تعديل الإعدادات، وبتتطبق أول ما تشتغل الخدمة.',restartNow:'أعد التشغيل الحين',later:'بعدين',startFirst:'شغّل الخدمة أول',
+ edT:n=>`إعدادات ${n}`,files:'الملفات',readOnly:'للقراءة فقط',unsaved:'تعديلات غير محفوظة',save:'حفظ',revert:'تراجع',savedRun:(f,n)=>`تم حفظ ${f}. ${n} يحتاج إعادة تشغيل عشان يتطبق التعديل.`,savedStop:(f,n)=>`تم حفظ ${f}، وبيتطبق أول ما يشتغل ${n}.`,
+ phpIniNote:'Apache هو اللي يقرأ php.ini، فإعادة التشغيل تكون لـ Apache.',closeAsk:f=>`فيه تعديلات غير محفوظة في ${f}.`,discard:'تجاهل',testing:'جارٍ فحص الإعدادات ثم إعادة التشغيل…',
+ watchNote:'التعديل مباشر. و D7M يراقب هالملفات، فلو عدلتها من برنامج ثاني يطلع لك نفس تنبيه إعادة التشغيل.',lines:n=>`${n} سطر`,opened:p=>`تم فتح ${p}`});
+T.en.desc.php='Any version from 7.0 to the latest';T.ar.desc.php='أي إصدار من 7.0 لين الأحدث';
+const PHPV=[
+ {b:'8.5',p:['8.5.12','8.5.11','8.5.10'],st:'active',vs:'VS17',mb:33,latest:true},
+ {b:'8.4',p:['8.4.16','8.4.15','8.4.14'],st:'active',vs:'VS17',mb:32},
+ {b:'8.3',p:['8.3.29','8.3.28','8.3.27'],st:'security',vs:'VS16',mb:31},
+ {b:'8.2',p:['8.2.30','8.2.29'],st:'security',vs:'VS16',mb:30},
+ {b:'8.1',p:['8.1.34','8.1.33'],st:'eol',vs:'VS16',mb:29},
+ {b:'8.0',p:['8.0.30','8.0.29'],st:'eol',vs:'VS16',mb:28},
+ {b:'7.4',p:['7.4.33','7.4.32'],st:'eol',vs:'VC15',mb:26},
+ {b:'7.3',p:['7.3.33'],st:'eol',vs:'VC15',mb:25},
+ {b:'7.2',p:['7.2.34'],st:'eol',vs:'VC15',mb:24},
+ {b:'7.1',p:['7.1.33'],st:'eol',vs:'VC14',mb:23},
+ {b:'7.0',p:['7.0.33'],st:'eol',vs:'VC14',mb:22}
+];
+const PKG={
+ core:['JavaScript','TypeScript','Python','PHP','HTML','CSS','C / C++','C#','Java','Go','Ruby','SQL','Shell','JSON','YAML','Markdown'],
+ langs:[{id:'lua',n:'Lua',p:'language-lua'},{id:'rust',n:'Rust',p:'language-rust',pcore:true},{id:'kotlin',n:'Kotlin',p:'language-kotlin'},{id:'dart',n:'Dart',p:'language-dart'},
+  {id:'swift',n:'Swift',p:'language-swift'},{id:'vue',n:'Vue',p:'language-vue'},{id:'svelte',n:'Svelte',p:'language-svelte'},{id:'blade',n:'Laravel Blade',p:'language-blade'},
+  {id:'ps',n:'PowerShell',p:'language-powershell'},{id:'bat',n:'Batch / CMD',p:'language-batch'},{id:'docker',n:'Dockerfile',p:'language-docker'},{id:'gql',n:'GraphQL',p:'language-graphql'},
+  {id:'env',n:'.env',p:'language-dotenv'},{id:'apache',n:'Apache config',p:'language-apache'},{id:'nginx',n:'Nginx',p:'language-nginx'},{id:'ini',n:'INI',p:'language-ini'},
+  {id:'glsl',n:'GLSL shaders',p:'language-glsl'},{id:'r',n:'R',p:'language-r'},{id:'elixir',n:'Elixir',p:'language-elixir'},{id:'haskell',n:'Haskell',p:'language-haskell'}],
+ tools:[{id:'emmet',n:'Emmet',p:'emmet'},{id:'icons',n:'File icons',p:'file-icons'},{id:'minimap',n:'Minimap',p:'minimap'},{id:'hl',n:'Highlight selected',p:'highlight-selected'},
+  {id:'pig',n:'Color preview',p:'pigments'},{id:'lint',n:'Linter',p:'linter'},{id:'autoclose',n:'Auto close HTML',p:'autoclose-html'},{id:'paths',n:'Path autocomplete',p:'autocomplete-paths'}]
+};
+const PRE={popular:['lua','rust','kotlin','dart','vue','blade','ps','docker','env','apache','emmet','icons','minimap','lint'],
+ web:['vue','svelte','blade','gql','env','apache','nginx','docker','emmet','icons','pig','autoclose','paths'],
+ game:['lua','glsl','rust','ps','bat','icons','minimap','hl'],
+ all:[...PKG.langs,...PKG.tools].map(x=>x.id),none:[]};
+const LOGO=`<svg viewBox="0 0 64 64"><defs><linearGradient id="d7m-s" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CFF"/><stop offset=".55" stop-color="#6A4CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#d7m-s)"/><path d="M32 7.6 53 19.8v24.4L32 56.4 11 44.2V19.8Z" fill="none" stroke="#fff" stroke-opacity=".22"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="url(#d7m-s)"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg>`;
+
+const APPS=[
+ {id:'rt',name:'All-in-One Runtimes',ic:'ti-packages',inst:false,ver:'3.7.2',size:236,kind:'EXE',src:'GitHub'},
+ {id:'py',name:'Python + pip',ic:'ti-brand-python',inst:true,ver:'3.13.1',size:27,kind:'EXE',src:'python.org'},
+ {id:'node',name:'Node.js + npm',ic:'ti-brand-nodejs',inst:true,ver:'22.11.0 LTS',size:31,kind:'MSI',src:'nodejs.org'},
+ {id:'git',name:'Git',ic:'ti-brand-git',inst:true,ver:'2.47.1',size:66,kind:'EXE',src:'git-scm.com'},
+ {id:'maria',name:'MariaDB + HeidiSQL',ic:'ti-database',inst:false,ver:'11.4.4 LTS',size:84,kind:'MSI',src:'mariadb.org'},
+ {id:'apache',name:'Apache Lounge',ic:'ti-feather',inst:true,ver:'2.4.62',size:12,kind:'ZIP',src:'apachelounge.com'},
+ {id:'php',name:'PHP',ic:'ti-brand-php',inst:false,ver:'',size:63,kind:'ZIP',src:'windows.php.net'},
+ {id:'discord',name:'Discord',ic:'ti-brand-discord',inst:true,ver:'Stable',size:110,kind:'EXE',src:'discord.com'},
+ {id:'atom',name:'Atom',ic:'ti-atom',inst:false,ver:'1.60.0',size:194,kind:'EXE',src:'GitHub',legacy:true},
+ {id:'pulsar',name:'Pulsar',ic:'ti-atom-2',inst:false,ver:'1.124.0',size:210,kind:'EXE',src:'GitHub'},
+ {id:'vs',name:'Visual Studio Community',ic:'ti-brand-visual-studio',inst:false,ver:'2026',size:7800,kind:'Bootstrapper',src:'visualstudio.com'},
+ {id:'steam',name:'Steam',ic:'ti-brand-steam',inst:true,ver:'Latest',size:3,kind:'EXE',src:'steampowered.com'},
+ {id:'office',name:'Microsoft 365 Apps',ic:'ti-brand-office',inst:false,ver:'Current channel',size:3400,kind:'ODT',src:'microsoft.com'}
+];
+const DRV=[
+ {id:'d-cpu',k:'cpu',ic:'ti-cpu',inst:false,size:52,ver:'7.01.08'},
+ {id:'d-gpu',k:'gpu',ic:'ti-device-desktop',inst:false,size:640,ver:'566.36'},
+ {id:'d-board',k:'board',ic:'ti-circuit-board',inst:false,size:380,ver:'2.0.48'},
+ {id:'d-pci',k:'pci',ic:'ti-alert-triangle',inst:false,size:4,ver:'—',warn:true},
+ {id:'d-lan',k:'lan',ic:'ti-network',inst:true,size:3,ver:'10.71'},
+ {id:'d-audio',k:'audio',ic:'ti-volume',inst:true,size:9,ver:'6.0.9'}
+];
+const S={lang:'en',theme:'light',page:'apps',filter:'all',queue:[],job:null,total:0,doneN:0,scan:0,php:'8.4',phpInst:[],modal:null,mAnim:false,
+ pm:{sel:{'8.4':'8.4.16','8.3':'8.3.29'},active:'8.4',ts:true,arch:'x64'},em:null,
+ svc:{apache:{on:true,up:8040,pid:6412},maria:{on:false,up:0,pid:0,auto:true},apacheAuto:true},
+ wl:{net:true,cpp:true,web:false,game:false,unity:false,data:false},
+ log:[['10:41:02','i','Detected Windows 11 Pro 24H2 (26100.2605), x64, running elevated'],['10:41:03','s','Python 3.13.1 found in C:\\Program Files\\Python313'],['10:41:03','s','Node.js 22.11.0 found, npm 10.9.0'],['10:41:04','s','Apache 2.4.62 found in C:\\Apache24, service running'],['10:41:04','w','PHP not found at C:\\php']]};
+const t=k=>T[S.lang][k];
+const all=()=>[...APPS,...DRV];
+const find=id=>all().find(a=>a.id===id);
+const fmt=mb=>mb>=1000?(mb/1000).toFixed(1)+' GB':Math.round(mb)+' MB';
+const nm=a=>a.name||T[S.lang].drv[a.k];
+
+function state(a){if(S.job&&S.job.id===a.id)return S.job.phase;if(S.queue.includes(a.id))return 'queued';return a.inst?'installed':'missing'}
+function pill(st){const m={installed:['ok','installed'],missing:['bad','missing'],queued:['q','queued'],download:['run','downloading'],install:['run','installing'],pkg:['run','pkgPh']};const [c,k]=m[st];return `<span class="pill ${c}">${t(k)}</span>`}
+const ACTIVE=['download','install','pkg'];
+function jobFrac(j,a){const hp=a.pkgs&&a.pkgs.length;const w=a.pkgOnly?{pkg:[0,1]}:hp?{download:[0,.5],install:[.5,.3],pkg:[.8,.2]}:{download:[0,.6],install:[.6,.4]};const [s,l]=w[j.phase];return s+l*Math.min(j.p,100)/100}
+
+function progHTML(a){
+ const j=S.job,ph=j.phase,p=Math.floor(Math.min(j.p,100));
+ let row;
+ if(ph==='download')row=`<span>${fmt(a.size*j.p/100)} ${t('of')} ${fmt(a.size)}</span><span style="direction:ltr">${j.speed.toFixed(1)} MB/s · ${Math.max(1,Math.ceil((100-j.p)/12))}s ${t('left')}</span>`;
+ else if(ph==='install')row=`<span style="direction:ltr">${a.id==='php'&&a.pick?'Extracting PHP '+a.pick.map(x=>x.full).join(', '):a.kind==='MSI'?'msiexec /qn':a.kind==='ZIP'?'Extracting…':'Silent setup'}</span>`;
+ else{const n=a.pkgs.length,i=Math.min(n,Math.floor(j.p/100*n)+1);row=`<span>${t('pkgRow')(`<span style="direction:ltr;font-family:Consolas,monospace">${a.pkgs[i-1]}</span>`,i,n)}</span>`}
+ const order=['download','install','pkg'],ci=order.indexOf(ph);
+ let st=[['download','downloading'],['install','installing']];if(a.pkgs&&a.pkgs.length)st.push(['pkg','packages']);if(a.pkgOnly)st=[['pkg','packages']];
+ const steps=st.map(s=>{const k=order.indexOf(s[0]);return `<span class="${k<ci?'done':k===ci?'now':''}"><i class="ti ${k<ci?'ti-check':'ti-point-filled'}"></i>${t(s[1])}</span>`}).join('');
+ const ic=ph==='download'?'ti-cloud-download':ph==='install'?'ti-settings-cog':'ti-puzzle';
+ return `<div class="prog" data-prog="${a.id}">
+  <div class="row"><span class="ph"><i class="ti ${ic}" style="color:var(--cyan)"></i>${t(ph==='download'?'downloading':ph==='install'?'installing':'pkgPh')}</span><b>${p}%</b></div>
+  <div class="bar ${ph==='download'?'cy':''}"><i style="width:${p}%"></i></div>
+  <div class="row" style="font-size:11.5px">${row}</div>
+  <div class="steps">${steps}</div>
+ </div>`}
+
+function appCard(a){
+ const st=state(a),active=ACTIVE.includes(st),ed=a.id==='atom'||a.id==='pulsar',isPhp=a.id==='php';
+ const installBtn=isPhp?`<button class="btn sm pri" onclick="openPhp()"><i class="ti ti-versions"></i>${t('chooseV')}</button>`
+  :ed?`<button class="btn sm pri" onclick="openPkg('${a.id}')"><i class="ti ti-download"></i>${t('install')}</button>`
+  :`<button class="btn sm pri" onclick="enqueue(['${a.id}'])"><i class="ti ti-download"></i>${t('install')}</button>`;
+ const instBtns=isPhp?`<button class="btn sm sec" onclick="openPhp()"><i class="ti ti-plus"></i>${t('addV')}</button>`
+  :ed?`<button class="btn sm sec" onclick="openPkg('${a.id}')"><i class="ti ti-puzzle"></i>${t('packages')}</button><button class="btn sm sec" style="margin-inline-start:0"><i class="ti ti-external-link"></i>${t('open')}</button>`
+  :`<button class="btn sm sec"><i class="ti ti-external-link"></i>${t('open')}</button>`;
+ let foot;
+ if(active)foot=progHTML(a);
+ else if(st==='queued')foot=`<div class="app-foot"><span class="ver">${fmt(a.size)} · ${a.kind}</span><button class="btn sm ghost" onclick="dequeue('${a.id}')"><i class="ti ti-x"></i>${t('cancel')}</button></div>`;
+ else if(a.inst)foot=`<div class="app-foot"><span class="ver">${isPhp?'C:\\php':'v'+a.ver}</span>${instBtns}</div>`;
+ else foot=`<div class="app-foot"><span class="ver">${isPhp?'7.0 → 8.5 · ZIP':fmt(a.size)+' · '+a.kind}</span>${installBtn}</div>`;
+ let extra='';
+ if(a.id==='vs')extra=`<div class="meta">${S.wl.net?'<span class="tag">.NET desktop</span>':''}${S.wl.cpp?'<span class="tag">Desktop C++</span>':''}</div>`;
+ else if(isPhp&&S.phpInst.length)extra=`<div class="meta">${S.phpInst.map(x=>`<span class="tag" style="${x.b===S.php?'border-color:var(--primary);color:var(--primary)':''}">PHP ${x.full}</span>`).join('')}</div>`;
+ else if(ed&&(a.legacy||(a.done&&a.done.length)))extra=`<div class="meta">${a.legacy?`<span class="pill gold"><i class="ti ti-archive"></i>Legacy</span>`:''}${a.done&&a.done.length?`<span class="tag">${t('pkgT')(a.done.length)}</span>`:''}</div>`;
+ return `<div class="card app ${active?'active':''}" data-id="${a.id}">
+  <div class="app-top"><div class="logo"><i class="ti ${a.ic}"></i></div><span class="st">${pill(st)}</span></div>
+  <div style="min-width:0"><h3 title="${a.name}">${a.name}</h3><p>${T[S.lang].desc[a.id]}</p></div>
+  ${extra}${foot}</div>`}
+
+function dock(){
+ if(!S.job&&!S.queue.length)return '';
+ const pos=S.doneN+1;const pct=Math.floor((S.doneN+(S.job?jobFrac(S.job,find(S.job.id)):0))/S.total*100);
+ return `<div class="dock" id="dock"><span class="lbl"><i class="ti ti-loader-2" style="color:var(--primary)"></i>${t('dockRun')(pos,S.total)} <small>· ${S.job?nm(find(S.job.id)):''}</small></span><div class="bar"><i id="dock-bar" style="width:${pct}%"></i></div><b id="dock-p">${pct}%</b></div>`}
+
+function pgApps(){
+ const n=APPS.filter(a=>a.inst).length,miss=APPS.filter(a=>!a.inst);
+ const pct=Math.round(n/APPS.length*100),C=2*Math.PI*36;
+ const dl=miss.reduce((s,a)=>s+a.size,0);
+ const list=APPS.filter(a=>S.filter==='all'||(S.filter==='inst'?a.inst:!a.inst));
+ return `<div class="fade">
+ <div class="head"><div><div class="eyebrow">${t('appsEy')}</div><h1>${t('appsH')}</h1><p class="lead">${t('appsL')}</p></div>
+ ${miss.length?`<button class="btn pri" onclick="enqueue(APPS.filter(a=>!a.inst).map(a=>a.id))"><i class="ti ti-bolt"></i>${t('installAll')} · ${miss.length}</button>`:''}</div>
+ <div class="hero">
+  <div class="card ring"><svg viewBox="0 0 84 84"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}" style="transition:stroke-dashoffset .5s"/></svg><div><div class="big">${pct}%</div><div style="font-size:12px;color:var(--muted)">${t('ready')}</div></div></div>
+  <div class="card stat"><small><i class="ti ti-circle-check" style="color:var(--ok)"></i>${t('stApps')}</small><b>${n}<span style="font-size:15px;color:var(--faint)"> / ${APPS.length}</span></b><em>${t('missingN')(miss.length)}</em></div>
+  <div class="card stat"><small><i class="ti ti-cloud-download" style="color:var(--cyan)"></i>${t('stDown')}</small><b style="direction:ltr;text-align:start">${fmt(dl)}</b><em>4 ${S.lang==='en'?'parallel downloads':'تحميلات متوازية'}</em></div>
+  <div class="card stat"><small><i class="ti ti-clock" style="color:var(--gold)"></i>${t('stTime')}</small><b>~${Math.max(1,Math.round(dl/1000*2.4+miss.length*.8))} <span style="font-size:14px">${t('min')}</span></b><em>${S.lang==='en'?'at 100 Mbps':'على سرعة 100 ميجابت'}</em></div>
+ </div>
+ <div class="toolbar">${['all','inst','miss'].map(f=>`<button class="chip ${S.filter===f?'on':''}" onclick="S.filter='${f}';render()">${t(f==='all'?'all':f==='inst'?'fInst':'fMiss')}<span>${f==='all'?APPS.length:f==='inst'?n:miss.length}</span></button>`).join('')}</div>
+ <div class="grid">${list.map(appCard).join('')}</div>
+ ${dock()}</div>`}
+
+function upt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return S.lang==='en'?`${h}h ${m}m`:`${h} س ${m} د`}
+function svcCard(k){
+ const isA=k==='apache',s=S.svc[k],on=s.on;
+ const name=isA?'Apache 2.4.62':'MariaDB 11.4.4';
+ const sub=isA?'Apache2.4 · C:\\Apache24':'MariaDB · C:\\Program Files\\MariaDB 11.4';
+ const links=isA?[['ti-world','localhost'],['ti-file-settings','httpd.conf'],['ti-file-alert','error.log'],['ti-folder','htdocs'],['ti-checks','httpd -t']]:[['ti-table','HeidiSQL'],['ti-key','root password'],['ti-file-settings','my.ini'],['ti-file-text','mysql.err'],['ti-database-export','Backup']];
+ const auto=isA?S.svc.apacheAuto:s.auto;
+ const app=find(isA?'apache':'maria');
+ if(!app.inst){const st=state(app);return `<div class="card svc">
+  <div class="svc-h"><div class="logo"><i class="ti ${app.ic}"></i></div><div style="flex:1;min-width:0"><h3>${app.name}</h3><p>${t('svcInstall')(app.name)}</p></div>${pill(st)}</div>
+  ${ACTIVE.includes(st)?progHTML(app):st==='queued'?'':`<div class="acts"><button class="btn pri" onclick="enqueue(['${app.id}'])"><i class="ti ti-download"></i>${t('install')}</button></div>`}</div>`}
+ return `<div class="card svc">
+  <div class="svc-h"><div class="logo"><i class="ti ${isA?'ti-feather':'ti-database'}"></i></div><div style="flex:1;min-width:0"><h3>${name}</h3><p><span class="dot ${on?'':'off'}"></span>${t(on?'running':'stopped')} · <span class="mono">${isA?'Apache2.4':'MariaDB'}</span></p></div>
+   <div class="svc-tools"><button class="icon-btn tip" data-tip="${DIRS[k]}" aria-label="${t('openFolder')}" onclick="openFolder('${k}')"><i class="ti ti-folder"></i></button><button class="icon-btn tip" data-tip="${t('editCfg')}" aria-label="${t('editCfg')}" onclick="openEd('${k}')"><i class="ti ti-code"></i></button></div></div>
+  <div class="kv"><div><small>${t('port')}</small><b>${isA?'80 · 443':'3306'}</b></div><div><small>${t('uptime')}</small><b id="up-${k}">${on?upt(s.up):'—'}</b></div><div><small>${t('pid')}</small><b>${on?s.pid:'—'}</b></div></div>
+  ${s.pending?`<div class="alert"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on?t('needRestart')(svcLabel(k)):t('applyNext')}</span>${on?`<button class="btn sm sec" onclick="svc('${k}',1,1)">${t('restartNow')}</button>`:''}</div>`
+   :isA&&on?`<div class="alert" style="background:var(--ok-soft);color:var(--ok)"><i class="ti ti-shield-check"></i><span>${t('testCfg')} · <span class="mono">Syntax OK</span></span></div>`
+   :isA&&!on?`<div class="alert"><i class="ti ti-alert-triangle"></i><span>${t('portWarn')}</span></div>`:''}
+  <div class="acts">${on?`<button class="btn danger" onclick="svc('${k}',0)"><i class="ti ti-player-stop"></i>${t('stop')}</button>`:`<button class="btn pri" onclick="svc('${k}',1)"><i class="ti ti-player-play"></i>${t('start')}</button>`}<span class="${on?'':'tip'}" data-tip="${t('startFirst')}" style="flex:1;display:flex"><button class="btn sec" style="flex:1" ${on?'':'disabled'} onclick="svc('${k}',1,1)"><i class="ti ti-refresh"></i>${t('restart')}</button></span></div>
+  <div class="links">${edFiles(k).map(f=>`<button class="tip" data-tip="${FILES[f].dir}" onclick="openEd('${k}','${f}')"><i class="ti ${FILES[f].ro?'ti-file-text':'ti-file-code'}"></i><span class="mono">${f}</span></button>`).join('')}${links.filter(l=>!FILES[l[1]]).map(l=>`<button><i class="ti ${l[0]}"></i><span class="mono">${l[1]}</span></button>`).join('')}</div>
+  <div class="toggle"><span>${t('autostart')}</span><button class="sw ${auto?'on':''}" onclick="${isA?'S.svc.apacheAuto=!S.svc.apacheAuto':'S.svc.maria.auto=!S.svc.maria.auto'};render()"></button></div>
+ </div>`}
+function pgServices(){return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('svcEy')}</div><h1>${t('svcH')}</h1><p class="lead">${t('svcL')}</p></div><button class="btn sec"><i class="ti ti-layout-sidebar-right"></i>${S.lang==='en'?'Show in tray':'إظهار بجانب الساعة'}</button></div><div class="two">${svcCard('apache')}${svcCard('maria')}</div>${dock()}</div>`}
+
+function drvRow(d){
+ const st=state(d);const active=st==='download'||st==='install';
+ const right=active?progHTML(d):d.inst?`<span class="pill ok">${t('uptodate')}</span>`:st==='queued'?pill('queued'):`<span class="pill ${d.warn?'warn':'bad'}">${d.warn?t('noDriver'):t('missing')}</span><button class="btn sm pri" onclick="enqueue(['${d.id}'])"><i class="ti ti-download"></i>${t('install')}</button>`;
+ const hwName={cpu:'AMD Ryzen 7 7800X3D',gpu:'NVIDIA GeForce RTX 4070 SUPER',board:'MSI MAG B650 TOMAHAWK WIFI',pci:'PCI\\VEN_1022&DEV_43F7',lan:'Realtek RTL8125 2.5GbE',audio:'Realtek ALC897'}[d.k];
+ return `<div class="li"><div class="logo"><i class="ti ${d.ic}"></i></div><div class="t"><h4>${hwName}</h4><p>${T[S.lang].drv[d.k]} · <span style="direction:ltr">${fmt(d.size)}</span></p></div>${right}</div>`}
+function pgDrivers(){
+ const hw=[['ti-cpu',t('cpu'),'AMD Ryzen 7 7800X3D'],['ti-device-desktop',t('gpu'),'RTX 4070 SUPER 12 GB'],['ti-circuit-board',t('board'),'MSI MAG B650 TOMAHAWK'],['ti-cpu-2',t('ram'),'32 GB DDR5-6000']];
+ const miss=DRV.filter(d=>!d.inst);
+ return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('drvEy')}</div><h1>${t('drvH')}</h1><p class="lead">${t('drvL')}</p></div>
+ <div style="display:flex;gap:8px">${S.scan===2&&miss.length?`<button class="btn sec" onclick="scan()"><i class="ti ti-refresh"></i>${t('rescan')}</button><button class="btn pri" onclick="enqueue(DRV.filter(d=>!d.inst).map(d=>d.id))"><i class="ti ti-bolt"></i>${t('installAll')} · ${miss.length}</button>`:S.scan!==1?`<button class="btn pri" onclick="scan()"><i class="ti ti-radar"></i>${t('scan')}</button>`:''}</div></div>
+ ${S.scan===2?`<div class="hw">${hw.map(h=>`<div class="card"><small><i class="ti ${h[0]}" style="font-size:15px;color:var(--primary)"></i>${h[1]}</small><b>${h[2]}</b></div>`).join('')}</div>
+ <div class="card list">${DRV.map(drvRow).join('')}</div>`:`<div class="card scan"><div class="radar ${S.scan===1?'spin':''}"><i class="ti ti-radar"></i></div><div>${S.scan===1?t('scanning'):t('scanIdle')}</div></div>`}
+ ${dock()}</div>`}
+
+function pgPhp(){
+ const exts=['curl','fileinfo','gd','intl','mbstring','mysqli','openssl','pdo_mysql','sodium','zip','xdebug'];
+ const head=`<div class="head"><div><div class="eyebrow">${t('phpEy')}</div><h1>${t('phpH')}</h1><p class="lead">${t('phpL')}</p></div>${S.phpInst.length?`<button class="btn sec" onclick="openPhp()"><i class="ti ti-plus"></i>${t('addV')}</button>`:''}</div>`;
+ if(!S.phpInst.length)return `<div class="fade">${head}<div class="card scan"><div class="radar"><i class="ti ti-brand-php"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('phpEmptyH')}</div><div>${t('phpEmptyL')}</div><button class="btn pri" onclick="openPhp()"><i class="ti ti-versions"></i>${t('chooseV')}</button></div>${dock()}</div>`;
+ const v7=S.php.startsWith('7');
+ return `<div class="fade">${head}
+ <div class="grid">${S.phpInst.map(x=>`<div class="card php ${S.php===x.b?'on':''}" onclick="setPhp('${x.b}')"><span class="radio"></span><div style="display:flex;align-items:center;gap:10px"><div class="logo"><i class="ti ti-brand-php"></i></div>${S.php===x.b?`<span class="pill ok">${t('active')}</span>`:''}</div><div class="v" style="font-size:32px">PHP ${x.b}</div><div style="font-size:12px;color:var(--muted);direction:ltr;text-align:start">${x.full} · ${x.ts?'Thread Safe':'NTS'} · ${x.arch} · C:\\php\\${x.b}</div></div>`).join('')}</div>
+ <div class="sec-title">${t('pathT')}</div>
+ <div class="path">PATH → <b>C:\\php\\current</b><br>C:\\php\\current ⇢ junction ⇢ <b>C:\\php\\${S.php}</b><br>httpd.conf → LoadModule ${v7?'php7_module':'php_module'} "C:/php/current/<b>php${v7?7:8}apache2_4.dll</b>"</div>
+ <div class="sec-title">${t('ext')} · PHP ${S.php}</div>
+ <div class="ext">${exts.map((e,i)=>`<label><input type="checkbox" ${i<10?'checked':''}>${e}</label>`).join('')}</div></div>`}
+
+function pgActivity(){return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('actEy')}</div><h1>${t('actH')}</h1><p class="lead">${t('actL')}</p></div><button class="btn sec"><i class="ti ti-folder-open"></i>${S.lang==='en'?'Open log folder':'فتح مجلد السجل'}</button></div>
+ <div class="card log">${[...S.log].reverse().map(l=>`<div><time>${l[0]}</time><span class="lv ${l[1]}">${{i:'INFO',s:'OK',w:'WARN'}[l[1]]}</span><span>${l[2]}</span></div>`).join('')}</div></div>`}
+
+function pgSettings(){
+ const wl=[['net','.NET desktop development'],['cpp','Desktop development with C++'],['web','ASP.NET and web development'],['game','Game development with C++'],['unity','Game development with Unity'],['data','Python development']];
+ return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('setEy')}</div><h1>${t('setH')}</h1><p class="lead">${t('setL')}</p></div></div>
+ <div class="card set">
+  <div class="set-row"><div class="t"><h4>${t('language')}</h4><p>${t('languageD')}</p></div><div class="seg"><button class="${S.lang==='en'?'on':''}" onclick="setLang('en')">English · LTR</button><button class="${S.lang==='ar'?'on':''}" onclick="setLang('ar')">العربية · RTL</button></div></div>
+  <div class="set-row"><div class="t"><h4>${t('theme')}</h4><p>${t('themeD')}</p></div><div class="seg"><button class="${S.theme==='light'?'on':''}" onclick="setTheme('light')"><i class="ti ti-sun"></i>${t('light')}</button><button class="${S.theme==='dark'?'on':''}" onclick="setTheme('dark')"><i class="ti ti-moon"></i>${t('dark')}</button></div></div>
+  <div class="set-row"><div class="t"><h4>${t('replay')}</h4><p>${t('replayD')}</p></div><button class="btn sm sec" onclick="boot()"><i class="ti ti-player-play"></i>${t('replayB')}</button></div>
+  <div class="set-row"><div class="t"><h4>${t('instDir')}</h4><p>${t('instDirD')}</p></div><div class="path" style="padding:8px 12px">C:\\D7M</div><button class="btn sm sec"><i class="ti ti-folder"></i></button></div>
+  <div class="set-row"><div class="t"><h4>${t('parallel')}</h4><p>${t('parallelD')}</p></div><div class="seg">${[1,2,4].map(n=>`<button class="${n===4?'on':''}">${n}</button>`).join('')}</div></div>
+  <div class="set-row" style="display:block"><div class="t"><h4>${t('vsT')}</h4><p>${t('vsD')}</p></div>
+   <div class="wl">${wl.map(w=>`<label class="${S.wl[w[0]]?'on':''}" style="direction:ltr"><input type="checkbox" ${S.wl[w[0]]?'checked':''} onchange="S.wl['${w[0]}']=this.checked;render()">${w[1]}</label>`).join('')}</div></div>
+ </div></div>`}
+
+function render(){
+ document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=S.theme;
+ document.getElementById('search-ph').textContent=t('search');document.getElementById('lang-lbl').textContent=S.lang==='en'?'ع':'EN';
+ document.getElementById('theme-ic').className='ti '+(S.theme==='light'?'ti-moon':'ti-sun');
+ const lb=document.getElementById('lang-btn'),tb=document.getElementById('theme-btn'),sb=document.getElementById('set-btn');
+ lb.className='icon-btn tip';lb.dataset.tip=t('lang');tb.className='icon-btn tip';tb.dataset.tip=S.theme==='light'?t('dark'):t('light');
+ sb.className='icon-btn tip'+(S.page==='settings'?' on':'');sb.dataset.tip=t('settings');
+ const n=APPS.filter(a=>a.inst).length,pct=Math.round(n/APPS.length*100),miss=APPS.length-n,dm=DRV.filter(d=>!d.inst).length;
+ const nav=[['apps','ti-layout-grid',miss],['services','ti-server-2',S.svc.maria.on?0:1],['drivers','ti-cpu',S.scan===2?dm:0],['php','ti-brand-php',0],['activity','ti-history',0]];
+ document.getElementById('side').innerHTML=`<div class="side-sec">${t('navMain')}</div>`+nav.map(x=>`<button class="nav ${S.page===x[0]?'on':''}" onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2]?`<span class="count">${x[2]}</span>`:''}</button>`).join('')+
+ `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+ const pg={apps:pgApps,services:pgServices,drivers:pgDrivers,php:pgPhp,activity:pgActivity,settings:pgSettings}[S.page];
+ const m=document.getElementById('main');const sc=m.scrollTop;m.innerHTML=pg();if(!render.nav)m.scrollTop=sc;render.nav=false;
+ document.getElementById('status').innerHTML=`<span><i class="ti ti-shield-check" style="color:var(--ok)"></i>${t('admin')}</span><span><i class="ti ti-wifi"></i>${t('net')}</span><span><i class="ti ti-brand-windows"></i>${t('win')}</span><span class="r"><span class="dot ${S.svc.apache.on?'':'off'}"></span>Apache</span><span><span class="dot ${S.svc.maria.on?'':'off'}"></span>MariaDB</span>${S.phpInst.length?`<span style="direction:ltr">PHP ${S.php}</span>`:''}<span>D7M v1.0.0</span>`;
+}
+function go(p){S.page=p;render.nav=true;render()}
+function toggleLang(){setLang(S.lang==='en'?'ar':'en')}
+function setLang(l){S.lang=l;render()}
+function toggleTheme(){setTheme(S.theme==='light'?'dark':'light')}
+function setTheme(x){S.theme=x;render()}
+function now(){return new Date().toTimeString().slice(0,8)}
+function addLog(l,m){S.log.push([now(),l,m])}
+function toast(m){const e=document.getElementById('toast');document.getElementById('toast-t').textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+function enqueue(ids){ids=ids.filter(id=>{const a=find(id);return (!a.inst||a.pkgOnly)&&!S.queue.includes(id)&&!(S.job&&S.job.id===id)});if(!ids.length)return;if(!S.job&&!S.queue.length){S.total=0;S.doneN=0}S.queue.push(...ids);S.total+=ids.length;if(!S.job)next();else render()}
+function dequeue(id){S.queue=S.queue.filter(x=>x!==id);S.total--;const a=find(id);a.pkgOnly=false;render()}
+function edDefaults(a){
+ if(a.id==='php'&&!a.pick){const have=S.phpInst.map(x=>x.b);a.pick=Object.entries(S.pm.sel).filter(([b])=>!have.includes(b)).map(([b,full])=>({b,full,ts:S.pm.ts,arch:S.pm.arch}));a.size=a.pick.reduce((s,x)=>s+PHPV.find(v=>v.b===x.b).mb,0)||30;a.pendingActive=S.pm.active}
+ if((a.id==='atom'||a.id==='pulsar')&&!a.inst&&!a.pkgs){const isP=a.id==='pulsar';a.pkgs=[...PKG.langs,...PKG.tools].filter(x=>PRE.popular.includes(x.id)&&!(isP&&x.pcore)).map(x=>x.p)}
+}
+function next(){const id=S.queue.shift();if(!id){S.job=null;render();return}const a=find(id);edDefaults(a);S.job={id,phase:a.pkgOnly?'pkg':'download',p:0,speed:9};addLog('i',a.pkgOnly?`Installing ${a.pkgs.length} packages into ${a.name}`:`Downloading ${nm(a)} (${fmt(a.size)}) from ${a.src||'vendor'}`);render();tick()}
+function finish(a){
+ a.inst=true;S.doneN++;
+ if(a.id==='php'){const add=(a.pick||[]);S.phpInst=[...S.phpInst,...add].sort((x,y)=>parseFloat(y.b)-parseFloat(x.b));S.php=a.pendingActive&&S.phpInst.some(x=>x.b===a.pendingActive)?a.pendingActive:S.phpInst[0].b;add.forEach(x=>addLog('s',`PHP ${x.full} extracted to C:\\php\\${x.b}`));addLog('s',`PHP ${S.php} set as active`);a.pick=null;S.pm.sel={}}
+ if(a.pkgs){a.done=[...(a.done||[]),...a.pkgs];addLog('s',`${a.name}: ${a.pkgs.length} packages installed`);a.pkgs=null;a.pkgOnly=false}
+ addLog('s',`${nm(a)} installed`);toast(t('toastDone')(nm(a)));S.job=null;
+}
+function tick(){
+ const j=S.job;if(!j)return;const a=find(j.id);
+ j.speed=Math.max(3,Math.min(18,j.speed+(Math.random()-.5)*2.5));
+ j.p+=j.phase==='download'?2.2+Math.random()*2:j.phase==='install'?2.6+Math.random()*1.8:100/(a.pkgs.length*5);
+ if(j.p>=100){
+  if(j.phase==='download'){j.phase='install';j.p=0;addLog('i',`Installing ${nm(a)} silently`);render()}
+  else if(j.phase==='install'&&a.pkgs&&a.pkgs.length){j.phase='pkg';j.p=0;render()}
+  else{finish(a);if(S.queue.length)return next();render();return}
+ } else upd();
+ setTimeout(tick,110);
+}
+function upd(){
+ const j=S.job;const el=document.querySelector(`[data-prog="${j.id}"]`);const a=find(j.id);
+ if(el)el.outerHTML=progHTML(a);
+ const b=document.getElementById('dock-bar');
+ if(b){const pct=Math.floor((S.doneN+jobFrac(j,a))/S.total*100);b.style.width=pct+'%';document.getElementById('dock-p').textContent=pct+'%'}
+}
+function svc(k,on,re){const s=S.svc[k];if(re&&!s.on)return;s.on=!!on;if(on){s.up=re||!s.up?0:s.up;s.pid=4000+Math.floor(Math.random()*6000);s.pending=false;if(k==='apache')addLog('s','httpd -t: Syntax OK')}addLog(on?'s':'w',`${k==='apache'?'Apache2.4':'MariaDB'} service ${re?'restarted':on?'started':'stopped'}`);toast(`${k==='apache'?'Apache':'MariaDB'} · ${t(re?'restart':on?'running':'stopped')}`);render();if(S.modal==='ed')renderModal()}
+function scan(){S.scan=1;render();setTimeout(()=>{S.scan=2;addLog('i','Hardware scan: AMD Ryzen 7 7800X3D, RTX 4070 SUPER, MSI MAG B650 TOMAHAWK WIFI');addLog('w','1 device without a driver: PCI\\VEN_1022&DEV_43F7');render()},1600)}
+function setPhp(v){if(S.php===v)return;S.php=v;addLog('s',`PHP ${v} is now active (junction C:\\php\\current updated, Apache restarted)`);toast(`PHP ${v} · ${t('active')}`);render()}
+const DIRS={apache:'C:\\Apache24',maria:'C:\\Program Files\\MariaDB 11.4'};
+function openFolder(k){addLog('i',`Opened ${DIRS[k]} in File Explorer`);toast(t('opened')(DIRS[k]))}
+
+/* ---------- modals ---------- */
+function openModal(k){S.modal=k;S.mAnim=true;renderModal()}
+function closeModal(){S.modal=null;renderModal()}
+function renderModal(){
+ const m=document.getElementById('modal');if(!S.modal){m.innerHTML='';return}
+ const body=m.querySelector('.m-b');const sc=body?body.scrollTop:0;
+ m.innerHTML=`<div class="overlay ${S.mAnim?'anim':''}" onclick="if(event.target===this)${S.modal==='ed'?'edClose()':'closeModal()'}">${S.modal==='php'?phpModal():S.modal==='pkg'?pkgModal():edModal()}</div>`;
+ S.mAnim=false;const nb=m.querySelector('.m-b');if(nb)nb.scrollTop=sc;
+}
+function openPhp(){openModal('php')}
+function phpModal(){
+ const pm=S.pm,instB=S.phpInst.map(x=>x.b);
+ const row=v=>{const inst=instB.includes(v.b),on=inst||!!pm.sel[v.b];const stc=v.st==='active'?'ok':v.st==='security'?'warn':'bad';
+  const cur=inst?S.phpInst.find(x=>x.b===v.b).full:(pm.sel[v.b]||v.p[0]);
+  return `<div class="vrow ${on?'on':''} ${inst?'inst':''}" onclick="pmToggle('${v.b}')">
+   <input type="checkbox" ${on?'checked':''} ${inst?'disabled':''} onclick="event.stopPropagation();pmToggle('${v.b}')">
+   <div><div class="vv">${v.b}</div>${v.latest?`<span class="pill gold" style="margin-top:5px">${t('latest')}</span>`:''}</div>
+   <div><span class="pill ${inst?'q':stc}">${inst?t('installed'):t(v.st==='active'?'stActive':v.st==='security'?'stSec':'stEol')}</span><div class="vm">${v.vs} · ${pm.ts?'TS':'NTS'} · ${pm.arch} · ~${v.mb} MB</div></div>
+   <select ${inst?'disabled':''} onclick="event.stopPropagation()" onchange="S.pm.sel['${v.b}']=this.value;pmFix();renderModal()">${(inst?[cur]:v.p).map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('')}</select>
+   <label class="act" onclick="event.stopPropagation()"><input type="radio" name="pa" ${pm.active===v.b?'checked':''} ${on?'':'disabled'} onchange="S.pm.active='${v.b}';renderModal()">${t('makeActive')}</label>
+  </div>`};
+ const news=Object.keys(pm.sel).filter(b=>!instB.includes(b));
+ const size=news.reduce((s,b)=>s+PHPV.find(v=>v.b===b).mb,0);
+ return `<div class="modal">
+  <div class="m-h"><div class="logo"><i class="ti ti-brand-php"></i></div><div style="flex:1"><h2>${t('phpMT')}</h2><p>${t('phpMS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
+  <div class="m-b">
+   <div class="opts"><span class="lbl">${t('build')}</span><div class="seg"><button class="${pm.ts?'on':''}" onclick="S.pm.ts=true;renderModal()">${t('threadSafe')}</button><button class="${!pm.ts?'on':''}" onclick="S.pm.ts=false;renderModal()">${t('nts')}</button></div>
+    <span class="lbl" style="margin-inline-start:12px">${t('arch')}</span><div class="seg"><button class="${pm.arch==='x64'?'on':''}" onclick="S.pm.arch='x64';renderModal()">x64</button><button class="${pm.arch==='x86'?'on':''}" onclick="S.pm.arch='x86';renderModal()">x86</button></div></div>
+   <div class="grp">${t('supported')}</div>${PHPV.filter(v=>v.st!=='eol').map(row).join('')}
+   <div class="grp">${t('eolG')}</div><div class="note" style="margin-bottom:10px"><i class="ti ti-alert-triangle" style="color:var(--warn)"></i><span>${t('eolNote')}</span></div>${PHPV.filter(v=>v.st==='eol').map(row).join('')}
+  </div>
+  <div class="m-f"><span class="sum"><b>${t('nVer')(news.length)}</b> · ${fmt(size)} · ${t('makeActive')}: <b>PHP ${pm.active}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="pmInstall()"><i class="ti ti-download"></i>${t('installN')(news.length)}</button></div>
+ </div>`}
+function pmFix(){const pm=S.pm,on=[...S.phpInst.map(x=>x.b),...Object.keys(pm.sel)];if(!on.includes(pm.active))pm.active=on.sort((a,b)=>parseFloat(b)-parseFloat(a))[0]||''}
+function pmToggle(b){if(S.phpInst.some(x=>x.b===b))return;const pm=S.pm;if(pm.sel[b])delete pm.sel[b];else pm.sel[b]=PHPV.find(v=>v.b===b).p[0];pmFix();renderModal()}
+function pmInstall(){
+ const pm=S.pm,instB=S.phpInst.map(x=>x.b),news=Object.keys(pm.sel).filter(b=>!instB.includes(b));
+ if(!news.length){if(pm.active)setPhp(pm.active);closeModal();return}
+ const a=find('php');a.pick=news.map(b=>({b,full:pm.sel[b],ts:pm.ts,arch:pm.arch}));a.size=news.reduce((s,b)=>s+PHPV.find(v=>v.b===b).mb,0);a.pendingActive=pm.active;a.inst=false;
+ closeModal();enqueue(['php']);
+}
+function openPkg(id){S.em={app:id,sel:new Set(PRE.popular)};openModal('pkg')}
+function pkgModal(){
+ const em=S.em,a=find(em.app),isP=em.app==='pulsar',done=a.done||[];
+ const item=x=>{const core=isP&&x.pcore,has=done.includes(x.p),on=core||has||em.sel.has(x.id);
+  return `<label class="${on?'on':''} ${core||has?'core':''}"><input type="checkbox" ${on?'checked':''} ${core||has?'disabled':''} onchange="pkToggle('${x.id}')"><span style="min-width:0"><b>${x.n}</b><small>${core?t('builtIn'):has?t('installed'):x.p}</small></span></label>`};
+ const list=[...PKG.langs,...PKG.tools].filter(x=>em.sel.has(x.id)&&!(isP&&x.pcore)&&!done.includes(x.p));
+ const cores=[...PKG.core,...(isP?['Rust']:[])];
+ const cmd=isP?`<b>ppm</b> install ${list.map(x=>x.p).join(' ')||'…'}`:`<b>git clone</b> github.com/&lt;repo&gt;/{${list.map(x=>x.p).join(',')||'…'}} → %USERPROFILE%\\.atom\\packages<br><b>apm</b> rebuild`;
+ const presets=[['popular','pPopular'],['web','pWeb'],['game','pGame'],['all','pAll'],['none','pNone']];
+ const cur=presets.find(p=>PRE[p[0]].length===em.sel.size&&PRE[p[0]].every(x=>em.sel.has(x)));
+ return `<div class="modal" style="width:860px">
+  <div class="m-h"><div class="logo"><i class="ti ${a.ic}"></i></div><div style="flex:1"><h2>${t('pkgMT')(a.name)}</h2><p>${t('pkgMS')(a.name)}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
+  <div class="m-b">
+   <div class="opts"><span class="lbl">${t('preset')}</span><div class="seg">${presets.map(p=>`<button class="${cur&&cur[0]===p[0]?'on':''}" onclick="pkPreset('${p[0]}')">${t(p[1])}</button>`).join('')}</div></div>
+   <div class="grp">${t('builtIn')}</div><div class="cores">${cores.map(c=>`<span class="tag" style="font-size:12px;padding:3px 9px">${c}</span>`).join('')}</div>
+   <div class="grp">${t('langs')}</div><div class="pk">${PKG.langs.map(item).join('')}</div>
+   <div class="grp">${t('tools')}</div><div class="pk">${PKG.tools.map(item).join('')}</div>
+   <div class="cmd">${cmd}</div>
+   <div class="note"><i class="ti ti-info-circle" style="color:var(--primary)"></i><span>${t(isP?'pulsarNote':'atomNote')}</span></div>
+  </div>
+  <div class="m-f"><span class="sum"><b>${t('pkgT')(list.length)}</b> · ~${Math.max(1,Math.round(list.length*.7))} MB</span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="pkInstall()"><i class="ti ti-download"></i>${a.inst?t('installN')(list.length):`${t('install')} ${a.name}${list.length?' + '+list.length:''}`}</button></div>
+ </div>`}
+function pkToggle(id){const s=S.em.sel;s.has(id)?s.delete(id):s.add(id);renderModal()}
+function pkPreset(p){S.em.sel=new Set(PRE[p]);renderModal()}
+function pkInstall(){
+ const em=S.em,a=find(em.app),isP=em.app==='pulsar',done=a.done||[];
+ const list=[...PKG.langs,...PKG.tools].filter(x=>em.sel.has(x.id)&&!(isP&&x.pcore)&&!done.includes(x.p)).map(x=>x.p);
+ if(a.inst&&!list.length){closeModal();return}
+ a.pkgs=list;if(a.inst)a.pkgOnly=true;closeModal();enqueue([a.id]);
+}
+
+/* ---------- live config editor ---------- */
+const FILES={
+ 'httpd.conf':{svc:'apache',dir:'C:\\Apache24\\conf',text:`# Apache 2.4 · managed by D7M Services
+Define SRVROOT "C:/Apache24"
+ServerRoot "\${SRVROOT}"
+
+Listen 80
+Listen 443
+
+LoadModule rewrite_module modules/mod_rewrite.so
+LoadModule ssl_module modules/mod_ssl.so
+LoadModule php_module "C:/php/current/php8apache2_4.dll"
+PHPIniDir "C:/php/current"
+
+ServerName localhost:80
+DocumentRoot "\${SRVROOT}/htdocs"
+<Directory "\${SRVROOT}/htdocs">
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    Require all granted
+</Directory>
+
+DirectoryIndex index.php index.html
+Include conf/extra/httpd-vhosts.conf`},
+ 'httpd-vhosts.conf':{svc:'apache',dir:'C:\\Apache24\\conf\\extra',text:`<VirtualHost *:80>
+    ServerName localhost
+    DocumentRoot "C:/Apache24/htdocs"
+</VirtualHost>
+
+<VirtualHost *:80>
+    ServerName myapp.test
+    DocumentRoot "C:/Apache24/htdocs/myapp/public"
+</VirtualHost>`},
+ 'php.ini':{svc:'apache',dir:'C:\\php\\current',php:true,text:`[PHP]
+memory_limit = 512M
+upload_max_filesize = 64M
+post_max_size = 64M
+max_execution_time = 120
+display_errors = On
+error_reporting = E_ALL
+
+[Date]
+date.timezone = Asia/Riyadh
+
+extension_dir = "ext"
+extension=curl
+extension=mbstring
+extension=mysqli
+extension=openssl
+extension=pdo_mysql
+;extension=xdebug`},
+ 'error.log':{svc:'apache',dir:'C:\\Apache24\\logs',ro:true,text:`[mpm_winnt:notice] AH00455: Apache/2.4.62 (Win64) configured -- resuming normal operations
+[mpm_winnt:notice] AH00456: Apache Lounge VS17 Server built: Jul 17 2024
+[core:notice] AH00094: Command line: 'C:/Apache24/bin/httpd.exe -d C:/Apache24'
+[mpm_winnt:notice] AH00418: Parent: Created child process 6412
+[mpm_winnt:notice] AH00354: Child: Starting 64 worker threads.`},
+ 'my.ini':{svc:'maria',dir:'C:\\Program Files\\MariaDB 11.4\\data',text:`[mysqld]
+datadir=C:/Program Files/MariaDB 11.4/data
+port=3306
+innodb_buffer_pool_size=1024M
+max_connections=200
+character-set-server=utf8mb4
+collation-server=utf8mb4_unicode_ci
+
+[client]
+port=3306
+plugin-dir=C:/Program Files/MariaDB 11.4/lib/plugin`},
+ 'mysql.err':{svc:'maria',dir:'C:\\Program Files\\MariaDB 11.4\\data',ro:true,text:`[Note] InnoDB: Buffer pool(s) load completed
+[Note] mariadbd: ready for connections.
+Version: '11.4.4-MariaDB'  socket: ''  port: 3306  mariadb.org binary distribution`}
+};
+const edFiles=k=>Object.keys(FILES).filter(f=>FILES[f].svc===k&&(!FILES[f].php||S.phpInst.length));
+const svcLabel=k=>k==='apache'?'Apache':'MariaDB';
+function openEd(k,f){S.ed={svc:k,file:f||edFiles(k)[0],buf:{},banner:null};openModal('ed')}
+const edDirty=f=>S.ed.buf[f]!==undefined&&S.ed.buf[f]!==FILES[f].text;
+function edModal(){
+ const e=S.ed,k=e.svc,f=e.file,F=FILES[f],txt=e.buf[f]!==undefined?e.buf[f]:F.text,n=txt.split('\n').length,on=S.svc[k].on;
+ let ban='';
+ if(e.banner==='saved')ban=`<div class="ed-ban warn"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on?t('savedRun')(f,svcLabel(k)):t('savedStop')(f,svcLabel(k))}${f==='php.ini'?' '+t('phpIniNote'):''}</span>${on?`<button class="btn sm pri" onclick="edRestart()"><i class="ti ti-refresh"></i>${t('restartNow')}</button><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">${t('later')}</button>`:`<button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button>`}</div>`;
+ else if(e.banner==='testing')ban=`<div class="ed-ban"><span class="mk" style="border-color:var(--primary);border-top-color:transparent;animation:sp .8s linear infinite"></span><span style="flex:1">${t('testing')}</span></div>`;
+ else if(e.banner==='close')ban=`<div class="ed-ban warn"><i class="ti ti-alert-triangle"></i><span style="flex:1">${t('closeAsk')(Object.keys(e.buf).filter(edDirty).join(', '))}</span><button class="btn sm pri" onclick="edSaveAll()">${t('save')}</button><button class="btn sm sec" onclick="S.ed.buf={};closeModal()">${t('discard')}</button></div>`;
+ return `<div class="modal ed" style="width:1000px;height:620px">
+  <div class="m-h" style="align-items:center"><div class="logo"><i class="ti ${k==='apache'?'ti-feather':'ti-database'}"></i></div><div style="flex:1;min-width:0"><h2>${t('edT')(svcLabel(k))}</h2><p>${t('watchNote')}</p></div><button class="icon-btn" onclick="edClose()"><i class="ti ti-x"></i></button></div>
+  <div class="ed-body">
+   <div class="ed-files"><div class="grp" style="margin:4px 8px 8px">${t('files')}</div>${edFiles(k).map(x=>`<button class="ed-f ${x===f?'on':''}" onclick="S.ed.file='${x}';S.ed.banner=S.ed.banner==='close'?null:S.ed.banner;renderModal()"><i class="ti ${FILES[x].ro?'ti-file-text':'ti-file-code'}"></i><span>${x}</span>${edDirty(x)?'<span class="ed-dot"></span>':FILES[x].ro?`<span class="ed-ro">${t('readOnly')}</span>`:''}</button>`).join('')}</div>
+   <div class="ed-main">
+    <div class="ed-bar"><span class="mono" style="font-weight:600">${f}</span><button class="icon-btn tip" data-tip="${F.dir}" onclick="toast(t('opened')(FILES[S.ed.file].dir))"><i class="ti ti-folder"></i></button>${F.ro?`<span class="pill q">${t('readOnly')}</span>`:''}<span id="ed-state" class="pill warn" style="${edDirty(f)?'':'display:none'}">${t('unsaved')}</span></div>
+    ${ban}
+    <div class="ed-code"><pre class="ed-gut" id="ed-gut">${Array.from({length:n},(_,i)=>i+1).join('\n')}</pre><textarea id="ed-ta" spellcheck="false" ${F.ro?'readonly':''} oninput="edInput(this)" onscroll="document.getElementById('ed-gut').scrollTop=this.scrollTop" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='s'){event.preventDefault();edSave()}">${txt.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea></div>
+   </div>
+  </div>
+  <div class="m-f"><span class="sum mono" id="ed-meta">UTF-8 · CRLF · ${t('lines')(n)}</span><button class="btn sec" ${edDirty(f)?'':'disabled'} id="ed-rev" onclick="delete S.ed.buf[S.ed.file];renderModal()"><i class="ti ti-arrow-back-up"></i>${t('revert')}</button><button class="btn pri" ${edDirty(f)?'':'disabled'} id="ed-save" onclick="edSave()"><i class="ti ti-device-floppy"></i>${t('save')} <span class="kbd">Ctrl S</span></button></div>
+ </div>`}
+function edInput(ta){
+ const e=S.ed,f=e.file;e.buf[f]=ta.value;const d=edDirty(f),n=ta.value.split('\n').length;
+ document.getElementById('ed-state').style.display=d?'':'none';document.getElementById('ed-save').disabled=!d;document.getElementById('ed-rev').disabled=!d;
+ document.getElementById('ed-gut').textContent=Array.from({length:n},(_,i)=>i+1).join('\n');document.getElementById('ed-meta').textContent=`UTF-8 · CRLF · ${t('lines')(n)}`;
+ const fb=document.querySelector('.ed-f.on');if(fb){const dot=fb.querySelector('.ed-dot');if(d&&!dot)fb.insertAdjacentHTML('beforeend','<span class="ed-dot"></span>');if(!d&&dot)dot.remove()}
+}
+function edSave(){const e=S.ed,f=e.file;if(!edDirty(f)||FILES[f].ro)return;FILES[f].text=e.buf[f];delete e.buf[f];S.svc[e.svc].pending=true;e.banner='saved';addLog('i',`${f} saved (${FILES[f].dir})`);render();renderModal()}
+function edSaveAll(){const e=S.ed;Object.keys(e.buf).filter(edDirty).forEach(f=>{FILES[f].text=e.buf[f];addLog('i',`${f} saved`)});e.buf={};S.svc[e.svc].pending=true;e.banner='saved';render();renderModal()}
+function edClose(){if(Object.keys(S.ed.buf).some(edDirty)){S.ed.banner='close';renderModal()}else closeModal()}
+function edRestart(){const k=S.ed.svc;S.ed.banner='testing';renderModal();setTimeout(()=>{S.ed.banner=null;svc(k,1,1)},900)}
+setInterval(()=>{['apache','maria'].forEach(k=>{const s=S.svc[k];if(s.on){s.up+=1;const e=document.getElementById('up-'+k);if(e)e.textContent=upt(s.up)}})},1000);
+
+/* ---------- startup screen ---------- */
+const BOOTK=['b1','b2','b3','b4','b5','b6','b7','b8'];
+function bootDetails(){return [
+ ['D7M core 1.0.0','.NET 8 runtime · embedded','Fonts and icons · embedded'],
+ ['UAC token · elevated','Administrator · yes'],
+ ['Windows 11 Pro 24H2 · build 26100.2605','x64 · C:\\ 742 GB free'],
+ ['CPU · AMD Ryzen 7 7800X3D','GPU · NVIDIA GeForce RTX 4070 SUPER','Board · MSI MAG B650 TOMAHAWK WIFI','RAM · 32 GB DDR5-6000','PnP · 1 device without a driver'],
+ ['github.com · 18 ms','windows.php.net · 41 ms','Speed · about 94 Mbps'],
+ APPS.map(a=>`${a.inst?'found  ':'missing'} · ${a.name}${a.inst&&a.ver?' '+a.ver:''}`),
+ ['Apache2.4 · '+(S.svc.apache.on?'running · :80':'stopped'),'MariaDB · '+(find('maria').inst?(S.svc.maria.on?'running':'stopped'):'not installed')],
+ ['windows.php.net · 11 branches · 7.0 → 8.5','nodejs.org · LTS 22.11.0','GitHub · Pulsar 1.124.0 · Atom 1.60.0']]}
+let bootRun=0;
+async function boot(){
+ const id=++bootRun,w=document.querySelector('.win'),sp=document.getElementById('splash');
+ S.modal=null;renderModal();w.classList.add('booting');sp.classList.remove('out','gone');
+ const D=bootDetails(),total=D.reduce((s,d)=>s+d.length,0);let n=0;
+ sp.innerHTML=`<div class="sp-in"><div class="sp-logo">${LOGO}</div><div class="sp-name">D7M</div><div class="sp-sub">SERVICES</div>
+  <div class="sp-bar"><div class="sp-row"><span class="sp-stage" id="sp-st">${t('b1')}…</span><b id="sp-p">0%</b></div><div class="bar" style="height:6px"><i id="sp-b" style="width:0%"></i></div><div class="sp-detail" id="sp-d"></div></div>
+  <div class="sp-list">${BOOTK.map((k,i)=>`<div id="sp-${i}"><span class="mk"></span>${t(k)}</div>`).join('')}</div></div>
+  <div class="sp-foot"><span>v1.0.0</span><span>·</span><span>${t('bootFoot')}</span></div>`;
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ await wait(600);
+ for(let i=0;i<D.length;i++){
+  if(id!==bootRun)return;const row=document.getElementById('sp-'+i);row.className='now';document.getElementById('sp-st').textContent=t(BOOTK[i])+'…';
+  for(const line of D[i]){if(id!==bootRun)return;n++;document.getElementById('sp-d').textContent='> '+line;const p=Math.round(n/total*100);document.getElementById('sp-b').style.width=p+'%';document.getElementById('sp-p').textContent=p+'%';await wait(i===5?95:170+Math.random()*150)}
+  row.className='ok';
+ }
+ document.getElementById('sp-st').textContent=t('ready');document.getElementById('sp-d').textContent='> '+t('bootDone');
+ await wait(600);if(id!==bootRun)return;
+ S.scan=2;render();sp.classList.add('out');w.classList.remove('booting');await wait(700);if(id===bootRun)sp.classList.add('gone');
+}
+render();boot();
+</script>
+</body>
+</html>
