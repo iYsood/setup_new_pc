@@ -26,7 +26,7 @@ public static class SelfTest
                     var r = await d.Resolve(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
                     res = r;
                     head = await Net.HeadSizeAsync(r.Url);
-                    if (head == null && r.Size == null) { resErr = "download URL didn't answer"; failures++; }
+                    if (head == null && r.Size == null && !await Net.ReachableAsync(r.Url)) { resErr = "download URL didn't answer"; failures++; }
                 }
                 catch (Exception ex) { resErr = ex.Message; failures++; }
             }
@@ -59,6 +59,22 @@ public static class SelfTest
 
         try { report["pulsarRegistry"] = (await Net.GetJsonAsync("https://api.pulsar-edit.dev/api/packages/language-lua")).RootElement.GetProperty("repository").GetProperty("url").GetString(); }
         catch (Exception ex) { report["pulsarRegistryError"] = ex.Message; failures++; }
+
+        // winget, tweaks and the D7M update check (read-only).
+        try
+        {
+            await Winget.RefreshAsync();
+            var hits = await Winget.SearchAsync("firefox");
+            report["wingetSearch"] = hits.Take(5);
+            report["wingetChromeInstalled"] = Winget.IsInstalled("Google.Chrome");
+            if (!hits.Any(h => h.Id.StartsWith("Mozilla.Firefox"))) { failures++; report["wingetError"] = "search didn't parse"; }
+        }
+        catch (Exception ex) { failures++; report["wingetError"] = ex.Message; }
+        try { report["tweaks"] = Tweaks.List(); report["bloat"] = await Tweaks.BloatAsync(); }
+        catch (Exception ex) { failures++; report["tweaksError"] = ex.Message; }
+        report["selfUpdate"] = await SelfUpdate.CheckAsync();
+        report["composer"] = DevTools.DetectComposer();
+        report["pma"] = DevTools.DetectPma();
 
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("--install-test", StringComparison.OrdinalIgnoreCase)))
         {
@@ -117,6 +133,47 @@ public static class SelfTest
                     if (!okT) failures++;
                     results.Add(new { apacheConfigTest = phpBranch, output = to.Trim(), phpModuleLoaded = phpLoaded, rewrite, phpBlocks = blocks, ok = okT });
                 }
+
+                // Composer runs on the newest PHP.
+                var php86 = Path.Combine(tmp, "php", br.First().Branch, "php.exe");
+                var cr = await DevTools.ResolveComposerAsync(CancellationToken.None);
+                var phar = Path.Combine(tmp, "composer.phar");
+                await Downloader.DownloadAsync(cr.Url, phar, (_, _, _) => { }, CancellationToken.None);
+                var (cc, co) = await Shell.RunAsync(php86, $"-c \"{Path.Combine(Path.GetDirectoryName(php86)!, "php.ini")}\" \"{phar}\" --version --no-ansi", tmp);
+                var composerOk = cc == 0 && co.Contains("Composer");
+                if (!composerOk) failures++;
+                results.Add(new { composer = cr.Version, output = co.Trim().Split('\n').Last().Trim(), ok = composerOk });
+
+                // phpMyAdmin alias plus local sites (HTTP, HTTPS, Laravel-style public folder) must pass httpd -t.
+                var pr = await DevTools.ResolvePmaAsync(CancellationToken.None);
+                var pmaZip = Path.Combine(tmp, pr.FileName);
+                await Downloader.DownloadAsync(pr.Url, pmaZip, (_, _, _) => { }, CancellationToken.None);
+                var pmaDir = Path.Combine(tmp, "pma");
+                Zip.Extract(pmaZip, pmaDir, _ => { });
+                var pmaRoot = Directory.GetDirectories(pmaDir).First().Replace('\\', '/');
+                File.WriteAllText(Path.Combine(root, "conf", "extra", "d7m-phpmyadmin.conf"), $"Alias /phpmyadmin \"{pmaRoot}\"\r\n<Directory \"{pmaRoot}\">\r\n    AllowOverride All\r\n    Require local\r\n</Directory>\r\n");
+                DevTools.EnsureInclude(root, "conf/extra/d7m-phpmyadmin.conf");
+
+                var mk = await GitHub.LatestAssetAsync("FiloSottile/mkcert", n => n.EndsWith("-windows-amd64.exe"), CancellationToken.None);
+                var mkExe = Path.Combine(tmp, "mkcert.exe");
+                await Downloader.DownloadAsync(mk.url, mkExe, (_, _, _) => { }, CancellationToken.None);
+                var certDir = Paths.Ensure(Path.Combine(root, "conf", "d7m-certs"));
+                var psi = new System.Diagnostics.ProcessStartInfo(mkExe, $"-cert-file \"{certDir}\\secure.test.pem\" -key-file \"{certDir}\\secure.test-key.pem\" secure.test")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
+                psi.Environment["CAROOT"] = Paths.Ensure(Path.Combine(tmp, "ca"));
+                using (var mp = System.Diagnostics.Process.Start(psi)!) { mp.StandardError.ReadToEnd(); mp.WaitForExit(); }
+                var plain = Paths.Ensure(Path.Combine(tmp, "sites", "plain"));
+                var laravel = Paths.Ensure(Path.Combine(tmp, "sites", "laravel", "public"));
+                File.WriteAllText(Path.Combine(laravel, "index.php"), "<?php echo 1;");
+                File.WriteAllText(Path.Combine(tmp, "sites", "laravel", "artisan"), "");
+                var siteList = new List<Site> { new("plain.test", plain, false), new("laravel.test", Path.Combine(tmp, "sites", "laravel"), false), new("secure.test", plain, true) };
+                File.WriteAllText(Path.Combine(root, "conf", "extra", "d7m-sites.conf"), Sites.BuildConf(root, siteList, File.ReadAllText(confPath)));
+                DevTools.EnsureInclude(root, "conf/extra/d7m-sites.conf");
+                var (sc, so) = await Shell.RunAsync(httpd, "-t", Path.GetDirectoryName(httpd));
+                var (vc, vo) = await Shell.RunAsync(httpd, "-S", Path.GetDirectoryName(httpd));
+                var sitesOk = sc == 0 && vo.Contains("plain.test") && vo.Contains("laravel.test") && vo.Contains("secure.test") && vo.Contains(":443") && File.ReadAllText(Path.Combine(root, "conf", "extra", "d7m-sites.conf")).Contains("laravel/public");
+                if (!sitesOk) failures++;
+                results.Add(new { pma = pr.Version, sitesConfig = so.Trim(), vhosts = string.Join(" | ", vo.Split('\n').Where(l => l.Contains(".test") || l.Contains("localhost")).Select(l => l.Trim())), ok = sitesOk });
             }
             catch (Exception ex) { failures++; results.Add(new { error = ex.ToString() }); }
             report["installTest"] = results;

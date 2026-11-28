@@ -83,18 +83,7 @@ public static class Hardware
         return list;
     }
 
-    public static async Task InstallWingetAsync(string id, InstallCtx ctx)
-    {
-        var winget = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
-        if (!File.Exists(winget)) winget = "winget.exe";
-        var source = id.Contains('.') ? "winget" : "msstore";
-        ctx.Install(1, "winget");
-        var code = await Proc.RunEstimatedAsync(winget,
-            $"install --id {id} -e --source {source} --silent --accept-package-agreements --accept-source-agreements --disable-interactivity",
-            180, (p, _) => ctx.Install(p, "winget"), ct: ctx.Ct);
-        // 0x8A15002B = already installed / no newer version.
-        if (code != 0 && code != unchecked((int)0x8A15002B)) throw new Exception($"winget exited with 0x{code:X8}");
-    }
+    public static Task InstallWingetAsync(string id, InstallCtx ctx) => Winget.InstallAsync(id, ctx);
 
     // ---------- Windows Update drivers ----------
     public record WuDriver(string Id, string Title, string? Class, double SizeMb);

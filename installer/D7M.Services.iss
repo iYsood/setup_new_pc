@@ -42,7 +42,7 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "..\publish\D7MServices.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\publish\{#AppVersion}\D7MServices.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\D7M Services"; Filename: "{app}\D7MServices.exe"
@@ -50,6 +50,8 @@ Name: "{autodesktop}\D7M Services"; Filename: "{app}\D7MServices.exe"; Tasks: de
 
 [Run]
 Filename: "{app}\D7MServices.exe"; Description: "{cm:LaunchProgram,D7M Services}"; Flags: nowait postinstall skipifsilent shellexec
+; Self-update runs the setup silently: start D7M again afterwards.
+Filename: "{app}\D7MServices.exe"; Flags: nowait shellexec; Check: WizardSilent
 
 [UninstallDelete]
 ; Download cache, logs and WebView data. Apps D7M installed (Apache, PHP, …) stay.

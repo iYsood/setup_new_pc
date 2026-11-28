@@ -26,6 +26,20 @@
 | Visual Studio Community | visualstudio.microsoft.com | Workloads from Settings (default: .NET desktop + C++) |
 | Microsoft 365 Apps | Office Deployment Tool | 64-bit, languages from Settings |
 
+Plus **Composer** (`C:\composer`, on PATH, uses the active PHP) and **phpMyAdmin** (`C:\phpmyadmin`, served at `/phpmyadmin`). **Add app** puts any winget package on the list (Chrome, VS Code, 7-Zip, OBS, Docker…).
+
+### Updates
+Installed apps with newer versions show **Update available**; **Update all** upgrades them in place (Apache keeps `conf`, `htdocs` and `logs` and rolls back if the new build rejects your config; MariaDB upgrades within its series). D7M checks its own GitHub releases from Settings; for a private repo, add a read-only GitHub token (stored encrypted with Windows DPAPI).
+
+### Hands-free mode
+Installs everything (and optional updates) in one go, keeps the PC awake, restarts Windows when an installer needs it, continues after sign-in (a one-time logon task with the queue saved encrypted), and ends with a report (also saved under logs).
+
+### Local sites
+Create `myapp.test`-style sites: Apache virtual host, `hosts` entries, Laravel/Symfony `public` folder detection, and optional HTTPS with a trusted local certificate from mkcert. Every change is checked with `httpd -t` and rolled back if Apache rejects it.
+
+### Windows tweaks
+Reversible switches: file extensions, hidden files, classic context menu, taskbar left, no web results in Start, dark mode, Game Mode, raw mouse input, High performance power plan, long paths, Developer Mode. Plus optional removal of preinstalled Microsoft apps.
+
 ### PHP versions
 `C:\php\current` is a junction to the active version and sits first in the system PATH. Switching repoints the junction and rewrites Apache's `LoadModule` (`php7_module` / `php_module`), then restarts Apache. Extensions can be toggled per version.
 

@@ -126,7 +126,8 @@ function appCard(a) {
       : ed ? `<button class="btn sm sec" onclick="openPkg('${a.id}')"><i class="ti ti-puzzle"></i>${t('packages')}</button>${a.canOpen ? `<button class="btn sm sec" style="margin-inline-start:0" onclick="openApp('${a.id}')"><i class="ti ti-external-link"></i>${t('open')}</button>` : ''}`
       : a.canOpen ? `<button class="btn sm sec" onclick="openApp('${a.id}')"><i class="ti ti-external-link"></i>${t('open')}</button>` : '';
     const ver = isPhp || !a.version ? '' : (/^\d/.test(a.version) ? 'v' : '') + esc(a.version);
-    foot = `<div class="app-foot"><span class="ver" title="${esc(a.path || '')}">${ver}</span>${btns}</div>`;
+    const upd = a.updatable ? `<button class="btn sm pri" onclick="installApps(['${a.id}'],{})"><i class="ti ti-arrow-up-circle"></i>${t('update')}</button>` : '';
+    foot = `<div class="app-foot"><span class="ver" title="${esc(a.path || '')}">${ver}</span>${upd ? upd.replace('btn sm pri', 'btn sm pri" style="margin-inline-start:auto') : ''}${upd ? btns.replace('btn sm sec"', 'btn sm sec" style="margin-inline-start:0"') : btns}</div>`;
   } else {
     const label = st === 'failed' ? `<i class="ti ti-refresh"></i>${t('retry')}` : isPhp ? `<i class="ti ti-versions"></i>${t('chooseV')}` : `<i class="ti ti-download"></i>${t('install')}`;
     foot = `${st === 'failed' && j?.error ? `<div class="errtxt" title="${esc(j.error)}">${esc(j.error)}</div>` : ''}<div class="app-foot"><span class="ver">${isPhp ? '7.0 → ' + esc(S.branches?.[0]?.branch || 'latest') + ' · ZIP' : fmtMb(a.sizeMb) + ' · ' + a.kind}</span><button class="btn sm pri" onclick="startApp('${a.id}')">${label}</button></div>`;
@@ -134,11 +135,11 @@ function appCard(a) {
   let extra = '';
   if (a.id === 'vs') extra = `<div class="meta">${(S.settings?.vsWorkloads || []).map(w => `<span class="tag">${esc(VS_WL.find(x => x[0] === w)?.[1] || w)}</span>`).join('')}</div>`;
   else if (isPhp && a.installed && S.php) extra = `<div class="meta">${S.php.installed.map(x => `<span class="tag" style="${x.branch === S.php.active ? 'border-color:var(--primary);color:var(--primary)' : ''}">PHP ${esc(x.version)}</span>`).join('')}</div>`;
-  else if (a.legacy || (a.installed && a.latest && a.version && !String(a.latest).startsWith(String(a.version).split(' ')[0]) && !['vs', 'steam', 'office', 'php', 'rt'].includes(a.id)))
+  else if (a.legacy || (a.installed && a.updatable && a.latest))
     extra = `<div class="meta">${a.legacy ? `<span class="pill gold"><i class="ti ti-archive"></i>Legacy</span>` : ''}${a.installed && a.latest && !a.legacy ? `<span class="tag">${esc(tf('latestV', a.latest))}</span>` : ''}</div>`;
   return `<div class="card app ${active ? 'active' : ''}" data-id="${a.id}">
-    <div class="app-top"><div class="logo"><i class="ti ${a.icon}"></i></div><span class="st">${pill(st)}</span></div>
-    <div style="min-width:0"><h3 title="${esc(a.name)}">${esc(a.name)}</h3><p>${esc(T[S.lang].desc[a.id] || '')}</p></div>
+    <div class="app-top"><div class="logo"><i class="ti ${a.icon}"></i></div><span class="st">${a.updatable && st === 'installed' ? `<span class="pill gold" style="margin-inline-end:6px">${t('updateAvail')}</span>` : ''}${pill(st)}</span>${a.custom && !active && st !== 'queued' ? `<button class="icon-btn tip" data-tip="${t('removeFromList')}" style="height:24px;min-width:24px;padding:0;margin-inline-start:4px" onclick="removeCustom('${a.id}')"><i class="ti ti-x" style="font-size:14px"></i></button>` : ''}</div>
+    <div style="min-width:0"><h3 title="${esc(a.name)}">${esc(a.name)}</h3><p>${esc(T[S.lang].desc[a.id] || (a.custom ? 'winget · ' + a.src : ''))}</p></div>
     ${extra}${foot}</div>`;
 }
 function pgApps() {
@@ -148,18 +149,22 @@ function pgApps() {
   const mbps = S.mbps > 1 ? S.mbps : 100;
   const mins = Math.max(1, Math.round(dl * 8 / mbps / 60 + miss.length * 1.2));
   const q = S.q.trim().toLowerCase();
-  const list = S.apps.filter(a => (S.filter === 'all' || (S.filter === 'inst' ? a.installed : !a.installed)) && (!q || a.name.toLowerCase().includes(q) || (T[S.lang].desc[a.id] || '').toLowerCase().includes(q)));
+  const list = S.apps.filter(a => (S.filter === 'all' || (S.filter === 'upd' ? a.updatable : S.filter === 'inst' ? a.installed : !a.installed)) && (!q || a.name.toLowerCase().includes(q) || (T[S.lang].desc[a.id] || '').toLowerCase().includes(q)));
   const missNotQueued = miss.filter(a => !isLive(S.jobs[a.id]));
   return `<div class="fade">
   <div class="head"><div><div class="eyebrow">${t('appsEy')}</div><h1>${t('appsH')}</h1><p class="lead">${t('appsL')}</p></div>
-  ${missNotQueued.length ? `<button class="btn pri" onclick="installAll()"><i class="ti ti-bolt"></i>${t('installAll')} · ${missNotQueued.length}</button>` : ''}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+   <button class="btn sec" onclick="openAddApp()"><i class="ti ti-plus"></i>${t('addApp')}</button>
+   ${updatable().length ? `<button class="btn sec" onclick="updateAll()"><i class="ti ti-arrow-up-circle"></i>${t('updateAll')} · ${updatable().length}</button>` : ''}
+   ${missNotQueued.length || updatable().length ? `<button class="btn sec" onclick="openHandsFree()"><i class="ti ti-robot"></i>${t('handsFree')}</button>` : ''}
+   ${missNotQueued.length ? `<button class="btn pri" onclick="installAll()"><i class="ti ti-bolt"></i>${t('installAll')} · ${missNotQueued.length}</button>` : ''}</div></div>
   <div class="hero">
    <div class="card ring"><svg viewBox="0 0 84 84"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" style="transition:stroke-dashoffset .5s"/></svg><div><div class="big">${pct}%</div><div style="font-size:12px;color:var(--muted)">${t('ready')}</div></div></div>
    <div class="card stat"><small><i class="ti ti-circle-check" style="color:var(--ok)"></i>${t('stApps')}</small><b>${n}<span style="font-size:15px;color:var(--faint)"> / ${S.apps.length}</span></b><em>${tf('missingN', miss.length)}</em></div>
    <div class="card stat"><small><i class="ti ti-cloud-download" style="color:var(--cyan)"></i>${t('stDown')}</small><b style="direction:ltr;text-align:start">${dl ? fmtMb(dl) : '0 MB'}</b><em>${t('sequential')}</em></div>
    <div class="card stat"><small><i class="ti ti-clock" style="color:var(--gold)"></i>${t('stTime')}</small><b>~${dl ? mins : 0} <span style="font-size:14px">${t('min')}</span></b><em>${tf('atSpeed', Math.round(mbps))}</em></div>
   </div>
-  <div class="toolbar">${['all', 'inst', 'miss'].map(f => `<button class="chip ${S.filter === f ? 'on' : ''}" onclick="S.filter='${f}';render()">${t(f === 'all' ? 'all' : f === 'inst' ? 'fInst' : 'fMiss')}<span>${f === 'all' ? S.apps.length : f === 'inst' ? n : miss.length}</span></button>`).join('')}</div>
+  <div class="toolbar">${['all', 'inst', 'miss', 'upd'].filter(f => f !== 'upd' || S.apps.some(a => a.updatable)).map(f => `<button class="chip ${S.filter === f ? 'on' : ''}" onclick="S.filter='${f}';render()">${t(f === 'all' ? 'all' : f === 'inst' ? 'fInst' : f === 'upd' ? 'updatesF' : 'fMiss')}<span>${f === 'all' ? S.apps.length : f === 'inst' ? n : f === 'upd' ? S.apps.filter(a => a.updatable).length : miss.length}</span></button>`).join('')}</div>
   ${list.length ? `<div class="grid">${list.map(appCard).join('')}</div>` : `<div class="card empty">${esc(tf('noMatch', S.q))}</div>`}
   ${dockHTML()}</div>`;
 }
@@ -345,6 +350,7 @@ function pgSettings() {
    <div class="set-row"><div class="t"><h4>${t('language')}</h4><p>${t('languageD')}</p></div><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" onclick="setLang('en')">English · LTR</button><button class="${S.lang === 'ar' ? 'on' : ''}" onclick="setLang('ar')">العربية · RTL</button></div></div>
    <div class="set-row"><div class="t"><h4>${t('theme')}</h4><p>${t('themeD')}</p></div><div class="seg"><button class="${S.theme === 'light' ? 'on' : ''}" onclick="setTheme('light')"><i class="ti ti-sun"></i>${t('light')}</button><button class="${S.theme === 'dark' ? 'on' : ''}" onclick="setTheme('dark')"><i class="ti ti-moon"></i>${t('dark')}</button></div></div>
    <div class="set-row"><div class="t"><h4>${t('trayT')}</h4><p>${t('trayD')}</p></div><button class="sw ${st.trayOnClose ? 'on' : ''}" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"></button></div>
+   ${typeof selfUpdateRow === 'function' ? selfUpdateRow() : ''}
    <div class="set-row"><div class="t"><h4>${t('replay')}</h4><p>${t('replayD')}</p></div><button class="btn sm sec" onclick="boot()"><i class="ti ti-player-play"></i>${t('replayB')}</button></div>
    <div class="set-row"><div class="t"><h4>${t('folders')}</h4><p>${t('foldersD')}</p></div></div>
    <div class="set-row" style="display:block"><div class="t"><h4>${t('vsT')}</h4><p>${t('vsD')}</p></div>
@@ -375,7 +381,7 @@ function renderModal() {
   if (!S.modal) { m.innerHTML = ''; return; }
   const body = m.querySelector('.m-b'), sc = body ? body.scrollTop : 0;
   const ta = m.querySelector('#ed-ta'), taSc = ta ? [ta.scrollTop, ta.selectionStart, ta.selectionEnd] : null;
-  const html = { php: phpModal, pkg: pkgModal, ed: edModal, maria: mariaModal, confirm: confirmModal }[S.modal]();
+  const html = { php: phpModal, pkg: pkgModal, ed: edModal, maria: mariaModal, confirm: confirmModal, ...(window.MODALS || {}) }[S.modal]();
   m.innerHTML = `<div class="overlay ${S.mAnim ? 'anim' : ''}" onmousedown="if(event.target===this)${S.modal === 'ed' ? 'edClose()' : 'closeModal()'}">${html}</div>`;
   S.mAnim = false;
   const nb = m.querySelector('.m-b'); if (nb) nb.scrollTop = sc;
@@ -388,7 +394,7 @@ function renderModal() {
 function confirmModal() {
   const c = S.confirm;
   return `<div class="modal" style="width:460px"><div class="m-h"><div class="logo"><i class="ti ti-alert-triangle" style="color:var(--warn)"></i></div><div style="flex:1"><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div></div>
-   <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="S.confirm.yes()">${esc(c.yes)}</button></div></div>`;
+   <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="S.confirm.run()">${esc(c.label)}</button></div></div>`;
 }
 
 // maria password
@@ -631,11 +637,12 @@ function render() {
   const miss = S.apps.filter(a => !a.installed).length;
   const svcIssues = S.svc.filter(s => s.installed && (!s.running || s.pending)).length;
   const drvIssues = S.tools.filter(d => !d.installed).length + (S.hw?.missingDrivers?.length || 0);
-  const nav = [['apps', 'ti-layout-grid', miss], ['services', 'ti-server-2', svcIssues], ['drivers', 'ti-cpu', drvIssues], ['php', 'ti-brand-php', 0], ['activity', 'ti-history', 0]];
+  const ups = S.apps.filter(a => a.updatable).length;
+  const nav = [['apps', 'ti-layout-grid', miss + ups], ['services', 'ti-server-2', svcIssues], ['sites', 'ti-world-www', 0], ['php', 'ti-brand-php', 0], ['drivers', 'ti-cpu', drvIssues], ['tweaks', 'ti-adjustments-horizontal', 0], ['activity', 'ti-history', 0]];
   const n = S.apps.filter(a => a.installed).length, pct = S.apps.length ? Math.round(n / S.apps.length * 100) : 0;
   $('side').innerHTML = `<div class="side-sec">${t('navMain')}</div>` + nav.map(x => `<button class="nav ${S.page === x[0] ? 'on' : ''}" onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2] ? `<span class="count">${x[2]}</span>` : ''}</button>`).join('')
     + `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
-  const pg = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings }[S.page];
+  const pg = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings, ...(window.PAGES || {}) }[S.page];
   const m = $('main'), sc = m.scrollTop;
   m.innerHTML = pg();
   if (!render.nav) m.scrollTop = sc;
@@ -654,6 +661,7 @@ function go(p) {
   S.page = p; render.nav = true; render();
   if (p === 'php') loadPhp().then(() => S.page === 'php' && render());
   if (p === 'services') refreshSvc();
+  if (window.PAGE_LOAD && PAGE_LOAD[p]) PAGE_LOAD[p]();
   if (p === 'activity') call('log').then(l => { S.log = l; if (S.page === 'activity') render(); }).catch(() => { });
 }
 
@@ -700,6 +708,9 @@ function onEvent(evt, d) {
       if (S.log.length > 2000) S.log.shift();
       if (S.page === 'activity') render();
       return;
+    default:
+      if (window.EVENTS && EVENTS[evt]) EVENTS[evt](d);
+      return;
     case 'cfgChanged':
       toast(tf('extChanged', d.file));
       if (S.ed && S.modal === 'ed' && S.ed.key === d.key) {
@@ -738,6 +749,7 @@ async function boot() {
   try {
     const r = await call('boot');
     if (id !== bootRun) return;
+    if (r.resumed) setTimeout(() => toast(tf('resumed', r.resumed)), 2500);
     S.apps = r.apps; S.hw = r.hw; S.tools = r.tools || []; S.mbps = r.mbps; S.online = r.online; S.admin = r.admin; S.svc = r.svc; S.svcAt = Date.now(); S.version = r.version || S.version;
     for (let i = 0; i < 8; i++) { const e = $('sp-' + i); if (e) e.className = 'ok'; }
     $('sp-st').textContent = t('bootReady'); $('sp-d').textContent = '> ' + t('bootDone');
@@ -756,7 +768,7 @@ async function boot() {
   if (id === bootRun) sp.classList.add('gone');
   loadBranches().then(() => S.page === 'apps' && render());
   const want = location.hash.slice(1);
-  if (want && want !== S.page && ['apps', 'services', 'drivers', 'php', 'activity', 'settings'].includes(want)) go(want);
+  if (want && want !== S.page && ['apps', 'services', 'sites', 'drivers', 'php', 'tweaks', 'activity', 'settings'].includes(want)) go(want);
 }
 
 // ---------------------------------------------------------------- wiring
@@ -771,10 +783,9 @@ function wire() {
       S.confirm = {
         title: S.lang === 'en' ? 'Installs are still running' : 'فيه تثبيت شغال',
         text: S.lang === 'en' ? 'Closing D7M now stops them. Keep D7M open until the queue finishes.' : 'إغلاق D7M الحين يوقفها. خله مفتوح لين تخلص القائمة.',
-        yes: S.lang === 'en' ? 'Close anyway' : 'إغلاق على أي حال',
-        yes_: null,
+        label: S.lang === 'en' ? 'Close anyway' : 'إغلاق على أي حال',
+        run: () => { closeModal(); call('exit'); },
       };
-      S.confirm.yes = () => { closeModal(); call('exit'); };
       return openModal('confirm');
     }
     call('win.close');

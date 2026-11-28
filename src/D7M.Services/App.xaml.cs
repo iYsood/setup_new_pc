@@ -36,6 +36,7 @@ public partial class App : Application
 
         var pageIdx = Array.FindIndex(e.Args, a => a.Equals("--page", StringComparison.OrdinalIgnoreCase));
         if (pageIdx >= 0 && pageIdx + 1 < e.Args.Length) D7M.MainWindow.StartPage = e.Args[pageIdx + 1];
+        Bridge.ResumeRequested = e.Args.Any(a => a.Equals("--resume", StringComparison.OrdinalIgnoreCase));
         Settings.Load();
         var win = new D7M.MainWindow();
         MainWindow = win;

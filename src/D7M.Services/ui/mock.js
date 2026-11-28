@@ -9,8 +9,11 @@ window.Mock = (() => {
     ['atom', 'Atom', 'ti-atom', 'EXE', 190, false, null, '1.60.0', true], ['pulsar', 'Pulsar', 'ti-atom-2', 'EXE', 179, false, null, '1.133.1'],
     ['vs', 'Visual Studio Community', 'ti-brand-visual-studio', 'Bootstrapper', 7800, false], ['steam', 'Steam', 'ti-brand-steam', 'EXE', 2, true],
     ['office', 'Microsoft 365 Apps', 'ti-brand-office', 'ODT', 3400, false],
-  ].map(a => ({ id: a[0], name: a[1], icon: a[2], kind: a[3], sizeMb: a[4], installed: a[5], version: a[6] || null, latest: a[7] || null, legacy: !!a[8], canOpen: a[5], src: '' }));
-  const settings = { lang: 'en', theme: 'light', trayOnClose: false, vsWorkloads: ['net', 'cpp'], officeLangs: ['en-us', 'ar-sa'], showSplash: true };
+    ['composer', 'Composer', 'ti-music', 'PHAR', 3, false], ['pma', 'phpMyAdmin', 'ti-table', 'ZIP', 15, false],
+  ].map(a => ({ id: a[0], name: a[1], icon: a[2], kind: a[3], sizeMb: a[4], installed: a[5], version: a[6] || null, latest: a[7] || null, legacy: !!a[8], canOpen: a[5], src: '', updatable: ['py', 'node'].includes(a[0]) }));
+  let sites = [{ name: 'myapp.test', root: 'C:\sites\myapp', docRoot: 'C:\sites\myapp\public', https: true, rootExists: true, url: 'https://myapp.test/' }, { name: 'shop.test', root: 'C:\sites\shop', docRoot: 'C:\sites\shop', https: false, rootExists: true, url: 'http://shop.test/' }];
+  let tw = ['extensions:explorer', 'hidden:explorer', 'classicMenu:explorer', 'taskbarLeft:explorer', 'noWebSearch:explorer', 'darkMode:look', 'gameMode:gaming', 'mouseAccel:gaming', 'highPerf:gaming', 'longPaths:dev', 'devMode:dev'].map((x, i) => ({ id: x.split(':')[0], group: x.split(':')[1], on: i % 3 === 0, needsExplorer: i < 5, needsSignOut: x.startsWith('mouse') }));
+  const settings = { version: '1.1.0', hasToken: false, lang: 'en', theme: 'light', trayOnClose: false, vsWorkloads: ['net', 'cpp'], officeLangs: ['en-us', 'ar-sa'], showSplash: true };
   const hw = { cpu: 'Intel(R) Core(TM) i9-14900K', cpuVendor: 'GenuineIntel', gpus: ['NVIDIA GeForce RTX 5080'], board: 'MSI MAG Z790 TOMAHAWK MAX WIFI', boardVendor: 'Micro-Star', ram: '64 GB DDR5-4000', os: 'Windows 11 Pro 26H2', osBuild: '26300.10075', missingDrivers: [] };
   const tools = [{ id: 'gpu-nvidia', kind: 'gpu', device: 'NVIDIA GeForce RTX 5080', tool: 'NVIDIA App', icon: 'ti-device-desktop', method: 'winget', target: 'XP8CLZL93F5Z4P', installed: true },
     { id: 'board-msi', kind: 'board', device: 'MSI MAG Z790 TOMAHAWK MAX WIFI', tool: 'MSI Center', icon: 'ti-layout-board', method: 'winget', target: 'MSI.MSICenter', installed: false }];
@@ -74,6 +77,17 @@ window.Mock = (() => {
         case 'file.write': files[a.path] = a.text; svc.find(s => s.files.some(f => f.path === a.path)).pending = true; return { key: 'apache', running: true };
         case 'log': return log;
         case 'cancel': { const i = queue.findIndex(j => j.key === a.key && j.state === 'queued'); if (i >= 0) queue.splice(i, 1); emit('queue', queue.map(x => ({ ...x }))); return null; }
+        case 'sites.list': return { sites, apache: true, mkcert: true };
+        case 'sites.add': sites.push({ name: a.name, root: a.root || 'C:/sites/' + a.name.split('.')[0], docRoot: a.root || 'C:/sites/' + a.name.split('.')[0], https: a.https, rootExists: true, url: (a.https ? 'https://' : 'http://') + a.name + '/' }); await new Promise(r => setTimeout(r, 700)); return sites;
+        case 'sites.remove': sites = sites.filter(x => x.name !== a.name); return sites;
+        case 'sites.https': sites.find(x => x.name === a.name).https = a.on; await new Promise(r => setTimeout(r, 500)); return sites;
+        case 'tweaks.list': return tw;
+        case 'tweaks.set': tw.find(x => x.id === a.id).on = a.on; return tw;
+        case 'bloat.list': await new Promise(r => setTimeout(r, 600)); return [{ id: 'Microsoft.BingNews', name: 'News', installed: true }, { id: 'Clipchamp.Clipchamp', name: 'Clipchamp', installed: true }, { id: 'Microsoft.GetHelp', name: 'Get Help', installed: true }];
+        case 'winget.suggested': return [['Google.Chrome', 'Google Chrome'], ['Microsoft.VisualStudioCode', 'Visual Studio Code'], ['7zip.7zip', '7-Zip'], ['VideoLAN.VLC', 'VLC media player']].map(x => ({ id: x[0], name: x[1] }));
+        case 'winget.search': await new Promise(r => setTimeout(r, 800)); return [{ name: 'Mozilla Firefox', id: 'Mozilla.Firefox', version: '140.0' }, { name: 'Firefox Developer Edition', id: 'Mozilla.Firefox.DeveloperEdition', version: '141.0b2' }];
+        case 'custom.add': { const d = { id: 'w:' + a.id, name: a.name, icon: 'ti-package', kind: 'winget', src: a.id, sizeMb: 80, installed: false, custom: true }; apps.push(d); return d; }
+        case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.1.0', latest: null, available: false, error: 'private' };
         default: return null;
       }
     }

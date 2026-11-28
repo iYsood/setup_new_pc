@@ -9,8 +9,9 @@ dotnet run --project tools/IconGen -c Release -- src/D7M.Services/Assets install
 if ($LASTEXITCODE -ne 0) { throw "IconGen failed" }
 
 Write-Host "Publishing D7MServices.exe…"
-if (Test-Path publish) { Remove-Item publish -Recurse -Force }
-dotnet publish src/D7M.Services -c Release -o publish -p:Version=$Version
+$out = "publish\$Version"
+if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+dotnet publish src/D7M.Services -c Release -o $out -p:Version=$Version
 if ($LASTEXITCODE -ne 0) { throw "Publish failed" }
 
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
@@ -21,5 +22,5 @@ Write-Host "Compiling the installer…"
 New-Item -ItemType Directory -Force dist | Out-Null
 & $iscc "/DAppVersion=$Version" installer\D7M.Services.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-Copy-Item publish\D7MServices.exe "dist\D7M-Services-$Version-portable.exe" -Force
+Copy-Item "$out\D7MServices.exe" "dist\D7M-Services-$Version-portable.exe" -Force
 Get-ChildItem dist | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }

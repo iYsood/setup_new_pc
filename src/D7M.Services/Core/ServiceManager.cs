@@ -120,7 +120,7 @@ public static class ServiceManager
             running ? s.Pid : null, uptime, dir, Reg.FileVersion(exe), ports, pending, conflict, files);
     }
 
-    public static int[] ApachePorts(string? dir)
+    public static int[] ApachePorts(string? dir, bool includeSites = true)
     {
         try
         {
@@ -135,6 +135,13 @@ public static class ServiceManager
             var ssl = Path.Combine(dir!, "conf", "extra", "httpd-ssl.conf");
             if (File.ReadAllText(conf).Contains("\nInclude conf/extra/httpd-ssl.conf") && File.Exists(ssl))
                 foreach (var line in File.ReadLines(ssl))
+                {
+                    var m = Regex.Match(line, @"^\s*Listen\s+(\d+)", RegexOptions.IgnoreCase);
+                    if (m.Success) ports.Add(int.Parse(m.Groups[1].Value));
+                }
+            var sites = Path.Combine(dir!, "conf", "extra", "d7m-sites.conf");
+            if (includeSites && File.Exists(sites))
+                foreach (var line in File.ReadLines(sites))
                 {
                     var m = Regex.Match(line, @"^\s*Listen\s+(\d+)", RegexOptions.IgnoreCase);
                     if (m.Success) ports.Add(int.Parse(m.Groups[1].Value));

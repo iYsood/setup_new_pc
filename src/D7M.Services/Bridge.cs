@@ -15,6 +15,7 @@ public sealed class Bridge : IDisposable
     private readonly Dictionary<string, Resolved> _latest = new();
     private HwInfo? _hw;
     private double _mbps;
+    public static bool ResumeRequested;
 
     public Bridge(MainWindow win, CoreWebView2 web)
     {
@@ -22,9 +23,17 @@ public sealed class Bridge : IDisposable
         web.WebMessageReceived += OnMessage;
         Log.Added += e => Emit("log", e);
         InstallEngine.Updated += j => Emit("job", JobDto(j));
-        InstallEngine.QueueChanged += () => Emit("queue", InstallEngine.Snapshot().Select(JobDto));
+        InstallEngine.QueueChanged += () =>
+        {
+            Emit("queue", InstallEngine.Snapshot().Select(JobDto));
+            var live = InstallEngine.AnyLive();
+            _win.Dispatcher.InvokeAsync(() => KeepAwake.Set(live));
+        };
+        InstallEngine.BatchDone += r => Emit("batch", r);
+        InstallEngine.RebootScheduled += secs => Emit("reboot", new { seconds = secs });
         InstallEngine.Finished += j => Bg.Run(async () =>
         {
+            if (j.Kind == "app" && j.Key.StartsWith("w:")) await Winget.RefreshAsync();
             if (j.Kind is "app" or "pkgs") Emit("app", await AppDtoAsync(Catalog.Find(j.Key)));
             if (j.Key is "apache" or "maria" or "php") { ServiceManager.Watch(); EmitServices(); }
         }, "refresh after install");
@@ -82,22 +91,28 @@ public sealed class Bridge : IDisposable
         switch (cmd)
         {
             case "boot": return await BootAsync();
-            case "settings.get": return Settings.Current;
+            case "settings.get": return SettingsDto();
             case "settings.set":
                 {
                     var s = JsonSerializer.Deserialize<SettingsData>(a.GetRawText(), Json.Opts)!;
                     var themeChanged = s.Theme != Settings.Current.Theme;
                     Settings.Current.Lang = s.Lang; Settings.Current.Theme = s.Theme; Settings.Current.TrayOnClose = s.TrayOnClose;
                     Settings.Current.VsWorkloads = s.VsWorkloads; Settings.Current.OfficeLangs = s.OfficeLangs; Settings.Current.ShowSplash = s.ShowSplash;
+                    if (!string.IsNullOrWhiteSpace(s.UpdateRepo)) Settings.Current.UpdateRepo = s.UpdateRepo.Trim();
                     Settings.Save();
                     if (themeChanged)
                         _ = _win.Dispatcher.InvokeAsync(() => _win.Background = new System.Windows.Media.SolidColorBrush(s.Theme == "dark"
                             ? System.Windows.Media.Color.FromRgb(0x0A, 0x0A, 0x10) : System.Windows.Media.Color.FromRgb(0xF4, 0xF3, 0xF9)));
-                    return Settings.Current;
+                    return SettingsDto();
                 }
-            case "apps": return await Task.WhenAll(Catalog.Apps.Select(AppDtoAsync));
+            case "settings.token":
+                Settings.Current.GitHubToken = Secret.Protect(Str(a, "token").Trim());
+                Settings.Save();
+                return SettingsDto();
+            case "apps": return await Task.WhenAll(Catalog.All().Select(AppDtoAsync));
             case "install":
                 {
+                    if (a.TryGetProperty("unattended", out var un) && un.ValueKind == JsonValueKind.True) InstallEngine.Unattended = true;
                     foreach (var el in a.GetProperty("ids").EnumerateArray())
                     {
                         var appId = el.GetString()!;
@@ -175,6 +190,56 @@ public sealed class Bridge : IDisposable
                     return null;
                 }
 
+            // ---------- hands-free ----------
+            case "reboot.cancel": InstallEngine.ContinueWithoutReboot(); return null;
+            case "reboot.now": Reboot.Now(); return null;
+
+            // ---------- extra apps (winget) ----------
+            case "winget.suggested": return Winget.Suggested.Where(c => !Settings.Current.CustomApps.Any(x => x.Id == c.Id));
+            case "winget.search": return await Winget.SearchAsync(Str(a, "q"));
+            case "custom.add":
+                {
+                    var c = new CustomApp(Str(a, "id"), Str(a, "name"));
+                    if (!Settings.Current.CustomApps.Any(x => x.Id.Equals(c.Id, StringComparison.OrdinalIgnoreCase))) Settings.Current.CustomApps.Add(c);
+                    Settings.Save();
+                    Log.Info($"Added {c.Name} ({c.Id}) to the app list");
+                    return await AppDtoAsync(Winget.ToAppDef(c));
+                }
+            case "custom.remove":
+                Settings.Current.CustomApps.RemoveAll(x => "w:" + x.Id == Str(a, "id"));
+                Settings.Save();
+                return null;
+
+            // ---------- local sites ----------
+            case "sites.list": return new { sites = Sites.List(), apache = ServiceManager.ApacheDir() != null, mkcert = Sites.MkcertReady };
+            case "sites.add": await Sites.AddAsync(Str(a, "name"), a.TryGetProperty("root", out var rt) ? rt.GetString() : null, Bool(a, "https")); EmitServices(); return Sites.List();
+            case "sites.remove": await Sites.RemoveAsync(Str(a, "name")); EmitServices(); return Sites.List();
+            case "sites.https": await Sites.SetHttpsAsync(Str(a, "name"), Bool(a, "on")); EmitServices(); return Sites.List();
+            case "pick.folder":
+                {
+                    var start = a.TryGetProperty("start", out var st) ? st.GetString() : null;
+                    return await _win.Dispatcher.InvokeAsync(() =>
+                    {
+                        using var dlg = new System.Windows.Forms.FolderBrowserDialog { UseDescriptionForTitle = true, Description = "Choose the site folder", ShowNewFolderButton = true };
+                        if (start != null && Directory.Exists(start)) dlg.InitialDirectory = start;
+                        return dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dlg.SelectedPath : null;
+                    });
+                }
+
+            // ---------- Windows tweaks ----------
+            case "tweaks.list": return Tweaks.List();
+            case "tweaks.set": Tweaks.Set(Str(a, "id"), Bool(a, "on")); return Tweaks.List();
+            case "explorer.restart": Tweaks.RestartExplorer(); return null;
+            case "bloat.list": return await Tweaks.BloatAsync();
+            case "bloat.remove": await Tweaks.RemoveBloatAsync(a.GetProperty("ids").EnumerateArray().Select(x => x.GetString()!).ToList()); return await Tweaks.BloatAsync();
+
+            // ---------- D7M updates ----------
+            case "self.check": return await SelfUpdate.CheckAsync();
+            case "self.install":
+                await SelfUpdate.InstallAsync(p => Emit("selfProgress", Math.Round(p)));
+                _ = _win.Dispatcher.InvokeAsync(_win.ExitApp);
+                return null;
+
             // ---------- misc ----------
             case "log": return Log.Entries.ToList();
             case "open.logs": Shell.OpenFolder(Paths.Logs); return null;
@@ -224,10 +289,19 @@ public sealed class Bridge : IDisposable
         return new
         {
             id = d.Id, name = d.Name, icon = d.Icon, kind = d.Kind, src = d.Source, legacy = d.Legacy,
-            installed = det.Installed, version = det.Version, path = det.Path, note = det.Note,
+            installed = det.Installed, version = det.Version, path = det.Path, note = det.Note, custom = d.Custom,
+            updatable = det.Installed && r != null && d.CanUpdate != null && SafeCanUpdate(d, det, r),
             latest = r?.Version, sizeMb = r?.Size is long s && s > 0 && d.Id is not ("vs" or "office") ? s / 1048576.0 : d.EstimateMb,
             canOpen = det.Installed && (d.Launch != null || det.Path != null),
         };
+    }
+
+    private static bool SafeCanUpdate(AppDef d, Detected det, Resolved r) { try { return d.CanUpdate!(det, r); } catch { return false; } }
+
+    private static object SettingsDto()
+    {
+        var s = Settings.Current;
+        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current };
     }
 
     // ---------- startup checks ----------
@@ -272,12 +346,15 @@ public sealed class Bridge : IDisposable
         catch { Stage(4, online ? "Speed test skipped" : "Offline · installs need internet", P(4)); }
 
         var apps = new List<object>();
-        for (int i = 0; i < Catalog.Apps.Count; i++)
+        Stage(5, "winget · reading installed packages", P(5, .05));
+        await Winget.RefreshAsync();
+        var all = Catalog.All().ToList();
+        for (int i = 0; i < all.Count; i++)
         {
-            var d = Catalog.Apps[i];
+            var d = all[i];
             Detected det;
             try { det = await Task.Run(d.Detect); } catch { det = new Detected(false); }
-            Stage(5, $"{(det.Installed ? "found  " : "missing")} · {d.Name}{(det.Version != null ? " " + det.Version : "")}", P(5, (i + 1.0) / Catalog.Apps.Count));
+            Stage(5, $"{(det.Installed ? "found  " : "missing")} · {d.Name}{(det.Version != null ? " " + det.Version : "")}", P(5, (i + 1.0) / all.Count));
         }
 
         foreach (var k in new[] { "apache", "maria" })
@@ -310,11 +387,21 @@ public sealed class Bridge : IDisposable
         }
         Stage(7, "Ready", 100);
         Log.Info($"Startup checks done: {_hw.Os}, {_hw.Cpu}, {_hw.Gpus.FirstOrDefault()}, {_hw.Board}");
-        foreach (var d in Catalog.Apps) apps.Add(await AppDtoAsync(d));
+        foreach (var d in all) apps.Add(await AppDtoAsync(d));
+        var resumed = 0;
+        if (ResumeRequested && Resume.Exists)
+        {
+            ResumeRequested = false;
+            var jobs = Resume.Load();
+            InstallEngine.Unattended = true;
+            foreach (var j in jobs) InstallEngine.Enqueue(j);
+            resumed = jobs.Count;
+            Log.Info($"Continuing after restart: {resumed} item(s) left");
+        }
         return new
         {
             apps, hw = _hw, tools = Hardware.Recommend(_hw), mbps = _mbps, online, admin,
-            settings = Settings.Current,
+            settings = SettingsDto(), resumed,
             svc = new[] { ServiceManager.Status("apache"), ServiceManager.Status("maria") },
             version = typeof(App).Assembly.GetName().Version?.ToString(3),
         };

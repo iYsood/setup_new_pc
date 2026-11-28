@@ -362,3 +362,9 @@ input,textarea,select{user-select:text}
 
 .hw{grid-template-columns:repeat(4,minmax(0,1fr))}
 .toast{bottom:64px}
+
+.hf-opt{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);margin-bottom:8px;cursor:pointer;line-height:1.45}
+.hf-opt input{accent-color:var(--primary);width:16px;height:16px;margin-top:1px;flex-shrink:0}
+.app-top .st{display:flex;align-items:center}
+.btn.sm.danger{height:32px}
+.sw:disabled{opacity:.5}

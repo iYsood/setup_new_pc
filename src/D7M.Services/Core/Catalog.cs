@@ -21,6 +21,9 @@ public class AppDef
     public required Func<Detected> Detect { get; init; }
     public Func<CancellationToken, Task<Resolved>>? Resolve { get; init; }
     public required Func<InstallCtx, Task> Install { get; init; }
+    public bool Custom { get; init; }
+    /// <summary>Whether running the installer again upgrades the detected install in place.</summary>
+    public Func<Detected, Resolved, bool>? CanUpdate { get; init; }
     public Func<string?>? Launch { get; init; }    // exe to open when installed
 }
 
@@ -31,6 +34,7 @@ public class InstallCtx
     public required CancellationToken Ct { get; init; }
     public required JsonElement Options { get; init; }
     public required Action<string, double, string?, long, long, double> Report { get; init; } // phase, %, detail, got, total, speed
+    public bool RebootNeeded { get; set; }
 
     public void Install(double p, string? detail) => Report("install", p, detail, 0, 0, 0);
     public void Pkg(double p, string? detail) => Report("pkg", p, detail, 0, 0, 0);
@@ -92,6 +96,8 @@ public static class Catalog
     private static string Local(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), rel);
     private static string Pf(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), rel);
     private static string Pf86(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), rel);
+    /// <summary>True when <paramref name="latest"/> is a higher version than <paramref name="have"/>.</summary>
+    public static bool Newer(string? latest, string? have) => latest != null && have != null && V(latest) > V(have) && V(have) > new Version(0, 0);
     private static Version V(string? s) => Version.TryParse(Regex.Match(s ?? "", @"\d+(\.\d+){1,3}").Value, out var v) ? v : new Version(0, 0);
 
     private static string? SquirrelVersion(string root)
@@ -104,6 +110,7 @@ public static class Catalog
     {
         ctx.Install(1, null);
         var code = await Proc.RunEstimatedAsync(file, args, seconds, (p, d) => ctx.Install(p, d), ct: ctx.Ct);
+        if (code is 3010 or 1641) { ctx.RebootNeeded = true; return; }
         if (code != 0 && !okCodes.Contains(code)) throw new Exception($"{name} setup exited with code {code}");
     }
 
@@ -160,6 +167,7 @@ public static class Catalog
         new AppDef
         {
             Id = "py", Name = "Python + pip", Icon = "ti-brand-python", Kind = "EXE", Source = "python.org", EstimateMb = 28, InstallSeconds = 70,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version),
             Detect = () =>
             {
                 string? best = null, bestPath = null;
@@ -208,6 +216,7 @@ public static class Catalog
         new AppDef
         {
             Id = "node", Name = "Node.js + npm", Icon = "ti-brand-nodejs", Kind = "MSI", Source = "nodejs.org", EstimateMb = 32, InstallSeconds = 60,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version) && !(d.Path ?? "").Contains("nvm", StringComparison.OrdinalIgnoreCase),
             Detect = () =>
             {
                 var p = EnvPath.FindExe("node.exe") ?? (Reg.Str(RegistryHive.LocalMachine, @"SOFTWARE\Node.js", "InstallPath") is string d ? Path.Combine(d, "node.exe") : null);
@@ -231,6 +240,7 @@ public static class Catalog
                 var f = await ctx.DownloadAsync(r.Url, r.FileName, "Node.js " + r.Version);
                 var rc = await Msi.InstallAsync(f, "ADDLOCAL=ALL", (p, a) => ctx.Install(p, a));
                 if (!Msi.Ok(rc)) throw new Exception("Node.js: " + Msi.Describe(rc));
+                if (rc is 3010 or 1641) ctx.RebootNeeded = true;
             },
         },
 
@@ -238,6 +248,7 @@ public static class Catalog
         new AppDef
         {
             Id = "git", Name = "Git", Icon = "ti-brand-git", Kind = "EXE", Source = "git-scm.com", EstimateMb = 66, InstallSeconds = 80,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version),
             Detect = () =>
             {
                 var p = Reg.Str(RegistryHive.LocalMachine, @"SOFTWARE\GitForWindows", "InstallPath") is string d ? Path.Combine(d, "cmd", "git.exe") : EnvPath.FindExe("git.exe");
@@ -261,6 +272,7 @@ public static class Catalog
         new AppDef
         {
             Id = "maria", Name = "MariaDB + HeidiSQL", Icon = "ti-database", Kind = "MSI", Source = "mariadb.org", EstimateMb = 80, InstallSeconds = 120,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version) && V(r.Version).Major == V(d.Version).Major && V(r.Version).Minor == V(d.Version).Minor,
             Detect = () =>
             {
                 var e = Reg.Uninstalls().Where(u => Regex.IsMatch(u.Name, @"^MariaDB \d+", RegexOptions.IgnoreCase)).OrderByDescending(u => V(u.Version)).FirstOrDefault();
@@ -286,15 +298,18 @@ public static class Catalog
             },
             Install = async ctx =>
             {
+                // Same-series upgrades keep the existing service, data and password.
+                var upgrade = Find("maria").Detect().Installed;
                 var pw = ctx.Opt("password");
-                if (string.IsNullOrEmpty(pw)) throw new Exception("A root password is needed to install MariaDB");
+                if (!upgrade && string.IsNullOrEmpty(pw)) throw new Exception("A root password is needed to install MariaDB");
                 var port = ServiceManager.PortBusy(3306) ? 3307 : 3306;
-                if (port != 3306) Log.Warn("Port 3306 is in use, so MariaDB will listen on 3307");
+                if (!upgrade && port != 3306) Log.Warn("Port 3306 is in use, so MariaDB will listen on 3307");
                 var r = await Find("maria").Resolve!(ctx.Ct);
                 var f = await ctx.DownloadAsync(r.Url, r.FileName, "MariaDB " + r.Version);
-                var props = $"SERVICENAME=MariaDB PORT={port} PASSWORD=\"{pw.Replace("\"", "\"\"")}\" UTF8=1 ADDLOCAL=ALL";
+                var props = upgrade ? "ADDLOCAL=ALL" : $"SERVICENAME=MariaDB PORT={port} PASSWORD=\"{pw!.Replace("\"", "\"\"")}\" UTF8=1 ADDLOCAL=ALL";
                 var rc = await Msi.InstallAsync(f, props, (p, a) => ctx.Install(p, a));
                 if (!Msi.Ok(rc)) throw new Exception("MariaDB: " + Msi.Describe(rc));
+                if (rc is 3010 or 1641) ctx.RebootNeeded = true;
                 if (Heidi() == null)
                 {
                     // Older MSIs don't ship HeidiSQL; get it from heidisql.com.
@@ -314,6 +329,7 @@ public static class Catalog
         new AppDef
         {
             Id = "apache", Name = "Apache Lounge", Icon = "ti-feather", Kind = "ZIP", Source = "apachelounge.com", EstimateMb = 12, InstallSeconds = 20,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version),
             Detect = () =>
             {
                 var d = ServiceManager.ApacheDir();
@@ -339,12 +355,49 @@ public static class Catalog
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
                 Zip.Extract(zip, tmp, p => ctx.Install(10 + p * 0.5, "Extracting"));
                 var src = Directory.GetDirectories(tmp, "Apache24", SearchOption.AllDirectories).FirstOrDefault() ?? throw new Exception("Zip has no Apache24 folder");
+                var upgrade = File.Exists(Path.Combine(Paths.ApacheRoot, "bin", "httpd.exe"));
+                if (upgrade)
+                {
+                    // Update in place: swap the program folders, keep conf, htdocs, logs and cgi-bin.
+                    var wasRunning = ServiceManager.IsRunning("apache");
+                    if (wasRunning) await ServiceManager.StopAsync("apache");
+                    var keep = new[] { "conf", "htdocs", "logs", "cgi-bin" };
+                    var bak = Paths.ApacheRoot + ".bin-bak";
+                    if (Directory.Exists(bak)) Directory.Delete(bak, true);
+                    Directory.CreateDirectory(bak);
+                    foreach (var d in Directory.GetDirectories(src))
+                    {
+                        var name = Path.GetFileName(d);
+                        if (keep.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+                        var target = Path.Combine(Paths.ApacheRoot, name);
+                        if (Directory.Exists(target)) Directory.Move(target, Path.Combine(bak, name));
+                        Directory.Move(d, target);
+                    }
+                    try { Directory.Delete(tmp, true); } catch { }
+                    var (okTest, testOut) = await ServiceManager.TestApacheConfig();
+                    if (!okTest)
+                    {
+                        // Roll back to the previous binaries.
+                        foreach (var d in Directory.GetDirectories(bak))
+                        {
+                            var target = Path.Combine(Paths.ApacheRoot, Path.GetFileName(d));
+                            if (Directory.Exists(target)) Directory.Delete(target, true);
+                            Directory.Move(d, target);
+                        }
+                        if (wasRunning) await ServiceManager.StartAsync("apache");
+                        throw new Exception("The new Apache didn't accept your config, so the old version was restored: " + testOut);
+                    }
+                    try { Directory.Delete(bak, true); } catch { }
+                    Log.Ok($"Apache updated to {r.Version}; your config, htdocs and logs were kept");
+                    if (wasRunning) { ctx.Install(92, "Starting Apache"); await ServiceManager.StartAsync("apache"); }
+                    ctx.Install(100, null);
+                    return;
+                }
                 if (Directory.Exists(Paths.ApacheRoot))
                 {
-                    if (ServiceManager.IsRunning("apache")) await ServiceManager.StopAsync("apache");
                     var bak = Paths.ApacheRoot + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
                     Directory.Move(Paths.ApacheRoot, bak);
-                    Log.Warn($"Existing Apache moved to {bak}");
+                    Log.Warn($"An incomplete {Paths.ApacheRoot} was moved to {bak}");
                 }
                 Directory.Move(src, Paths.ApacheRoot);
                 try { Directory.Delete(tmp, true); } catch { }
@@ -389,6 +442,26 @@ public static class Catalog
                 }
                 await PhpManager.InstallAsync(picks, ctx.Opt("active"), ctx);
             },
+        },
+
+        // ---------------------------------------------------------------- composer
+        new AppDef
+        {
+            Id = "composer", Name = "Composer", Icon = "ti-music", Kind = "PHAR", Source = "getcomposer.org", EstimateMb = 3, InstallSeconds = 5,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version),
+            Detect = DevTools.DetectComposer,
+            Resolve = DevTools.ResolveComposerAsync,
+            Install = DevTools.InstallComposerAsync,
+        },
+
+        // ---------------------------------------------------------------- phpmyadmin
+        new AppDef
+        {
+            Id = "pma", Name = "phpMyAdmin", Icon = "ti-table", Kind = "ZIP", Source = "phpmyadmin.net", EstimateMb = 15, InstallSeconds = 15,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version),
+            Detect = DevTools.DetectPma,
+            Resolve = DevTools.ResolvePmaAsync,
+            Install = DevTools.InstallPmaAsync,
         },
 
         // ---------------------------------------------------------------- discord
@@ -447,6 +520,7 @@ public static class Catalog
         new AppDef
         {
             Id = "pulsar", Name = "Pulsar", Icon = "ti-atom-2", Kind = "EXE", Source = "github.com/pulsar-edit", EstimateMb = 210, InstallSeconds = 70,
+            CanUpdate = (d, r) => Newer(r.Version, d.Version),
             Detect = () =>
             {
                 var exe = EditorPackages.PulsarExe();
@@ -558,7 +632,8 @@ public static class Catalog
         },
     };
 
-    public static AppDef Find(string id) => Apps.First(a => a.Id == id);
+    public static IEnumerable<AppDef> All() => Apps.Concat(Settings.Current.CustomApps.Select(Winget.ToAppDef));
+    public static AppDef Find(string id) => All().First(a => a.Id == id);
 
     public static string? Heidi()
     {

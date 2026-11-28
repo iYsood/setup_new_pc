@@ -72,6 +72,9 @@ public class SettingsData
     public List<string> VsWorkloads { get; set; } = new() { "net", "cpp" };
     public List<string> OfficeLangs { get; set; } = new() { "en-us", "ar-sa" };
     public bool ShowSplash { get; set; } = true;
+    public List<CustomApp> CustomApps { get; set; } = new();
+    public string UpdateRepo { get; set; } = "iYsood/setup_new_pc";
+    public string GitHubToken { get; set; } = "";   // DPAPI-protected
 }
 
 public static class Settings
@@ -146,6 +149,17 @@ public static class Shell
         }
         catch (Exception ex) { Log.Warn($"Couldn't open {path}: {ex.Message}"); }
     }
+    /// <summary>Synchronous hidden run for quick commands (never call the async version with .Result from the UI thread).</summary>
+    public static (int code, string output) RunSync(string exe, string args, int timeoutMs = 30000)
+    {
+        var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        using var p = Process.Start(psi)!;
+        var outTask = p.StandardOutput.ReadToEndAsync();
+        var errTask = p.StandardError.ReadToEndAsync();
+        if (!p.WaitForExit(timeoutMs)) { try { p.Kill(true); } catch { } }
+        return (p.HasExited ? p.ExitCode : -1, outTask.GetAwaiter().GetResult() + errTask.GetAwaiter().GetResult());
+    }
+
     public static void Launch(string exe, string args = "")
     {
         try { Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) ?? "" }); }
@@ -198,6 +212,18 @@ public static class Net
     }
     public static async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct = default)
         => JsonDocument.Parse(await GetStringAsync(url, ct));
+
+    /// <summary>True when the URL answers with a success status (only headers are read).</summary>
+    public static async Task<bool> ReachableAsync(string url, CancellationToken ct = default)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            using var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
 
     /// <summary>Returns the size in bytes of a remote file, or null when the server doesn't say.</summary>
     public static async Task<long?> HeadSizeAsync(string url, CancellationToken ct = default)
