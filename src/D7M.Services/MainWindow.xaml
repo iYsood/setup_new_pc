@@ -1,0 +1,29 @@
+<Window x:Class="D7M.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="D7M Services" Width="1280" Height="820" MinWidth="1080" MinHeight="680"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="#F4F3F9" Icon="pack://application:,,,/Assets/d7m.ico">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Grid x:Name="Root">
+        <wv2:WebView2 x:Name="Web" Margin="3" DefaultBackgroundColor="Transparent" Visibility="Hidden"/>
+        <Grid x:Name="Native" Background="#0A0A10">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="420">
+                <Image Source="pack://application:,,,/Assets/d7m.ico" Width="84" Height="84"/>
+                <TextBlock Text="D7M" Foreground="White" FontSize="38" FontWeight="Black" FontFamily="Bahnschrift"
+                           HorizontalAlignment="Center" Margin="0,22,0,0"/>
+                <TextBlock Text="S E R V I C E S" Foreground="#9592AD" FontSize="12" FontFamily="Bahnschrift"
+                           HorizontalAlignment="Center" Margin="0,4,0,34"/>
+                <TextBlock x:Name="NativeStatus" Text="Starting…" Foreground="#EDEBF7" FontSize="13"
+                           FontFamily="Segoe UI" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                <ProgressBar x:Name="NativeProgress" Height="4" Margin="0,14,0,0" IsIndeterminate="True"
+                             Foreground="#7B5CFF" Background="#252534" BorderThickness="0"/>
+                <Button x:Name="NativeRetry" Content="Try again" Margin="0,22,0,0" Padding="18,8" Visibility="Collapsed"
+                        HorizontalAlignment="Center" Click="Retry_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

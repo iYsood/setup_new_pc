@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>D7M Services</title>
+<link rel="stylesheet" href="assets/tabler/tabler-icons.min.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="win booting" id="win">
+  <div class="title">
+    <div class="brand"><svg viewBox="0 0 64 64" aria-label="D7M"><defs><linearGradient id="d7m-g" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CFF"/><stop offset=".55" stop-color="#6A4CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#d7m-g)"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="url(#d7m-g)"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg><b>D7M</b><span>SERVICES</span></div>
+    <label class="search"><i class="ti ti-search"></i><input id="search" type="text" spellcheck="false" autocomplete="off"></label>
+    <div class="tb-tools">
+      <button class="icon-btn tip" id="lang-btn"><i class="ti ti-language"></i><span class="lang-badge" id="lang-lbl"></span></button>
+      <button class="icon-btn tip" id="theme-btn"><i class="ti ti-moon" id="theme-ic"></i></button>
+      <button class="icon-btn tip" id="set-btn"><i class="ti ti-settings"></i></button>
+    </div>
+    <div class="tb-actions">
+      <div class="wc">
+        <button id="min-btn"><i class="ti ti-minus"></i></button>
+        <button id="max-btn"><i class="ti ti-square"></i></button>
+        <button id="close-btn" class="x"><i class="ti ti-x"></i></button>
+      </div>
+    </div>
+  </div>
+  <div class="body">
+    <aside class="side" id="side"></aside>
+    <main class="main" id="main"></main>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="modal"></div>
+  <div class="splash" id="splash"></div>
+</div>
+<div class="toast" id="toast"><i class="ti ti-circle-check" id="toast-ic"></i><span id="toast-t"></span></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
