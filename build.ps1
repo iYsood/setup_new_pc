@@ -16,9 +16,15 @@ function Build-Linux {
     New-Item -ItemType Directory -Force $stage, dist | Out-Null
     Copy-Item "$lx\d7m-services", installer\linux\install.sh, installer\linux\d7m-services.desktop $stage
     Copy-Item src\D7M.Services\Assets\d7m-256.png "$stage\d7m-services.png"
-    # tar keeps the executable bit that Windows file systems don't track.
-    tar -czf "dist\$name.tar.gz" -C publish --mode=755 $name 2>$null
-    if ($LASTEXITCODE -ne 0) { tar -czf "dist\$name.tar.gz" -C publish $name }
+    # Windows' own tar stores files as 666; Git for Windows' GNU tar can set the executable bit Linux needs.
+    $git = (Get-Command git -ErrorAction SilentlyContinue).Source
+    $gnuTar = $null
+    for ($d = if ($git) { Split-Path $git } else { $null }; $d -and -not $gnuTar; $d = Split-Path $d) {
+        if (Test-Path (Join-Path $d "usr\bin\tar.exe")) { $gnuTar = Join-Path $d "usr\bin\tar.exe" }
+    }
+    if (-not $gnuTar -or -not (Test-Path $gnuTar)) { throw "GNU tar from Git for Windows not found (needed to keep the Linux binary executable)" }
+    & $gnuTar -czf "dist/$name.tar.gz" -C publish --owner=0 --group=0 --mode="a+rx,u+w" "$name"
+    if ($LASTEXITCODE -ne 0) { throw "tar failed" }
 }
 if ($LinuxOnly) { Build-Linux; Get-ChildItem dist | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }; return }
 
