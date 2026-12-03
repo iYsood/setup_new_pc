@@ -405,3 +405,7 @@ input,textarea,select{user-select:text}
 .title{direction:ltr}
 .title .search input{direction:inherit}
 [dir=rtl] .title .search input{direction:rtl;text-align:right}
+/* The side menu keeps the English layout in both languages too: left side, icon then label. Page content stays RTL in Arabic. */
+.body{direction:ltr}
+.body>.side{direction:ltr}
+[dir=rtl] .body>.main{direction:rtl}
