@@ -98,3 +98,21 @@ Object.assign(T.ar, {
 });
 Object.assign(T.en.desc, T.en.descExtra);
 Object.assign(T.ar.desc, T.ar.descExtra);
+
+// phpMyAdmin on the Services page
+Object.assign(T.en, {
+  pmaInstall: 'Database admin in the browser, served by Apache at /phpmyadmin', pmaNeedApache: 'Install Apache first: phpMyAdmin runs on it.',
+  pmaOpen: 'Open phpMyAdmin', pmaSettings: 'Settings', pmaEnable: 'Serve at /phpmyadmin', pmaAccess: 'Access', pmaLocalOnly: 'This PC only',
+  pmaOff: 'phpMyAdmin is turned off. Turn it on below to serve it at /phpmyadmin.',
+  pmaApacheDown: 'Apache is stopped, so phpMyAdmin is not reachable.',
+  pmaLocal: 'Reachable from this PC only (Require local).',
+  pmaSaved: 'Saved. phpMyAdmin reads config.inc.php on every page load, so reload it in the browser.',
+});
+Object.assign(T.ar, {
+  pmaInstall: 'إدارة قواعد البيانات من المتصفح، يشغلها Apache على ‎/phpmyadmin', pmaNeedApache: 'ثبّت Apache أول: phpMyAdmin يشتغل عليه.',
+  pmaOpen: 'افتح phpMyAdmin', pmaSettings: 'الإعدادات', pmaEnable: 'تشغيله على ‎/phpmyadmin', pmaAccess: 'الوصول', pmaLocalOnly: 'هذا الجهاز فقط',
+  pmaOff: 'phpMyAdmin مطفأ. شغّله من تحت عشان يشتغل على ‎/phpmyadmin.',
+  pmaApacheDown: 'Apache موقف، فما تقدر توصل لـ phpMyAdmin.',
+  pmaLocal: 'يفتح من هذا الجهاز فقط (Require local).',
+  pmaSaved: 'تم الحفظ. phpMyAdmin يقرأ config.inc.php مع كل تحميل للصفحة، حدّث الصفحة في المتصفح.',
+});

@@ -92,8 +92,52 @@ public static class ServiceManager
             Add("my.ini", ini);
             if (err != null) Add(Path.GetFileName(err), err, true);
         }
+        else if (key == "pma")
+        {
+            Add("config.inc.php", Path.Combine(DevTools.PmaDir, "config.inc.php"));
+            if (ApacheDir() is { } d) Add("d7m-phpmyadmin.conf", Path.Combine(d, "conf", "extra", "d7m-phpmyadmin.conf"));
+        }
         return list;
     }
+
+    // ---------- phpMyAdmin (served by Apache at /phpmyadmin) ----------
+    public const string PmaInclude = "conf/extra/d7m-phpmyadmin.conf";
+    public static bool PmaEnabled()
+    {
+        var d = ApacheDir();
+        if (d == null || !File.Exists(Path.Combine(d, "conf", "extra", "d7m-phpmyadmin.conf"))) return false;
+        try { return Regex.IsMatch(File.ReadAllText(Path.Combine(d, "conf", "httpd.conf")), $@"(?m)^\s*Include(Optional)?\s+""?{Regex.Escape(PmaInclude)}""?\s*$"); }
+        catch { return false; }
+    }
+
+    /// <summary>phpMyAdmin as a service row: "running" means its alias is on and Apache is serving it.</summary>
+    public static SvcStatus PmaStatus()
+    {
+        var det = DevTools.DetectPma();
+        var files = det.Installed ? Files("pma") : new List<CfgFile>();
+        if (!det.Installed) return new SvcStatus("pma", false, null, false, false, null, null, null, null, Array.Empty<int>(), false, null, files);
+        var enabled = PmaEnabled();
+        var apache = Status("apache");
+        return new SvcStatus("pma", true, "Alias /phpmyadmin", enabled && apache.Running, enabled, null, null, DevTools.PmaDir, det.Version,
+            apache.Ports, false, enabled ? null : "off", files);
+    }
+
+    /// <summary>Turns the /phpmyadmin alias on or off in httpd.conf, then tests and reloads Apache (rolled back if Apache rejects it).</summary>
+    public static async Task SetPmaEnabledAsync(bool on)
+    {
+        var d = ApacheDir() ?? throw new Exception("Apache isn't installed");
+        if (!File.Exists(Path.Combine(DevTools.PmaDir, "index.php"))) throw new Exception("phpMyAdmin isn't installed");
+        var conf = Path.Combine(d, "conf", "httpd.conf");
+        var before = File.ReadAllText(conf);
+        lock (OwnWrites) OwnWrites[conf] = DateTime.UtcNow;
+        if (on) DevTools.EnsureInclude(d, PmaInclude);
+        else File.WriteAllText(conf, Regex.Replace(before, $@"(?m)^[ \t]*Include(Optional)?[ \t]+""?{Regex.Escape(PmaInclude)}""?[ \t]*(\r?\n|$)", ""));
+        try { await DevTools.ReloadApacheAsync(); }
+        catch { lock (OwnWrites) OwnWrites[conf] = DateTime.UtcNow; File.WriteAllText(conf, before); throw; }
+        Log.Ok(on ? "phpMyAdmin turned on at /phpmyadmin" : "phpMyAdmin turned off");
+    }
+
+    public static SvcStatus[] AllStatus() => new[] { Status("apache"), Status("maria"), PmaStatus() };
 
     public static SvcStatus Status(string key)
     {
@@ -278,12 +322,18 @@ public static class ServiceManager
         lock (OwnWrites) OwnWrites[path] = DateTime.UtcNow;
         File.WriteAllText(path, text.Replace("\r\n", "\n").Replace("\n", "\r\n"));
         Log.Info($"{Path.GetFileName(path)} saved ({Path.GetDirectoryName(path)})");
+        if (known.key == "pma")
+        {
+            if (!path.EndsWith(".conf", StringComparison.OrdinalIgnoreCase)) return "pma";
+            MarkPending("apache");
+            return "apache";
+        }
         MarkPending(known.key);
         return known.key;
     }
 
     private static IEnumerable<(string key, CfgFile file)> AllFiles() =>
-        Files("apache").Select(f => ("apache", f)).Concat(Files("maria").Select(f => ("maria", f)));
+        Files("apache").Select(f => ("apache", f)).Concat(Files("maria").Select(f => ("maria", f))).Concat(Files("pma").Select(f => ("pma", f)));
 
     private static bool IsKnownFile(string path) => AllFiles().Any(f => f.file.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
 

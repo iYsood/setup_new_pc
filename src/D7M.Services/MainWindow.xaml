@@ -14,9 +14,7 @@
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="420">
                 <Image Source="pack://application:,,,/Assets/d7m.ico" Width="84" Height="84"/>
                 <TextBlock Text="D7M" Foreground="White" FontSize="38" FontWeight="Black" FontFamily="Bahnschrift"
-                           HorizontalAlignment="Center" Margin="0,22,0,0"/>
-                <TextBlock Text="S E R V I C E S" Foreground="#9592AD" FontSize="12" FontFamily="Bahnschrift"
-                           HorizontalAlignment="Center" Margin="0,4,0,34"/>
+                           HorizontalAlignment="Center" Margin="0,22,0,34"/>
                 <TextBlock x:Name="NativeStatus" Text="Starting…" Foreground="#EDEBF7" FontSize="13"
                            FontFamily="Segoe UI" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
                 <ProgressBar x:Name="NativeProgress" Height="4" Margin="0,14,0,0" IsIndeterminate="True"

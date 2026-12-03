@@ -4,19 +4,22 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const LOGO = `<svg viewBox="0 0 64 64"><defs><linearGradient id="d7m-s" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CFF"/><stop offset=".55" stop-color="#6A4CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#d7m-s)"/><path d="M32 7.6 53 19.8v24.4L32 56.4 11 44.2V19.8Z" fill="none" stroke="#fff" stroke-opacity=".22"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="url(#d7m-s)"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg>`;
+const LOGO = `<svg viewBox="0 0 64 64"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="#6A4CFF"/><path d="M32 7.6 53 19.8v24.4L32 56.4 11 44.2V19.8Z" fill="none" stroke="#fff" stroke-opacity=".22"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="#6A4CFF"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg>`;
 
 const S = {
   lang: 'en', theme: 'light', page: 'apps', filter: 'all', q: '',
   apps: [], jobs: {}, queue: [], hw: null, tools: [], mbps: 0, online: true, admin: true, svc: [], svcAt: Date.now(),
   php: null, branches: null, pm: null, em: null, ed: null, maria: null, confirm: null,
-  drv: { state: 0, wu: [], err: null }, log: [], settings: null, modal: null, mAnim: false, version: '1.0.0', busy: {},
+  platform: 'windows', drv: { state: 0, wu: [], err: null }, log: [], settings: null, modal: null, mAnim: false, version: '1.0.0', busy: {},
 };
 const t = k => T[S.lang][k];
 const tf = (k, ...a) => T[S.lang][k](...a);
 
 // ---------------------------------------------------------------- bridge
-const hasHost = !!(window.chrome && window.chrome.webview);
+// Windows: WebView2 (chrome.webview, JSON objects). Linux: Photino/WebKitGTK (window.external, JSON strings).
+const wv2 = !!(window.chrome && window.chrome.webview);
+const photino = !wv2 && !!(window.external && typeof window.external.sendMessage === 'function');
+const hasHost = wv2 || photino;
 const pending = new Map();
 let seq = 0;
 function call(cmd, args) {
@@ -24,16 +27,20 @@ function call(cmd, args) {
   return new Promise((res, rej) => {
     const id = 'm' + (++seq);
     pending.set(id, { res, rej });
-    chrome.webview.postMessage({ id, cmd, args: args || {} });
+    const msg = { id, cmd, args: args || {} };
+    wv2 ? chrome.webview.postMessage(msg) : window.external.sendMessage(JSON.stringify(msg));
   });
 }
-if (hasHost) chrome.webview.addEventListener('message', e => {
-  const m = e.data;
+function onHostMessage(m) {
   if (m.id && pending.has(m.id)) {
     const p = pending.get(m.id); pending.delete(m.id);
     m.ok ? p.res(m.data) : p.rej(new Error(m.error || 'Failed'));
   } else if (m.evt) onEvent(m.evt, m.data);
-});
+}
+if (wv2) chrome.webview.addEventListener('message', e => onHostMessage(e.data));
+if (photino) window.external.receiveMessage(s => { try { onHostMessage(JSON.parse(s)); } catch { } });
+const LNX = () => S.platform === 'linux';
+function setPlatform(p) { if (p) { S.platform = p; document.documentElement.dataset.platform = p; } }
 async function act(fn, errPrefix) {
   try { return await fn(); }
   catch (e) { toast((errPrefix ? errPrefix + ': ' : '') + e.message, true); }
@@ -72,7 +79,7 @@ function jobState(key, installed) {
   return installed ? 'installed' : 'missing';
 }
 function jobFrac(j) {
-  const w = j.kind === 'pkgs' ? { pkg: [0, 1] } : j.kind === 'winget' ? { download: [0, 0], install: [0, 1] }
+  const w = j.kind === 'pkgs' ? { pkg: [0, 1] } : (j.kind === 'winget' || j.kind === 'native') ? { download: [0, 0], install: [0, 1] }
     : j.kind === 'wu' ? { download: [0, .3], install: [.3, .7] }
     : j.hasPkgs ? { download: [0, .5], install: [.5, .3], pkg: [.8, .2] } : { download: [0, .6], install: [.6, .4] };
   const [s, l] = w[j.phase] || [0, 1];
@@ -93,7 +100,7 @@ function progHTML(j) {
     row = parts.length === 3 ? `<span>${tf('pkgRow', `<span class="mono">${esc(parts[0])}</span>`, parts[1], parts[2])}</span>` : '<span></span>';
   }
   const order = ['download', 'install', 'pkg'], ci = order.indexOf(ph);
-  let st = j.kind === 'pkgs' ? [['pkg', 'packages']] : j.kind === 'winget' ? [['install', 'installing']] : [['download', 'downloading'], ['install', 'installing']];
+  let st = j.kind === 'pkgs' ? [['pkg', 'packages']] : (j.kind === 'winget' || j.kind === 'native') ? [['install', 'installing']] : [['download', 'downloading'], ['install', 'installing']];
   if (j.hasPkgs && j.kind === 'app') st.push(['pkg', 'packages']);
   const steps = st.map(s => { const k = order.indexOf(s[0]); return `<span class="${k < ci ? 'done' : k === ci ? 'now' : ''}"><i class="ti ${k < ci ? 'ti-check' : 'ti-point-filled'}"></i>${t(s[1])}</span>`; }).join('');
   const ic = ph === 'download' ? 'ti-cloud-download' : ph === 'install' ? 'ti-settings-cog' : 'ti-puzzle';
@@ -117,7 +124,7 @@ function dockHTML() {
 function appCard(a) {
   const st = jobState(a.id, a.installed), j = S.jobs[a.id];
   const active = ['download', 'install', 'pkg'].includes(st);
-  const ed = a.id === 'atom' || a.id === 'pulsar', isPhp = a.id === 'php';
+  const ed = !LNX() && (a.id === 'atom' || a.id === 'pulsar'), isPhp = !LNX() && a.id === 'php';
   let foot;
   if (active) foot = progHTML(j);
   else if (st === 'queued') foot = `<div class="app-foot"><span class="ver">${fmtMb(a.sizeMb)} · ${a.kind}</span><button class="btn sm ghost" onclick="cancelJob('${a.id}')"><i class="ti ti-x"></i>${t('cancel')}</button></div>`;
@@ -156,10 +163,10 @@ function pgApps() {
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
    <button class="btn sec" onclick="openAddApp()"><i class="ti ti-plus"></i>${t('addApp')}</button>
    ${updatable().length ? `<button class="btn sec" onclick="updateAll()"><i class="ti ti-arrow-up-circle"></i>${t('updateAll')} · ${updatable().length}</button>` : ''}
-   ${missNotQueued.length || updatable().length ? `<button class="btn sec" onclick="openHandsFree()"><i class="ti ti-robot"></i>${t('handsFree')}</button>` : ''}
+   ${!LNX() && (missNotQueued.length || updatable().length) ? `<button class="btn sec" onclick="openHandsFree()"><i class="ti ti-robot"></i>${t('handsFree')}</button>` : ''}
    ${missNotQueued.length ? `<button class="btn pri" onclick="installAll()"><i class="ti ti-bolt"></i>${t('installAll')} · ${missNotQueued.length}</button>` : ''}</div></div>
   <div class="hero">
-   <div class="card ring"><svg viewBox="0 0 84 84"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CFF"/><stop offset="1" stop-color="#19D3F0"/></linearGradient></defs><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="url(#rg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" style="transition:stroke-dashoffset .5s"/></svg><div><div class="big">${pct}%</div><div style="font-size:12px;color:var(--muted)">${t('ready')}</div></div></div>
+   <div class="card ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--primary)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" style="transition:stroke-dashoffset .5s"/></svg><div><div class="big">${pct}%</div><div style="font-size:12px;color:var(--muted)">${t('ready')}</div></div></div>
    <div class="card stat"><small><i class="ti ti-circle-check" style="color:var(--ok)"></i>${t('stApps')}</small><b>${n}<span style="font-size:15px;color:var(--faint)"> / ${S.apps.length}</span></b><em>${tf('missingN', miss.length)}</em></div>
    <div class="card stat"><small><i class="ti ti-cloud-download" style="color:var(--cyan)"></i>${t('stDown')}</small><b style="direction:ltr;text-align:start">${dl ? fmtMb(dl) : '0 MB'}</b><em>${t('sequential')}</em></div>
    <div class="card stat"><small><i class="ti ti-clock" style="color:var(--gold)"></i>${t('stTime')}</small><b>~${dl ? mins : 0} <span style="font-size:14px">${t('min')}</span></b><em>${tf('atSpeed', Math.round(mbps))}</em></div>
@@ -169,6 +176,7 @@ function pgApps() {
   ${dockHTML()}</div>`;
 }
 function startApp(id) {
+  if (LNX()) return installApps([id]);
   if (id === 'php') return openPhp();
   if (id === 'atom' || id === 'pulsar') return openPkg(id);
   if (id === 'maria') return openMaria([id]);
@@ -182,7 +190,7 @@ function installApps(ids, options) {
 function installAll() {
   const ids = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id])).map(a => a.id);
   if (!ids.length) return;
-  if (ids.includes('maria')) return openMaria(ids);
+  if (ids.includes('maria') && !LNX()) return openMaria(ids);
   installApps(ids, defaultOptions(ids));
 }
 function defaultOptions(ids) {
@@ -199,6 +207,38 @@ function openApp(id) { act(() => call('app.open', { id })); }
 
 // ---------------------------------------------------------------- services page
 function svcOf(k) { return S.svc.find(s => s.key === k); }
+// phpMyAdmin runs inside Apache at /phpmyadmin: "on" is its alias in httpd.conf, "running" means Apache is serving it.
+function pmaCard() {
+  const s = svcOf('pma'), ap = svcOf('apache');
+  if (!s || !s.installed) {
+    const st = jobState('pma', false), j = S.jobs.pma;
+    const acts = ['download', 'install'].includes(st) ? progHTML(j)
+      : st === 'queued' || !ap?.installed ? '' : `<div class="acts"><button class="btn pri" onclick="startApp('pma')"><i class="ti ti-download"></i>${t('install')}</button></div>`;
+    return `<div class="card svc">
+      <div class="svc-h"><div class="logo"><i class="ti ti-table"></i></div><div style="flex:1;min-width:0"><h3>phpMyAdmin</h3><p>${t(ap?.installed ? 'pmaInstall' : 'pmaNeedApache')}</p></div>${pill(st)}</div>${acts}</div>`;
+  }
+  const on = s.autoStart, live = s.running, busy = S.busy.pma;
+  const url = `http://localhost${s.ports[0] && s.ports[0] !== 80 ? ':' + s.ports[0] : ''}/phpmyadmin/`;
+  const alert = !on ? `<div class="alert"><i class="ti ti-plug-connected-x"></i><span>${t('pmaOff')}</span></div>`
+    : !ap?.running ? `<div class="alert"><i class="ti ti-alert-triangle"></i><span style="flex:1">${t('pmaApacheDown')}</span><button class="btn sm sec" onclick="svcDo('apache','start')">${t('start')} Apache</button></div>`
+    : `<div class="alert" style="background:var(--ok-soft);color:var(--ok)"><i class="ti ti-shield-check"></i><span>${t('pmaLocal')}</span></div>`;
+  const links = s.files.map(f => `<button class="tip" data-tip="${esc(f.path)}" onclick="openEd('pma','${esc(f.name)}')"><i class="ti ti-file-code"></i><span class="mono">${esc(f.name)}</span></button>`).join('');
+  return `<div class="card svc">
+    <div class="svc-h"><div class="logo"><i class="ti ti-table"></i></div><div style="flex:1;min-width:0"><h3>phpMyAdmin ${esc(s.version || '')}</h3><p><span class="dot ${live ? '' : 'off'}"></span>${t(live ? 'running' : 'stopped')} · <span class="mono">/phpmyadmin</span></p></div>
+     <div class="svc-tools"><button class="icon-btn tip" data-tip="${esc(s.dir)}" onclick="openFolder(${JSON.stringify(s.dir).replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i></button><button class="icon-btn tip" data-tip="${t('editCfg')}" onclick="openEd('pma')"><i class="ti ti-code"></i></button></div></div>
+    <div class="kv"><div><small>${t('port')}</small><b>${s.ports.join(' · ') || '—'}</b></div><div><small>${t('pmaAccess')}</small><b>${t('pmaLocalOnly')}</b></div><div><small>MariaDB</small><b>${t(svcOf('maria')?.running ? 'running' : 'stopped')}</b></div></div>
+    ${alert}
+    <div class="acts"><button class="btn pri" ${live ? '' : 'disabled'} onclick="openUrl('${url}')"><i class="ti ti-external-link"></i>${t('pmaOpen')}</button>
+     <button class="btn sec" style="flex:1" onclick="openEd('pma','config.inc.php')"><i class="ti ti-settings"></i>${t('pmaSettings')}</button></div>
+    <div class="links">${links}</div>
+    <div class="toggle"><span>${t('pmaEnable')}</span>${busy ? '<span class="spin"></span>' : `<button class="sw ${on ? 'on' : ''}" onclick="pmaEnable(${!on})"></button>`}</div>
+  </div>`;
+}
+async function pmaEnable(on) {
+  S.busy.pma = true; render();
+  try { await call('pma.enable', { on }); toast('phpMyAdmin · ' + t(on ? 'running' : 'stopped')); } catch (e) { toast(e.message, true); }
+  S.busy.pma = null; await refreshSvc();
+}
 function svcCard(k) {
   const s = svcOf(k) || { key: k, installed: false, files: [], ports: [] };
   const isA = k === 'apache', app = appById(isA ? 'apache' : 'maria') || { name: isA ? 'Apache' : 'MariaDB', icon: isA ? 'ti-feather' : 'ti-database' };
@@ -213,8 +253,8 @@ function svcCard(k) {
   const elapsed = Math.floor((Date.now() - S.svcAt) / 1000);
   const conflict = s.portConflict ? s.portConflict.split('|') : null;
   const links = s.files.map(f => `<button class="tip" data-tip="${esc(f.path)}" onclick="openEd('${k}','${esc(f.name)}')"><i class="ti ${f.readOnly ? 'ti-file-text' : 'ti-file-code'}"></i><span class="mono">${esc(f.name)}</span></button>`).join('')
-    + (isA ? `<button onclick="openUrl('http://localhost${s.ports[0] && s.ports[0] !== 80 ? ':' + s.ports[0] : ''}/')"><i class="ti ti-world"></i><span class="mono">localhost</span></button><button class="tip" data-tip="${esc(s.dir + '\\htdocs')}" onclick="openFolder(${JSON.stringify(s.dir + '\\htdocs').replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i><span class="mono">htdocs</span></button>`
-      : `<button onclick="act(()=>call('heidi'))"><i class="ti ti-table"></i><span class="mono">HeidiSQL</span></button>`);
+    + (isA ? `<button onclick="openUrl('http://localhost${s.ports[0] && s.ports[0] !== 80 ? ':' + s.ports[0] : ''}/')"><i class="ti ti-world"></i><span class="mono">localhost</span></button><button class="tip" data-tip="${esc(s.docRoot || s.dir + '\\htdocs')}" onclick="openFolder(${JSON.stringify(s.docRoot || s.dir + '\\htdocs').replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i><span class="mono">htdocs</span></button>`
+      : LNX() ? '' : `<button onclick="act(()=>call('heidi'))"><i class="ti ti-table"></i><span class="mono">HeidiSQL</span></button>`);
   let alert = '';
   if (s.pending) alert = `<div class="alert"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on ? tf('needRestart', label) : t('applyNext')}</span>${on ? `<button class="btn sm sec" onclick="svcDo('${k}','restart')">${t('restartNow')}</button>` : ''}</div>`;
   else if (conflict) alert = `<div class="alert"><i class="ti ti-alert-triangle"></i><span>${tf('portWarn', esc(conflict[0]), esc(conflict[1]))}</span></div>`;
@@ -233,8 +273,8 @@ function svcCard(k) {
 }
 function pgServices() {
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('svcEy')}</div><h1>${t('svcH')}</h1><p class="lead">${t('svcL')}</p></div>
-   <button class="btn sec" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"><span class="sw ${S.settings?.trayOnClose ? 'on' : ''}" style="transform:scale(.8);margin-inline-start:-6px"></span>${t('trayOn')}</button></div>
-   <div class="two">${svcCard('apache')}${svcCard('maria')}</div>${dockHTML()}</div>`;
+   ${LNX() ? '' : `<button class="btn sec" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"><span class="sw ${S.settings?.trayOnClose ? 'on' : ''}" style="transform:scale(.8);margin-inline-start:-6px"></span>${t('trayOn')}</button>`}</div>
+   <div class="two">${svcCard('apache')}${svcCard('maria')}${LNX() ? '' : pmaCard()}</div>${dockHTML()}</div>`;
 }
 async function svcDo(k, what) {
   S.busy[k] = what; render();
@@ -246,7 +286,7 @@ async function svcDo(k, what) {
 async function svcAuto(k, on) { await act(() => call('svc.auto', { key: k, on })); refreshSvc(); }
 async function refreshSvc() {
   try { S.svc = await call('svc.status'); S.svcAt = Date.now(); } catch { }
-  if (S.page === 'services' || S.modal === 'ed') render(); else renderStatus();
+  if (S.page === 'services' && S.modal !== 'ed') render(); else renderStatus();
 }
 function openFolder(path) { act(() => call('open.folder', { path })); }
 function openUrl(url) { act(() => call('open.url', { url })); }
@@ -349,14 +389,14 @@ function pgSettings() {
   <div class="card set">
    <div class="set-row"><div class="t"><h4>${t('language')}</h4><p>${t('languageD')}</p></div><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" onclick="setLang('en')">English · LTR</button><button class="${S.lang === 'ar' ? 'on' : ''}" onclick="setLang('ar')">العربية · RTL</button></div></div>
    <div class="set-row"><div class="t"><h4>${t('theme')}</h4><p>${t('themeD')}</p></div><div class="seg"><button class="${S.theme === 'light' ? 'on' : ''}" onclick="setTheme('light')"><i class="ti ti-sun"></i>${t('light')}</button><button class="${S.theme === 'dark' ? 'on' : ''}" onclick="setTheme('dark')"><i class="ti ti-moon"></i>${t('dark')}</button></div></div>
-   <div class="set-row"><div class="t"><h4>${t('trayT')}</h4><p>${t('trayD')}</p></div><button class="sw ${st.trayOnClose ? 'on' : ''}" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"></button></div>
+   ${LNX() ? '' : `<div class="set-row"><div class="t"><h4>${t('trayT')}</h4><p>${t('trayD')}</p></div><button class="sw ${st.trayOnClose ? 'on' : ''}" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"></button></div>`}
    ${typeof selfUpdateRow === 'function' ? selfUpdateRow() : ''}
    <div class="set-row"><div class="t"><h4>${t('replay')}</h4><p>${t('replayD')}</p></div><button class="btn sm sec" onclick="boot()"><i class="ti ti-player-play"></i>${t('replayB')}</button></div>
-   <div class="set-row"><div class="t"><h4>${t('folders')}</h4><p>${t('foldersD')}</p></div></div>
-   <div class="set-row" style="display:block"><div class="t"><h4>${t('vsT')}</h4><p>${t('vsD')}</p></div>
+   <div class="set-row"><div class="t"><h4>${t('folders')}</h4><p>${t(LNX() ? 'foldersDL' : 'foldersD')}</p></div></div>
+   ${LNX() ? '' : `<div class="set-row" style="display:block"><div class="t"><h4>${t('vsT')}</h4><p>${t('vsD')}</p></div>
     <div class="wl">${VS_WL.map(w => `<label class="${(st.vsWorkloads || []).includes(w[0]) ? 'on' : ''}" style="direction:ltr"><input type="checkbox" ${(st.vsWorkloads || []).includes(w[0]) ? 'checked' : ''} onchange="toggleList('vsWorkloads','${w[0]}',this.checked)">${w[1]}</label>`).join('')}</div></div>
    <div class="set-row" style="display:block"><div class="t"><h4>${t('officeT')}</h4><p>${t('officeD')}</p></div>
-    <div class="lang-grid">${OFFICE_LANGS.map(l => `<label class="${(st.officeLangs || []).includes(l[0]) ? 'on' : ''}"><input type="checkbox" ${(st.officeLangs || []).includes(l[0]) ? 'checked' : ''} onchange="toggleList('officeLangs','${l[0]}',this.checked)">${l[1]} <span class="mono muted">${l[0]}</span></label>`).join('')}</div></div>
+    <div class="lang-grid">${OFFICE_LANGS.map(l => `<label class="${(st.officeLangs || []).includes(l[0]) ? 'on' : ''}"><input type="checkbox" ${(st.officeLangs || []).includes(l[0]) ? 'checked' : ''} onchange="toggleList('officeLangs','${l[0]}',this.checked)">${l[1]} <span class="mono muted">${l[0]}</span></label>`).join('')}</div></div>`}
   </div></div>`;
 }
 async function setSetting(k, v) {
@@ -552,17 +592,18 @@ async function edLoad(name, force) {
 }
 const edDirty = n => S.ed.buf[n] !== undefined && S.ed.buf[n] !== S.ed.orig[n];
 function edModal() {
-  const e = S.ed, k = e.key, f = e.files.find(x => x.name === e.file), label = k === 'apache' ? 'Apache' : 'MariaDB';
+  const e = S.ed, k = e.key, f = e.files.find(x => x.name === e.file), label = k === 'maria' ? 'MariaDB' : 'Apache', title = k === 'pma' ? 'phpMyAdmin' : label;
   const loaded = e.orig[e.file] !== undefined, txt = e.buf[e.file] ?? e.orig[e.file] ?? '', n = txt.split('\n').length;
-  const on = svcOf(k)?.running;
+  const on = svcOf(k === 'pma' ? 'apache' : k)?.running;
   let ban = '';
-  if (e.banner === 'saved') ban = `<div class="ed-ban warn"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on ? tf('savedRun', esc(e.savedFile), label) : tf('savedStop', esc(e.savedFile), label)}${e.savedFile === 'php.ini' ? ' ' + t('phpIniNote') : ''}</span>${on ? `<button class="btn sm pri" onclick="edRestart()"><i class="ti ti-refresh"></i>${t('restartNow')}</button><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">${t('later')}</button>` : `<button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button>`}</div>`;
+  if (e.banner === 'saved' && k === 'pma' && e.savedFile === 'config.inc.php') ban = `<div class="ed-ban" style="background:var(--ok-soft)"><i class="ti ti-circle-check" style="color:var(--ok)"></i><span style="flex:1">${t('pmaSaved')}</span><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button></div>`;
+  else if (e.banner === 'saved') ban = `<div class="ed-ban warn"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on ? tf('savedRun', esc(e.savedFile), label) : tf('savedStop', esc(e.savedFile), label)}${e.savedFile === 'php.ini' ? ' ' + t('phpIniNote') : ''}</span>${on ? `<button class="btn sm pri" onclick="edRestart()"><i class="ti ti-refresh"></i>${t('restartNow')}</button><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">${t('later')}</button>` : `<button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button>`}</div>`;
   else if (e.banner === 'ext') ban = `<div class="ed-ban warn"><i class="ti ti-file-alert"></i><span style="flex:1">${tf('extChanged', esc(e.extFile))} ${on ? tf('needRestart', label) : ''}</span>${on ? `<button class="btn sm pri" onclick="edRestart()"><i class="ti ti-refresh"></i>${t('restartNow')}</button>` : ''}<button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">${t('later')}</button></div>`;
   else if (e.banner === 'testing') ban = `<div class="ed-ban"><span class="spin"></span><span style="flex:1">${t('testing')}</span></div>`;
   else if (e.banner === 'error') ban = `<div class="ed-ban warn" style="background:var(--bad-soft)"><i class="ti ti-alert-circle" style="color:var(--bad)"></i><span style="flex:1;white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px;user-select:text">${esc(e.error)}</span><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button></div>`;
   else if (e.banner === 'close') ban = `<div class="ed-ban warn"><i class="ti ti-alert-triangle"></i><span style="flex:1">${tf('closeAsk', esc(Object.keys(e.buf).filter(edDirty).join(', ')))}</span><button class="btn sm pri" onclick="edSaveAll()">${t('save')}</button><button class="btn sm sec" onclick="S.ed.buf={};closeModal()">${t('discard')}</button></div>`;
   return `<div class="modal ed" style="width:min(1040px,calc(100vw - 80px));height:calc(100vh - 110px)">
-   <div class="m-h" style="align-items:center"><div class="logo"><i class="ti ${k === 'apache' ? 'ti-feather' : 'ti-database'}"></i></div><div style="flex:1;min-width:0"><h2>${tf('edT', label)}</h2><p>${t('watchNote')}</p></div><button class="icon-btn" onclick="edClose()"><i class="ti ti-x"></i></button></div>
+   <div class="m-h" style="align-items:center"><div class="logo"><i class="ti ${k === 'pma' ? 'ti-table' : k === 'apache' ? 'ti-feather' : 'ti-database'}"></i></div><div style="flex:1;min-width:0"><h2>${tf('edT', title)}</h2><p>${t('watchNote')}</p></div><button class="icon-btn" onclick="edClose()"><i class="ti ti-x"></i></button></div>
    <div class="ed-body">
     <div class="ed-files"><div class="grp" style="margin:4px 8px 8px">${t('files')}</div>${e.files.map(x => `<button class="ed-f ${x.name === e.file ? 'on' : ''} tip" data-tip="${esc(x.path)}" onclick="edSwitch('${esc(x.name)}')"><i class="ti ${x.readOnly ? 'ti-file-text' : 'ti-file-code'}"></i><span>${esc(x.name)}</span>${edDirty(x.name) ? '<span class="ed-dot"></span>' : x.readOnly ? `<span class="ed-ro">${t('readOnly')}</span>` : ''}</button>`).join('')}</div>
     <div class="ed-main">
@@ -616,7 +657,7 @@ async function edSaveAll() {
 }
 function edClose() { if (Object.keys(S.ed.buf).some(edDirty)) { S.ed.banner = 'close'; renderModal(); } else closeModal(); }
 async function edRestart() {
-  const k = S.ed.key;
+  const k = S.ed.key === 'pma' ? 'apache' : S.ed.key;
   S.ed.banner = 'testing'; renderModal();
   try { await call('svc.restart', { key: k }); S.ed.banner = null; toast(`${k === 'apache' ? 'Apache' : 'MariaDB'} · ${t('restart')}`); }
   catch (err) { S.ed.banner = 'error'; S.ed.error = err.message; }
@@ -624,6 +665,29 @@ async function edRestart() {
 }
 
 // ---------------------------------------------------------------- layout
+// Patch the DOM in place instead of replacing it: only what changed is touched, so live refreshes
+// (service status, sites, progress) don't flash the page, replay the fade-in, or lose hover and focus.
+function patch(el, html) {
+  const tpl = document.createElement(el.tagName);
+  tpl.innerHTML = html;
+  patchKids(el, tpl);
+}
+function patchKids(from, to) {
+  const a = [...from.childNodes], b = [...to.childNodes];
+  b.forEach((n, i) => {
+    const o = a[i];
+    if (!o) return from.appendChild(n);
+    if (o.nodeType !== n.nodeType || (o.nodeType === 1 && (o.tagName !== n.tagName || o.id !== n.id || o.getAttribute('data-id') !== n.getAttribute('data-id') || o.getAttribute('data-prog') !== n.getAttribute('data-prog'))))
+      return from.replaceChild(n, o);
+    if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+    for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+    for (const at of n.attributes) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+    if (o.tagName === 'INPUT' && o !== document.activeElement) { if (o.value !== n.value) o.value = n.value; o.checked = n.checked; }
+    if (o.tagName === 'TEXTAREA') return;
+    patchKids(o, n);
+  });
+  for (let i = b.length; i < a.length; i++) a[i].remove();
+}
 function render() {
   const h = document.documentElement;
   h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; h.dataset.theme = S.theme;
@@ -635,16 +699,17 @@ function render() {
   $('set-btn').className = 'icon-btn tip' + (S.page === 'settings' ? ' on' : '');
   $('set-btn').dataset.tip = t('settings');
   const miss = S.apps.filter(a => !a.installed).length;
-  const svcIssues = S.svc.filter(s => s.installed && (!s.running || s.pending)).length;
+  const svcIssues = S.svc.filter(s => s.installed && (s.key === 'pma' ? s.autoStart && !s.running : !s.running || s.pending)).length;
   const drvIssues = S.tools.filter(d => !d.installed).length + (S.hw?.missingDrivers?.length || 0);
   const ups = S.apps.filter(a => a.updatable).length;
-  const nav = [['apps', 'ti-layout-grid', miss + ups], ['services', 'ti-server-2', svcIssues], ['sites', 'ti-world-www', 0], ['php', 'ti-brand-php', 0], ['drivers', 'ti-cpu', drvIssues], ['tweaks', 'ti-adjustments-horizontal', 0], ['activity', 'ti-history', 0]];
+  const nav = [['apps', 'ti-layout-grid', miss + ups], ['services', 'ti-server-2', svcIssues], ['sites', 'ti-world-www', 0], ['php', 'ti-brand-php', 0], ['drivers', 'ti-cpu', drvIssues], ['systems', 'ti-device-desktop-analytics', 0], ['tweaks', 'ti-adjustments-horizontal', 0], ['activity', 'ti-history', 0]]
+    .filter(x => !LNX() || !['sites', 'php', 'drivers', 'tweaks'].includes(x[0]));
   const n = S.apps.filter(a => a.installed).length, pct = S.apps.length ? Math.round(n / S.apps.length * 100) : 0;
-  $('side').innerHTML = `<div class="side-sec">${t('navMain')}</div>` + nav.map(x => `<button class="nav ${S.page === x[0] ? 'on' : ''}" onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2] ? `<span class="count">${x[2]}</span>` : ''}</button>`).join('')
-    + `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  patch($('side'), `<div class="side-sec">${t('navMain')}</div>` + nav.map(x => `<button class="nav ${S.page === x[0] ? 'on' : ''}" onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2] ? `<span class="count">${x[2]}</span>` : ''}</button>`).join('')
+    + `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`);
   const pg = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings, ...(window.PAGES || {}) }[S.page];
   const m = $('main'), sc = m.scrollTop;
-  m.innerHTML = pg();
+  if (render.nav || !m.firstElementChild) m.innerHTML = pg(); else patch(m, pg());
   if (!render.nav) m.scrollTop = sc;
   render.nav = false;
   renderStatus();
@@ -652,10 +717,15 @@ function render() {
 }
 function renderStatus() {
   const ap = svcOf('apache'), ma = svcOf('maria');
-  $('status').innerHTML = `<span><i class="ti ${S.admin ? 'ti-shield-check' : 'ti-shield-x'}" style="color:${S.admin ? 'var(--ok)' : 'var(--bad)'}"></i>${t(S.admin ? 'admin' : 'notAdmin')}</span><span><i class="ti ${S.online ? 'ti-wifi' : 'ti-wifi-off'}"></i>${t(S.online ? 'online' : 'offline')}</span>${S.hw ? `<span><i class="ti ti-brand-windows"></i>${esc(S.hw.os)}</span>` : ''}<span class="r"></span>`
+  patch($('status'), `<span><i class="ti ${S.admin ? 'ti-shield-check' : 'ti-shield-x'}" style="color:${S.admin ? 'var(--ok)' : 'var(--bad)'}"></i>${t(LNX() ? (S.admin ? 'rootOk' : 'rootNo') : S.admin ? 'admin' : 'notAdmin')}</span><span><i class="ti ${S.online ? 'ti-wifi' : 'ti-wifi-off'}"></i>${t(S.online ? 'online' : 'offline')}</span>${S.hw ? `<span><i class="ti ${osIcon(S.hw.os)}"></i>${esc(S.hw.os)}</span>` : ''}<span class="r"></span>`
     + (ap?.installed ? `<span><span class="dot ${ap.running ? '' : 'off'}"></span>Apache</span>` : '')
     + (ma?.installed ? `<span><span class="dot ${ma.running ? '' : 'off'}"></span>MariaDB</span>` : '')
-    + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php.active)}</span>` : '') + `<span>D7M v${esc(S.version)}</span>`;
+    + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php.active)}</span>` : '') + `<span>D7M v${esc(S.version)}</span>`);
+}
+function osIcon(os) {
+  const o = (os || '').toLowerCase();
+  return o.includes('windows') ? 'ti-brand-windows' : o.includes('ubuntu') || o.includes('mint') || o.includes('pop') ? 'ti-brand-ubuntu'
+    : o.includes('debian') ? 'ti-brand-debian' : o.includes('fedora') || o.includes('red hat') || o.includes('centos') || o.includes('rocky') ? 'ti-brand-redhat' : 'ti-terminal-2';
 }
 function go(p) {
   S.page = p; render.nav = true; render();
@@ -702,7 +772,7 @@ function onEvent(evt, d) {
       if (d.id === 'php') loadPhp().then(render); else render();
       return;
     }
-    case 'svc': S.svc = d; S.svcAt = Date.now(); if (S.page === 'services' || S.modal === 'ed') render(); else { renderStatus(); render(); } return;
+    case 'svc': S.svc = d; S.svcAt = Date.now(); if (S.modal === 'ed') renderStatus(); else render(); return;
     case 'log':
       S.log.push(d);
       if (S.log.length > 2000) S.log.shift();
@@ -741,7 +811,7 @@ async function boot() {
   const id = ++bootRun, w = $('win'), sp = $('splash');
   S.modal = null; renderModal();
   w.classList.add('booting'); sp.classList.remove('out', 'gone');
-  sp.innerHTML = `<div class="sp-in"><div class="sp-logo">${LOGO}</div><div class="sp-name">D7M</div><div class="sp-sub">SERVICES</div>
+  sp.innerHTML = `<div class="sp-in"><div class="sp-logo">${LOGO}</div><div class="sp-name">D7M</div>
    <div class="sp-bar"><div class="sp-row"><span class="sp-stage" id="sp-st">${T[S.lang].b[0]}…</span><b id="sp-p">0%</b></div><div class="bar" style="height:6px"><i id="sp-b" style="width:0%"></i></div><div class="sp-detail" id="sp-d"></div></div>
    <div class="sp-list">${T[S.lang].b.map((k, i) => `<div id="sp-${i}"><span class="mk"></span>${k}</div>`).join('')}</div></div>
    <div class="sp-foot"><span>v${esc(S.version)}</span><span>·</span><span>${t('bootFoot')}</span></div>`;
@@ -750,7 +820,7 @@ async function boot() {
     const r = await call('boot');
     if (id !== bootRun) return;
     if (r.resumed) setTimeout(() => toast(tf('resumed', r.resumed)), 2500);
-    S.apps = r.apps; S.hw = r.hw; S.tools = r.tools || []; S.mbps = r.mbps; S.online = r.online; S.admin = r.admin; S.svc = r.svc; S.svcAt = Date.now(); S.version = r.version || S.version;
+    setPlatform(r.platform); S.apps = r.apps; S.hw = r.hw; S.tools = r.tools || []; S.mbps = r.mbps; S.online = r.online; S.admin = r.admin; S.svc = r.svc; S.svcAt = Date.now(); S.version = r.version || S.version;
     for (let i = 0; i < 8; i++) { const e = $('sp-' + i); if (e) e.className = 'ok'; }
     $('sp-st').textContent = t('bootReady'); $('sp-d').textContent = '> ' + t('bootDone');
     $('sp-b').style.width = '100%'; $('sp-p').textContent = '100%';
@@ -768,7 +838,7 @@ async function boot() {
   if (id === bootRun) sp.classList.add('gone');
   loadBranches().then(() => S.page === 'apps' && render());
   const want = location.hash.slice(1);
-  if (want && want !== S.page && ['apps', 'services', 'sites', 'drivers', 'php', 'tweaks', 'activity', 'settings'].includes(want)) go(want);
+  if (want && want !== S.page && ['apps', 'services', 'sites', 'drivers', 'php', 'systems', 'tweaks', 'activity', 'settings'].includes(want)) go(want);
 }
 
 // ---------------------------------------------------------------- wiring
@@ -810,7 +880,7 @@ async function start() {
   wire();
   try {
     S.settings = await call('settings.get');
-    S.lang = S.settings.lang || 'en'; S.theme = S.settings.theme || 'light';
+    S.lang = S.settings.lang || 'en'; S.theme = S.settings.theme || 'light'; setPlatform(S.settings.platform);
   } catch { }
   const h = document.documentElement;
   h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; h.dataset.theme = S.theme;

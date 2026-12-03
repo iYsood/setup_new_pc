@@ -13,7 +13,7 @@ en: {
   dockRun: (a, b) => `Installing ${a} of ${b}`, silent: 'Silent setup', extracting: 'Extracting…', estimated: 'estimate',
   desc: { rt: 'VC++ 2005–2022, .NET, DirectX, OpenAL, XNA', py: 'pip included, added to PATH', node: 'npm included, LTS channel', git: 'Git Bash and Credential Manager',
     maria: 'Server as a Windows service, with HeidiSQL', apache: 'Win64 build, set up as a service', php: 'Any version from 7.0 to the latest',
-    discord: 'Voice and chat', atom: 'Legacy, archived by GitHub', pulsar: 'Community-maintained fork of Atom', vs: 'Workloads from Settings',
+    atom: 'Legacy, archived by GitHub', pulsar: 'Community-maintained fork of Atom', vs: 'Workloads from Settings',
     steam: 'Game launcher', office: 'Word, Excel, PowerPoint, Outlook' },
   // maria password
   mariaT: 'MariaDB root password', mariaS: 'MariaDB needs a password for its root account. Keep it somewhere safe; HeidiSQL asks for it.',
@@ -86,7 +86,7 @@ ar: {
   dockRun: (a, b) => `جارٍ تثبيت ${a} من ${b}`, silent: 'تثبيت صامت', extracting: 'جارٍ فك الضغط…', estimated: 'تقديري',
   desc: { rt: 'VC++ 2005–2022 و .NET و DirectX و OpenAL و XNA', py: 'معه pip ومضاف للـ PATH', node: 'معه npm، نسخة LTS', git: 'Git Bash ومدير بيانات الدخول',
     maria: 'السيرفر كخدمة Windows مع HeidiSQL', apache: 'نسخة Win64، تتسجل كخدمة', php: 'أي إصدار من 7.0 لين الأحدث',
-    discord: 'محادثة صوتية وكتابية', atom: 'قديم، أرشفته GitHub', pulsar: 'النسخة المطوّرة من Atom', vs: 'المكونات من الإعدادات',
+    atom: 'قديم، أرشفته GitHub', pulsar: 'النسخة المطوّرة من Atom', vs: 'المكونات من الإعدادات',
     steam: 'منصة الألعاب', office: 'Word و Excel و PowerPoint و Outlook' },
   mariaT: 'كلمة مرور root لـ MariaDB', mariaS: 'MariaDB يحتاج كلمة مرور لحساب root. احفظها بمكان آمن، و HeidiSQL بيطلبها منك.',
   pw: 'كلمة المرور', pw2: 'تأكيد كلمة المرور', show: 'إظهار', hide: 'إخفاء', pwShort: 'استخدم 4 أحرف على الأقل.', pwMatch: 'كلمتا المرور غير متطابقتين.',

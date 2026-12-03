@@ -27,6 +27,15 @@ public partial class App : Application
             return;
         }
 
+        var probeIdx = Array.FindIndex(e.Args, a => a.Equals("--probe", StringComparison.OrdinalIgnoreCase));
+        if (probeIdx >= 0)
+        {
+            var outPath = e.Args.Skip(probeIdx + 1).FirstOrDefault() ?? Path.Combine(Paths.Data, "probe.json");
+            File.WriteAllText(outPath, System.Text.Json.JsonSerializer.Serialize(await Task.Run(SysCheck.Probe), new System.Text.Json.JsonSerializerOptions(Json.Opts) { WriteIndented = true }));
+            Shutdown(0);
+            return;
+        }
+
         if (!SingleInstance.TryAcquire())
         {
             SingleInstance.SignalExisting();

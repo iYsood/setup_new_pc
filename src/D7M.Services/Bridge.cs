@@ -35,7 +35,7 @@ public sealed class Bridge : IDisposable
         {
             if (j.Kind == "app" && j.Key.StartsWith("w:")) await Winget.RefreshAsync();
             if (j.Kind is "app" or "pkgs") Emit("app", await AppDtoAsync(Catalog.Find(j.Key)));
-            if (j.Key is "apache" or "maria" or "php") { ServiceManager.Watch(); EmitServices(); }
+            if (j.Key is "apache" or "maria" or "php" or "pma") { ServiceManager.Watch(); EmitServices(); }
         }, "refresh after install");
         ServiceManager.ConfigChanged += (key, file) => { Emit("cfgChanged", new { key, file }); EmitServices(); };
     }
@@ -159,11 +159,12 @@ public sealed class Bridge : IDisposable
             case "php.ext": PhpManager.SetExtension(Str(a, "name"), Bool(a, "on")); EmitServices(); return PhpState();
 
             // ---------- services ----------
-            case "svc.status": return new[] { ServiceManager.Status("apache"), ServiceManager.Status("maria") };
+            case "svc.status": return ServiceManager.AllStatus();
             case "svc.start": await ServiceManager.StartAsync(Str(a, "key")); EmitServices(); return null;
             case "svc.stop": await ServiceManager.StopAsync(Str(a, "key")); EmitServices(); return null;
             case "svc.restart": await ServiceManager.RestartAsync(Str(a, "key")); EmitServices(); return null;
             case "svc.auto": await ServiceManager.SetAutoStartAsync(Str(a, "key"), Bool(a, "on")); EmitServices(); return null;
+            case "pma.enable": await ServiceManager.SetPmaEnabledAsync(Bool(a, "on")); EmitServices(); return null;
             case "svc.test": { var (ok, output) = await ServiceManager.TestApacheConfig(); return new { ok, output }; }
             case "file.read": return ServiceManager.ReadFile(Str(a, "path"));
             case "file.write": { var key = ServiceManager.WriteFile(Str(a, "path"), Str(a, "text")); EmitServices(); return new { key, running = ServiceManager.IsRunning(key) }; }
@@ -189,6 +190,9 @@ public sealed class Bridge : IDisposable
                     InstallEngine.Enqueue(new Job { Key = key, Kind = method, Label = Str(a, "label"), Target = Str(a, "target") });
                     return null;
                 }
+
+            // ---------- OS install check ----------
+            case "os.probe": return await Task.Run(SysCheck.Probe);
 
             // ---------- hands-free ----------
             case "reboot.cancel": InstallEngine.ContinueWithoutReboot(); return null;
@@ -246,7 +250,7 @@ public sealed class Bridge : IDisposable
             case "open.folder":
                 {
                     var p = Str(a, "path");
-                    var allowed = new[] { Paths.ApacheRoot, Paths.PhpRoot, ServiceManager.MariaPaths().baseDir, Paths.Logs, Paths.Data }.Where(x => x != null);
+                    var allowed = new[] { Paths.ApacheRoot, Paths.PhpRoot, ServiceManager.MariaPaths().baseDir, Paths.Logs, Paths.Data, DevTools.PmaDir }.Where(x => x != null);
                     if (!allowed.Any(x => p.StartsWith(x!, StringComparison.OrdinalIgnoreCase))) throw new Exception("Not a D7M folder");
                     Shell.OpenFolder(p); return null;
                 }
@@ -273,7 +277,7 @@ public sealed class Bridge : IDisposable
     public void EmitServices() => Bg.Run(async () =>
     {
         await Task.Yield();
-        Emit("svc", new[] { ServiceManager.Status("apache"), ServiceManager.Status("maria") });
+        Emit("svc", ServiceManager.AllStatus());
     }, "service status");
 
     private static object JobDto(Job j) => new
@@ -301,7 +305,7 @@ public sealed class Bridge : IDisposable
     private static object SettingsDto()
     {
         var s = Settings.Current;
-        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current };
+        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current, platform = "windows" };
     }
 
     // ---------- startup checks ----------
@@ -402,8 +406,8 @@ public sealed class Bridge : IDisposable
         {
             apps, hw = _hw, tools = Hardware.Recommend(_hw), mbps = _mbps, online, admin,
             settings = SettingsDto(), resumed,
-            svc = new[] { ServiceManager.Status("apache"), ServiceManager.Status("maria") },
-            version = typeof(App).Assembly.GetName().Version?.ToString(3),
+            svc = ServiceManager.AllStatus(),
+            version = typeof(App).Assembly.GetName().Version?.ToString(3), platform = "windows",
         };
     }
 }

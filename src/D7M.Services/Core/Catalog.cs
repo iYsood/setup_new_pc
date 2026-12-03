@@ -464,33 +464,6 @@ public static class Catalog
             Install = DevTools.InstallPmaAsync,
         },
 
-        // ---------------------------------------------------------------- discord
-        new AppDef
-        {
-            Id = "discord", Name = "Discord", Icon = "ti-brand-discord", Kind = "EXE", Source = "discord.com", EstimateMb = 110, InstallSeconds = 60,
-            Detect = () =>
-            {
-                var root = Local("Discord");
-                var v = SquirrelVersion(root);
-                return new Detected(v != null, v, root);
-            },
-            Resolve = async ct =>
-            {
-                const string api = "https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64";
-                using var req = new HttpRequestMessage(HttpMethod.Head, api);
-                using var res = await Net.Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-                var final = res.RequestMessage?.RequestUri?.ToString() ?? api;
-                return new Resolved(final, "DiscordSetup.exe", Regex.Match(final, @"/(\d+\.\d+\.\d+)/").Groups[1].Value, res.Content.Headers.ContentLength);
-            },
-            Install = async ctx =>
-            {
-                var r = await Find("discord").Resolve!(ctx.Ct);
-                var f = await ctx.DownloadAsync(r.Url, r.FileName, "Discord");
-                await RunExe(ctx, f, "-s", 60, "Discord");
-            },
-            Launch = () => File.Exists(Local(@"Discord\Update.exe")) ? Local(@"Discord\Update.exe") + "|--processStart Discord.exe" : null,
-        },
-
         // ---------------------------------------------------------------- atom
         new AppDef
         {

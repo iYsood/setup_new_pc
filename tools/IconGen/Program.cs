@@ -10,12 +10,8 @@ Directory.CreateDirectory(outDir);
 
 var t = new Thread(() =>
 {
-    var grad = new LinearGradientBrush
-    {
-        MappingMode = BrushMappingMode.Absolute,
-        StartPoint = new Point(8, 4), EndPoint = new Point(56, 60),
-        GradientStops = { new GradientStop(Color.FromRgb(0x8B, 0x5C, 0xFF), 0), new GradientStop(Color.FromRgb(0x6A, 0x4C, 0xFF), .55), new GradientStop(Color.FromRgb(0x19, 0xD3, 0xF0), 1) },
-    };
+    // Flat brand color (no gradients).
+    var grad = new SolidColorBrush(Color.FromRgb(0x6A, 0x4C, 0xFF));
     var hex = Geometry.Parse("M32 3 L57 17.5 V46.5 L32 61 L7 46.5 V17.5 Z");
     var inner = Geometry.Parse("M32 7.6 L53 19.8 V44.2 L32 56.4 L11 44.2 V19.8 Z");
     var d = Geometry.Parse("F0 M19 18 H33 C41.8 18 47 23.8 47 32 S41.8 46 33 46 H19 Z M26 24 V40 H32.5 C37.1 40 40 36.9 40 32 S37.1 24 32.5 24 Z");
@@ -71,7 +67,7 @@ var t = new Thread(() =>
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
-            var bg = new RadialGradientBrush(Color.FromRgb(0x24, 0x1C, 0x46), Color.FromRgb(0x0A, 0x0A, 0x10)) { Center = new Point(.3, .15), GradientOrigin = new Point(.3, .15), RadiusX = 1.1, RadiusY = .9 };
+            var bg = new SolidColorBrush(Color.FromRgb(0x0A, 0x0A, 0x10));
             dc.DrawRectangle(bg, null, new Rect(0, 0, w, h));
             if (!small)
             {
@@ -94,9 +90,6 @@ var t = new Thread(() =>
                 var tf = new Typeface(new FontFamily("Bahnschrift"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
                 var title = new FormattedText("D7M", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, w * 0.2, Brushes.White, 1.0);
                 dc.DrawText(title, new Point((w - title.Width) / 2, oy + size + h * 0.05));
-                var sub = new FormattedText("S E R V I C E S", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                    new Typeface(new FontFamily("Bahnschrift"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), w * 0.062, new SolidColorBrush(Color.FromRgb(0x95, 0x92, 0xAD)), 1.0);
-                dc.DrawText(sub, new Point((w - sub.Width) / 2, oy + size + h * 0.05 + title.Height));
                 var tag = new FormattedText("FRESH INSTALL. FULLY LOADED.", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                     new Typeface(new FontFamily("Bahnschrift"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), w * 0.048, new SolidColorBrush(Color.FromArgb(150, 0xE7, 0xC7, 0x7B)), 1.0);
                 dc.DrawText(tag, new Point((w - tag.Width) / 2, h * 0.9));

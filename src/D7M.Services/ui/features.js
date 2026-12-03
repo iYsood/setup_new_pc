@@ -99,10 +99,10 @@ MODALS.aa = () => {
     const has = S.apps.some(x => x.id === 'w:' + r.id) || a.added.has(r.id);
     return `<div class="li"><div class="logo" style="width:36px;height:36px;font-size:18px"><i class="ti ti-package"></i></div><div class="t"><h4 style="direction:inherit">${esc(r.name)}</h4><p class="mono">${esc(r.id)}${r.version ? ' · ' + esc(r.version) : ''}</p></div>${has ? `<span class="pill ok">${t('added')}</span>` : `<button class="btn sm pri" onclick='addCustom(${JSON.stringify({ id: r.id, name: r.name }).replace(/'/g, '&#39;')})'><i class="ti ti-plus"></i>${t('add')}</button>`}</div>`;
   };
-  return `<div class="modal" style="width:680px"><div class="m-h"><div class="logo"><i class="ti ti-plus"></i></div><div style="flex:1"><h2>${t('addT')}</h2><p>${t('addS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
+  return `<div class="modal" style="width:680px"><div class="m-h"><div class="logo"><i class="ti ti-plus"></i></div><div style="flex:1"><h2>${t('addT')}</h2><p>${t(LNX() ? 'addSL' : 'addS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b">
-    <div class="field" style="margin-bottom:10px"><div class="in"><i class="ti ti-search" style="color:var(--faint)"></i><input id="aa-q" value="${esc(a.q)}" placeholder="${t('searchW')}" style="direction:ltr" onkeydown="if(event.key==='Enter')aaSearch(this.value)"><button class="btn sm sec" onclick="aaSearch($('aa-q').value)"><i class="ti ti-search"></i></button></div></div>
-    ${a.busy ? `<div class="empty"><span class="spin"></span> ${t('searching')}</div>`
+    <div class="field" style="margin-bottom:10px"><div class="in"><i class="ti ti-search" style="color:var(--faint)"></i><input id="aa-q" value="${esc(a.q)}" placeholder="${t(LNX() ? 'searchWL' : 'searchW')}" style="direction:ltr" onkeydown="if(event.key==='Enter')aaSearch(this.value)"><button class="btn sm sec" onclick="aaSearch($('aa-q').value)"><i class="ti ti-search"></i></button></div></div>
+    ${a.busy ? `<div class="empty"><span class="spin"></span> ${t(LNX() ? 'searchingL' : 'searching')}</div>`
       : a.results ? (a.results.length ? `<div class="list" style="padding:0">${a.results.map(row).join('')}</div>` : `<div class="empty">${t('noResults')}</div>`)
       : a.suggested.length ? `<div class="grp">${t('suggested')}</div><div class="list" style="padding:0">${a.suggested.map(s => row({ id: s.id, name: s.name })).join('')}</div>` : ''}
    </div></div>`;

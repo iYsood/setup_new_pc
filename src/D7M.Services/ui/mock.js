@@ -5,7 +5,7 @@ window.Mock = (() => {
     ['rt', 'All-in-One Runtimes', 'ti-packages', 'ZIP', 755, false], ['py', 'Python + pip', 'ti-brand-python', 'EXE', 36, true, '3.14.7', '3.15.2'],
     ['node', 'Node.js + npm', 'ti-brand-nodejs', 'MSI', 35, true, '26.9.0', '26.13.1 LTS'], ['git', 'Git', 'ti-brand-git', 'EXE', 64, true, '2.56.1', '2.56.1'],
     ['maria', 'MariaDB + HeidiSQL', 'ti-database', 'MSI', 91, false], ['apache', 'Apache Lounge', 'ti-feather', 'ZIP', 14, true, '2.4.71', '2.4.71'],
-    ['php', 'PHP', 'ti-brand-php', 'ZIP', 32, false], ['discord', 'Discord', 'ti-brand-discord', 'EXE', 153, true, '1.0.9270', '1.0.9270'],
+    ['php', 'PHP', 'ti-brand-php', 'ZIP', 32, false],
     ['atom', 'Atom', 'ti-atom', 'EXE', 190, false, null, '1.60.0', true], ['pulsar', 'Pulsar', 'ti-atom-2', 'EXE', 179, false, null, '1.133.1'],
     ['vs', 'Visual Studio Community', 'ti-brand-visual-studio', 'Bootstrapper', 7800, false], ['steam', 'Steam', 'ti-brand-steam', 'EXE', 2, true],
     ['office', 'Microsoft 365 Apps', 'ti-brand-office', 'ODT', 3400, false],
@@ -20,12 +20,23 @@ window.Mock = (() => {
   let svc = [
     { key: 'apache', installed: true, serviceName: 'Apache2.4', running: true, autoStart: true, pid: 6412, uptimeSec: 8040, dir: 'C:\\Apache24', version: '2.4.71', ports: [80], pending: false,
       files: [{ name: 'httpd.conf', path: 'C:\\Apache24\\conf\\httpd.conf', readOnly: false }, { name: 'httpd-vhosts.conf', path: 'C:\\Apache24\\conf\\extra\\httpd-vhosts.conf', readOnly: false }, { name: 'error.log', path: 'C:\\Apache24\\logs\\error.log', readOnly: true }] },
-    { key: 'maria', installed: false, running: false, autoStart: false, ports: [], pending: false, files: [] }];
+    { key: 'maria', installed: false, running: false, autoStart: false, ports: [], pending: false, files: [] },
+    { key: 'pma', installed: true, serviceName: 'Alias /phpmyadmin', running: true, autoStart: true, dir: 'C:\\phpmyadmin', version: '5.2.3', ports: [80], pending: false,
+      files: [{ name: 'config.inc.php', path: 'C:\\phpmyadmin\\config.inc.php', readOnly: false }, { name: 'd7m-phpmyadmin.conf', path: 'C:\\Apache24\\conf\\extra\\d7m-phpmyadmin.conf', readOnly: false }] }];
   let php = { installed: [], active: null, external: { path: 'C:\\php8.3\\php.exe', version: '8.3.14' }, ext: [], apache: true };
   const branches = [['8.6', 'active', ['8.6.0']], ['8.5', 'active', ['8.5.13', '8.5.12']], ['8.4', 'active', ['8.4.28', '8.4.27']], ['8.3', 'security', ['8.3.37']], ['8.2', 'security', ['8.2.36']],
     ['8.1', 'eol', ['8.1.34']], ['8.0', 'eol', ['8.0.30']], ['7.4', 'eol', ['7.4.33']], ['7.3', 'eol', ['7.3.33']], ['7.2', 'eol', ['7.2.34']], ['7.1', 'eol', ['7.1.33']], ['7.0', 'eol', ['7.0.33']]]
     .map((b, i) => ({ branch: b[0], status: b[1], patches: b[2], vc: i < 3 ? 'VS17' : 'VS16', latest: i === 0, eol: null }));
-  const files = { 'C:\\Apache24\\conf\\httpd.conf': 'Define SRVROOT "C:/Apache24"\nServerRoot "${SRVROOT}"\nListen 80\nServerName localhost:80\nDocumentRoot "${SRVROOT}/htdocs"', 'C:\\Apache24\\conf\\extra\\httpd-vhosts.conf': '<VirtualHost *:80>\n    ServerName localhost\n</VirtualHost>', 'C:\\Apache24\\logs\\error.log': '[mpm_winnt:notice] AH00455: Apache/2.4.71 (Win64) configured' };
+  const files = { 'C:\\phpmyadmin\\config.inc.php': "<?php\n$cfg['blowfish_secret'] = '…';\n$i = 1;\n$cfg['Servers'][$i]['auth_type'] = 'cookie';\n$cfg['Servers'][$i]['host'] = '127.0.0.1';",'C:\\Apache24\\conf\\httpd.conf': 'Define SRVROOT "C:/Apache24"\nServerRoot "${SRVROOT}"\nListen 80\nServerName localhost:80\nDocumentRoot "${SRVROOT}/htdocs"', 'C:\\Apache24\\conf\\extra\\httpd-vhosts.conf': '<VirtualHost *:80>\n    ServerName localhost\n</VirtualHost>', 'C:\\Apache24\\logs\\error.log': '[mpm_winnt:notice] AH00455: Apache/2.4.71 (Win64) configured' };
+  const LX = /[?&]linux(&|$)/.test(location.search);
+  const probe = LX
+    ? { platform: 'linux', os: 'Ubuntu 26.04 LTS', arch: 'x64', cpu: 'Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz', cpuVendor: 'GenuineIntel', cores: 4, threads: 4, ghz: 3.2, virt: true, ramGb: 8, firmware: 'bios', secureBoot: false, tpm: null,
+        gpus: [{ name: 'NVIDIA GeForce GTX 1060 6GB', vendor: 'nvidia' }], disks: [{ name: 'WDC WD10EZEX', sizeGb: 1000, ssd: false, nvme: false, system: true, partStyle: 'mbr' }], systemFreeGb: 420, board: 'ASUS H110M-K', inVm: false }
+    : { platform: 'windows', os: 'Windows 11 Pro 26H2', arch: 'x64', cpu: 'Intel(R) Core(TM) i9-14900K', cpuVendor: 'GenuineIntel', cores: 24, threads: 32, ghz: 3.2, virt: true, ramGb: 64, firmware: 'uefi', secureBoot: true, tpm: '2.0',
+        gpus: [{ name: 'Intel(R) UHD Graphics 770', vendor: 'intel' }, { name: 'NVIDIA GeForce RTX 5080', vendor: 'nvidia' }],
+        disks: [{ name: 'INTEL SSDPEKNW010T8', sizeGb: 1024, ssd: true, nvme: true, system: true, partStyle: 'gpt' }, { name: 'KINGSTON SNVS2000G', sizeGb: 2000, ssd: true, nvme: true, system: false, partStyle: 'gpt' }],
+        systemFreeGb: 834, board: 'MSI MAG Z790 TOMAHAWK MAX WIFI', inVm: false };
+  if (LX) settings.platform = 'linux';
   const log = [];
   const queue = [];
   let running = false;
@@ -52,7 +63,7 @@ window.Mock = (() => {
   async function bootSeq() {
     const lines = [[0, 'D7M Services 1.0.0'], [1, 'Administrator · yes'], [2, 'Windows 11 Pro 26H2'], [3, 'CPU · ' + hw.cpu], [3, 'GPU · ' + hw.gpus[0]], [4, 'github.com · 18 ms'], ...apps.map(a => [5, (a.installed ? 'found  ' : 'missing') + ' · ' + a.name]), [6, 'Apache · running'], [7, 'windows.php.net · 12 branches']];
     for (let i = 0; i < lines.length; i++) { emit('boot', { i: lines[i][0], line: lines[i][1], p: (i + 1) / lines.length * 100 }); await new Promise(r => setTimeout(r, 140)); }
-    return { apps, hw, tools, mbps: 94, online: true, admin: true, svc, settings, version: '1.0.0' };
+    return { apps, hw: LX ? { ...hw, os: probe.os } : hw, tools, mbps: 94, online: true, admin: true, svc, settings, version: '1.0.0', platform: LX ? 'linux' : 'windows' };
   }
   return {
     async call(cmd, a) {
@@ -63,12 +74,13 @@ window.Mock = (() => {
         case 'svc.status': return svc;
         case 'svc.start': case 'svc.restart': { const s = svc.find(x => x.key === a.key); s.running = true; s.pending = false; s.uptimeSec = 0; await new Promise(r => setTimeout(r, 600)); return null; }
         case 'svc.stop': { const s = svc.find(x => x.key === a.key); s.running = false; await new Promise(r => setTimeout(r, 400)); return null; }
+        case 'pma.enable': { const s = svc.find(x => x.key === 'pma'); s.autoStart = a.on; s.running = a.on; await new Promise(r => setTimeout(r, 500)); return null; }
         case 'svc.auto': svc.find(x => x.key === a.key).autoStart = a.on; return null;
         case 'php.state': return php;
         case 'php.branches': await new Promise(r => setTimeout(r, 300)); return branches;
         case 'php.setActive': php.active = a.branch; return php;
         case 'php.ext': php.ext.find(e => e.name === a.name).on = a.on; return php;
-        case 'pkgs.list': return { core: ['JavaScript', 'TypeScript', 'Python', 'PHP', 'HTML', 'CSS'], all: [['lua', 'Lua', 'language-lua'], ['rust', 'Rust', 'language-rust', true], ['kotlin', 'Kotlin', 'language-kotlin'], ['vue', 'Vue', 'language-vue'], ['emmet', 'Emmet', 'emmet', false, 'tools'], ['icons', 'File icons', 'file-icons', false, 'tools']].map(x => ({ id: x[0], name: x[1], package: x[2], pulsarCore: !!x[3], group: x[4] || 'langs' })), presets: { popular: ['lua', 'rust', 'vue', 'emmet', 'icons'], web: ['vue', 'emmet'], game: ['lua'] }, installed: [] };
+        case 'pkgs.list': return { core: ['JavaScript', 'TypeScript', 'Python', 'PHP', 'HTML', 'CSS'], all: [['lua', 'Lua', 'language-lua'], ['rust', 'Rust', 'language-rust', true], ['kotlin', 'Kotlin', 'language-kotlin'], ['vue', 'Vue', 'language-vue'], ['icons', 'File icons', 'file-icons', false, 'tools']].map(x => ({ id: x[0], name: x[1], package: x[2], pulsarCore: !!x[3], group: x[4] || 'langs' })), presets: { popular: ['lua', 'rust', 'vue', 'icons'], web: ['vue', 'icons'], game: ['lua'] }, installed: [] };
         case 'install': a.ids.forEach(id => queue.push({ key: id, kind: 'app', label: apps.find(x => x.id === id).name, state: 'queued', phase: 'download', p: 0, hasPkgs: id === 'atom' || id === 'pulsar' })); emit('queue', queue.map(x => ({ ...x }))); work(); return null;
         case 'pkgs.install': queue.push({ key: a.app, kind: 'pkgs', label: 'packages', state: 'queued', phase: 'pkg', p: 0, hasPkgs: true }); work(); return null;
         case 'drv.install': if (a.method !== 'web') { queue.push({ key: a.id, kind: a.method, label: a.label, state: 'queued', phase: 'install', p: 0 }); work(); } return null;
@@ -87,6 +99,7 @@ window.Mock = (() => {
         case 'winget.suggested': return [['Google.Chrome', 'Google Chrome'], ['Microsoft.VisualStudioCode', 'Visual Studio Code'], ['7zip.7zip', '7-Zip'], ['VideoLAN.VLC', 'VLC media player']].map(x => ({ id: x[0], name: x[1] }));
         case 'winget.search': await new Promise(r => setTimeout(r, 800)); return [{ name: 'Mozilla Firefox', id: 'Mozilla.Firefox', version: '140.0' }, { name: 'Firefox Developer Edition', id: 'Mozilla.Firefox.DeveloperEdition', version: '141.0b2' }];
         case 'custom.add': { const d = { id: 'w:' + a.id, name: a.name, icon: 'ti-package', kind: 'winget', src: a.id, sizeMb: 80, installed: false, custom: true }; apps.push(d); return d; }
+        case 'os.probe': await new Promise(r => setTimeout(r, 700)); return probe;
         case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.1.0', latest: null, available: false, error: 'private' };
         default: return null;
       }

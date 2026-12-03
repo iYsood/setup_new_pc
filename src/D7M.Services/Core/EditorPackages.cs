@@ -13,22 +13,22 @@ public static class EditorPackages
     public static readonly List<Pkg> All = new()
     {
         new("lua", "Lua", "language-lua"), new("rust", "Rust", "language-rust", true), new("kotlin", "Kotlin", "language-kotlin"),
-        new("dart", "Dart", "language-dart"), new("swift", "Swift", "language-swift"), new("vue", "Vue", "language-vue"),
+        new("dart", "Dart", "language-dart"), new("swift", "Swift", "language-swift-89"), new("vue", "Vue", "language-vue"),
         new("svelte", "Svelte", "language-svelte"), new("blade", "Laravel Blade", "language-blade"), new("ps", "PowerShell", "language-powershell"),
         new("bat", "Batch / CMD", "language-batch"), new("docker", "Dockerfile", "language-docker"), new("gql", "GraphQL", "language-graphql"),
         new("env", ".env", "language-dotenv"), new("apache", "Apache config", "language-apache"), new("nginx", "Nginx", "language-nginx"),
-        new("ini", "INI", "language-ini"), new("glsl", "GLSL shaders", "language-glsl"), new("r", "R", "language-r"),
+        new("ini", "INI", "language-ini"), new("glsl", "GLSL shaders", "language-glsl"),
         new("elixir", "Elixir", "language-elixir"), new("haskell", "Haskell", "language-haskell"),
-        new("emmet", "Emmet", "emmet", Group: "tools"), new("icons", "File icons", "file-icons", Group: "tools"),
+        new("icons", "File icons", "file-icons", Group: "tools"),
         new("minimap", "Minimap", "minimap", Group: "tools"), new("hl", "Highlight selected", "highlight-selected", Group: "tools"),
-        new("pig", "Color preview", "pigments", Group: "tools"), new("lint", "Linter", "linter", Group: "tools"),
+        new("pig", "Color preview", "pigments", Group: "tools"),
         new("autoclose", "Auto close HTML", "autoclose-html", Group: "tools"), new("paths", "Path autocomplete", "autocomplete-paths", Group: "tools"),
     };
 
     public static readonly Dictionary<string, string[]> Presets = new()
     {
-        ["popular"] = new[] { "lua", "rust", "kotlin", "dart", "vue", "blade", "ps", "docker", "env", "apache", "emmet", "icons", "minimap", "lint" },
-        ["web"] = new[] { "vue", "svelte", "blade", "gql", "env", "apache", "nginx", "docker", "emmet", "icons", "pig", "autoclose", "paths" },
+        ["popular"] = new[] { "lua", "rust", "kotlin", "dart", "vue", "blade", "ps", "docker", "env", "apache", "icons", "minimap" },
+        ["web"] = new[] { "vue", "svelte", "blade", "gql", "env", "apache", "nginx", "docker", "icons", "pig", "autoclose", "paths" },
         ["game"] = new[] { "lua", "glsl", "rust", "ps", "bat", "icons", "minimap", "hl" },
     };
 

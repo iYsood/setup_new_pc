@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=D7M Services
+GenericName=PC setup
+Comment=Set up a fresh PC in one go: apps, dev stack, services, OS check
+Exec=d7m-services
+Icon=d7m-services
+Terminal=false
+Categories=System;Settings;Development;
+Keywords=setup;install;apache;mariadb;php;os;
+StartupWMClass=d7m-services

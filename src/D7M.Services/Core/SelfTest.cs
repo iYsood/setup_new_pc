@@ -60,6 +60,18 @@ public static class SelfTest
         try { report["pulsarRegistry"] = (await Net.GetJsonAsync("https://api.pulsar-edit.dev/api/packages/language-lua")).RootElement.GetProperty("repository").GetProperty("url").GetString(); }
         catch (Exception ex) { report["pulsarRegistryError"] = ex.Message; failures++; }
 
+        // Every editor package D7M offers must exist in the registry (a wrong name fails the whole install).
+        var missingPkgs = new List<string>();
+        await Task.WhenAll(EditorPackages.All.Select(async p =>
+        {
+            try { using var _ = await Net.GetJsonAsync($"https://api.pulsar-edit.dev/api/packages/{p.Package}"); }
+            catch { lock (missingPkgs) missingPkgs.Add(p.Package); }
+        }));
+        report["editorPackagesMissing"] = missingPkgs;
+        if (missingPkgs.Count > 0) failures++;
+
+        report["osProbe"] = await Task.Run(SysCheck.Probe);
+
         // winget, tweaks and the D7M update check (read-only).
         try
         {
