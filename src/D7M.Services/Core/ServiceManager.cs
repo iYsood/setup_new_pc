@@ -10,11 +10,12 @@ public record CfgFile(string Name, string Path, bool ReadOnly);
 
 public record SvcStatus(
     string Key, bool Installed, string? ServiceName, bool Running, bool AutoStart, int? Pid, long? UptimeSec,
-    string? Dir, string? Version, int[] Ports, bool Pending, string? PortConflict, List<CfgFile> Files);
+    string? Dir, string? Version, int[] Ports, bool Pending, string? PortConflict, List<CfgFile> Files, string[]? PendingWhy = null);
 
 public static class ServiceManager
 {
-    private static readonly Dictionary<string, bool> PendingRestart = new();
+    // Why each service needs a restart: "ext|mysqli|on", "file|httpd.conf", "extfile|php.ini", "sec|ap.local" (the UI words them).
+    private static readonly Dictionary<string, List<string>> PendingRestart = new();
     public static event Action<string, string>? ConfigChanged; // key, file
     private static readonly List<FileSystemWatcher> Watchers = new();
     private static readonly Dictionary<string, DateTime> OwnWrites = new(StringComparer.OrdinalIgnoreCase);
@@ -40,6 +41,9 @@ public static class ServiceManager
         "maria" => QueryServices("PathName LIKE '%mysqld.exe%' OR PathName LIKE '%mariadbd.exe%'").OrderBy(s => s.Name.StartsWith("MariaDB", StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault(),
         _ => null
     };
+
+    /// <summary>The service's own exe (httpd.exe, mariadbd.exe), or null when it isn't installed as a service.</summary>
+    public static string? ServiceExe(string key) => Find(key) is { } s ? ExeFromPathName(s.PathName) : null;
 
     public static string? ExeFromPathName(string pathName)
     {
@@ -159,9 +163,10 @@ public static class ServiceManager
                 var owner = PortOwner(p);
                 if (owner != null) { conflict = $"{p}|{owner}"; break; }
             }
-        PendingRestart.TryGetValue(key, out var pending);
+        string[] why;
+        lock (PendingRestart) why = PendingRestart.TryGetValue(key, out var w) ? w.ToArray() : Array.Empty<string>();
         return new SvcStatus(key, true, s.Name, running, s.StartMode.Equals("Auto", StringComparison.OrdinalIgnoreCase),
-            running ? s.Pid : null, uptime, dir, Reg.FileVersion(exe), ports, pending, conflict, files);
+            running ? s.Pid : null, uptime, dir, Reg.FileVersion(exe), ports, why.Length > 0, conflict, files, why);
     }
 
     public static int[] ApachePorts(string? dir, bool includeSites = true)
@@ -180,7 +185,7 @@ public static class ServiceManager
             if (File.ReadAllText(conf).Contains("\nInclude conf/extra/httpd-ssl.conf") && File.Exists(ssl))
                 foreach (var line in File.ReadLines(ssl))
                 {
-                    var m = Regex.Match(line, @"^\s*Listen\s+(\d+)", RegexOptions.IgnoreCase);
+                    var m = Regex.Match(line, @"^\s*Listen\s+(?:[\d.:\[\]]*:)?(\d+)", RegexOptions.IgnoreCase);
                     if (m.Success) ports.Add(int.Parse(m.Groups[1].Value));
                 }
             var sites = Path.Combine(dir!, "conf", "extra", "d7m-sites.conf");
@@ -247,7 +252,7 @@ public static class ServiceManager
             sc.Start();
             await Task.Run(() => sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(40)));
         }
-        PendingRestart[key] = false;
+        lock (PendingRestart) PendingRestart.Remove(key);
         Log.Ok($"{s.Name} service started");
     }
 
@@ -294,7 +299,15 @@ public static class ServiceManager
         Log.Ok("httpd -t: Syntax OK");
     }
 
-    public static void MarkPending(string key) => PendingRestart[key] = true;
+    public static void MarkPending(string key, string why)
+    {
+        lock (PendingRestart)
+        {
+            if (!PendingRestart.TryGetValue(key, out var list)) PendingRestart[key] = list = new();
+            list.Remove(why);
+            list.Add(why);
+        }
+    }
 
     public static bool IsRunning(string key)
     {
@@ -325,11 +338,23 @@ public static class ServiceManager
         if (known.key == "pma")
         {
             if (!path.EndsWith(".conf", StringComparison.OrdinalIgnoreCase)) return "pma";
-            MarkPending("apache");
+            MarkPending("apache", "file|" + Path.GetFileName(path));
             return "apache";
         }
-        MarkPending(known.key);
+        MarkPending(known.key, "file|" + Path.GetFileName(path));
         return known.key;
+    }
+
+    // Marks a file D7M is about to write so the watcher doesn't report it as changed by another program.
+    // php.ini is watched through the "current" link, so mark that path too.
+    public static void NoteOwnWrite(string path)
+    {
+        lock (OwnWrites)
+        {
+            OwnWrites[Path.GetFullPath(path)] = DateTime.UtcNow;
+            if (Path.GetFileName(path).Equals("php.ini", StringComparison.OrdinalIgnoreCase))
+                OwnWrites[Path.Combine(Paths.PhpCurrent, "php.ini")] = DateTime.UtcNow;
+        }
     }
 
     private static IEnumerable<(string key, CfgFile file)> AllFiles() =>
@@ -351,7 +376,7 @@ public static class ServiceManager
                 {
                     lock (OwnWrites)
                         if (OwnWrites.TryGetValue(e.FullPath, out var at) && DateTime.UtcNow - at < TimeSpan.FromSeconds(3)) return;
-                    MarkPending(key);
+                    MarkPending(key, "extfile|" + f.Name);
                     Log.Warn($"{f.Name} was changed outside D7M");
                     ConfigChanged?.Invoke(key, f.Name);
                 };

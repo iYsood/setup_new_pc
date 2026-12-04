@@ -176,6 +176,7 @@ public static class PhpManager
             var idx = i;
             Zip.Extract(zip, dir, f => ctx.Install((idx + f / 100.0) / files.Count * 85, $"Extracting PHP {p.Version}"));
             if (p.Arch == "x86") File.WriteAllText(Path.Combine(dir, "x86.d7m"), "");
+            ServiceManager.NoteOwnWrite(keepIni);
             if (savedIni != null) File.WriteAllText(keepIni, savedIni);
             else WriteDefaultIni(dir, p.Version);
             Log.Ok($"PHP {p.Version} extracted to {dir}");
@@ -207,6 +208,7 @@ public static class PhpManager
         ini = Regex.Replace(ini, @"^memory_limit\s*=.*$", "memory_limit = 512M", RegexOptions.Multiline);
         ini = Regex.Replace(ini, @"^upload_max_filesize\s*=.*$", "upload_max_filesize = 64M", RegexOptions.Multiline);
         ini = Regex.Replace(ini, @"^post_max_size\s*=.*$", "post_max_size = 64M", RegexOptions.Multiline);
+        ServiceManager.NoteOwnWrite(Path.Combine(dir, "php.ini"));
         File.WriteAllText(Path.Combine(dir, "php.ini"), ini);
     }
 
@@ -283,8 +285,9 @@ public static class PhpManager
         var line = oldStyle ? $"extension=php_{(name == "gd" ? "gd2" : name)}.dll" : $"extension={(name == "gd" && V(active) < new Version(8, 0) ? "gd2" : name)}";
         if (Regex.IsMatch(text, pattern)) text = Regex.Replace(text, pattern, on ? line : ";" + line);
         else if (on) text += Environment.NewLine + line + Environment.NewLine;
+        ServiceManager.NoteOwnWrite(ini);
         File.WriteAllText(ini, text);
-        ServiceManager.MarkPending("apache");
+        ServiceManager.MarkPending("apache", $"ext|{name}|{(on ? "on" : "off")}");
         Log.Info($"PHP {active}: {name} {(on ? "enabled" : "disabled")}");
     }
 }

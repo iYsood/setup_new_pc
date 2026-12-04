@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>D7M.Linux</RootNamespace>
     <AssemblyName>d7m-services</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Product>D7M Services</Product>
     <Company>D7M</Company>
     <Description>D7M Services for Linux: set up a fresh Linux PC in one go.</Description>

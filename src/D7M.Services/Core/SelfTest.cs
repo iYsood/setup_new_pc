@@ -56,6 +56,8 @@ public static class SelfTest
 
         try { report["services"] = new[] { ServiceManager.Status("apache"), ServiceManager.Status("maria") }; }
         catch (Exception ex) { report["servicesError"] = ex.Message; failures++; }
+        try { report["security"] = Security.Status(); }
+        catch (Exception ex) { report["securityError"] = ex.Message; failures++; }
 
         try { report["pulsarRegistry"] = (await Net.GetJsonAsync("https://api.pulsar-edit.dev/api/packages/language-lua")).RootElement.GetProperty("repository").GetProperty("url").GetString(); }
         catch (Exception ex) { report["pulsarRegistryError"] = ex.Message; failures++; }

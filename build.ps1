@@ -23,7 +23,11 @@ function Build-Linux {
         if (Test-Path (Join-Path $d "usr\bin\tar.exe")) { $gnuTar = Join-Path $d "usr\bin\tar.exe" }
     }
     if (-not $gnuTar -or -not (Test-Path $gnuTar)) { throw "GNU tar from Git for Windows not found (needed to keep the Linux binary executable)" }
-    & $gnuTar -czf "dist/$name.tar.gz" -C publish --owner=0 --group=0 --mode="a+rx,u+w" "$name"
+    # tar -z runs gzip from the same folder, which isn't on PATH outside Git Bash.
+    $oldPath = $env:PATH
+    $env:PATH = (Split-Path $gnuTar) + ";" + $env:PATH
+    try { & $gnuTar -czf "dist/$name.tar.gz" -C publish --owner=0 --group=0 --mode="a+rx,u+w" "$name" }
+    finally { $env:PATH = $oldPath }
     if ($LASTEXITCODE -ne 0) { throw "tar failed" }
 }
 if ($LinuxOnly) { Build-Linux; Get-ChildItem dist | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }; return }

@@ -49,6 +49,22 @@ Reversible switches: file extensions, hidden files, classic context menu, taskba
 ### Services
 Start, stop and restart Apache and MariaDB, toggle start-with-Windows, see ports, uptime and port conflicts. **phpMyAdmin** has its own card when installed: open it, turn its `/phpmyadmin` alias on or off (Apache is tested and rolled back if it rejects the change), and edit `config.inc.php` and its Apache alias in the same editor. Status refreshes update only the values that changed, so the page never flashes. The **live config editor** opens `httpd.conf`, `httpd-vhosts.conf`, `php.ini`, `my.ini` and the logs. Saving asks whether to restart now or later, Apache configs are tested with `httpd -t` first, and changes made by other editors trigger the same prompt. Tray icon included.
 
+**Restart banner.** Any change that only applies after a restart (a PHP extension, a saved config file, a security option, an edit by another program) pins a banner to the top of every page: it names the service, lists what changed, and has a **Restart now** button. It goes away once the service restarts.
+
+**Security & firewall.** One switch per option, each tested before it is kept (Apache changes are rolled back if `httpd -t` fails):
+
+| Apache | MariaDB |
+|---|---|
+| Block other devices in Windows Firewall (inbound rule for `httpd.exe`) | Block other devices in Windows Firewall |
+| Listen on `127.0.0.1` only (`httpd.conf`, `httpd-ssl.conf`, local sites) | `bind-address=127.0.0.1` |
+| Hide versions: `ServerTokens Prod`, no signature, no `X-Powered-By`, `expose_php = Off` | `local_infile=0` (no `LOAD DATA LOCAL`) |
+| Safe headers (`nosniff`, `SAMEORIGIN`, referrer policy) and `TraceEnable Off` | |
+| No folder listings in `htdocs` | |
+
+Apache options live in `conf/extra/d7m-security.conf`. Firewall rules leave `localhost` working, because Windows never filters loopback traffic. **Turn all on** applies every option in one go.
+
+**MariaDB root password.** Change it from the MariaDB card or the security card: D7M checks the current password, then changes every `root` account. Neither password appears in a command line or the log.
+
 ### Drivers
 Reads the CPU, GPU and motherboard and offers the official tools: NVIDIA App, Intel Driver & Support Assistant, MSI Center, ASUS Armoury Crate (through winget), or the AMD / Gigabyte / ASRock download pages. It also lists and installs missing driver updates from Windows Update.
 
@@ -91,7 +107,7 @@ Checks detection, hardware, services, the OS-check probe, every download source 
 ```
 src/D7M.Services/      Windows: WPF host + WebView2
   Core/                catalog, installers, PHP, services, hardware, OS probe, self-test
-  ui/                  shared UI: index.html, app.js, systems.js, i18n.js, app.css, fonts, icons
+  ui/                  shared UI: index.html, app.js, systems.js, security.js, i18n.js, app.css, fonts, icons
 src/D7M.Services.Linux/  Linux: Photino host, apt/dnf/pacman/zypper + Flathub, systemd, OS probe
 src/D7M.Shared/        probe model used by both hosts
 tools/IconGen/         renders the logo into .ico and installer artwork

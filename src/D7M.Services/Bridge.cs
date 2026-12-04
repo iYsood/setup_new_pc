@@ -165,6 +165,9 @@ public sealed class Bridge : IDisposable
             case "svc.restart": await ServiceManager.RestartAsync(Str(a, "key")); EmitServices(); return null;
             case "svc.auto": await ServiceManager.SetAutoStartAsync(Str(a, "key"), Bool(a, "on")); EmitServices(); return null;
             case "pma.enable": await ServiceManager.SetPmaEnabledAsync(Bool(a, "on")); EmitServices(); return null;
+            case "sec.status": return await Task.Run(Security.Status);
+            case "sec.set": await Security.SetAsync(Str(a, "id"), Bool(a, "on")); EmitServices(); return await Task.Run(Security.Status);
+            case "maria.password": await Security.ChangeRootPasswordAsync(Str(a, "current"), Str(a, "next")); return null;
             case "svc.test": { var (ok, output) = await ServiceManager.TestApacheConfig(); return new { ok, output }; }
             case "file.read": return ServiceManager.ReadFile(Str(a, "path"));
             case "file.write": { var key = ServiceManager.WriteFile(Str(a, "path"), Str(a, "text")); EmitServices(); return new { key, running = ServiceManager.IsRunning(key) }; }

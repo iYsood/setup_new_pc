@@ -254,7 +254,7 @@ function svcCard(k) {
   const conflict = s.portConflict ? s.portConflict.split('|') : null;
   const links = s.files.map(f => `<button class="tip" data-tip="${esc(f.path)}" onclick="openEd('${k}','${esc(f.name)}')"><i class="ti ${f.readOnly ? 'ti-file-text' : 'ti-file-code'}"></i><span class="mono">${esc(f.name)}</span></button>`).join('')
     + (isA ? `<button onclick="openUrl('http://localhost${s.ports[0] && s.ports[0] !== 80 ? ':' + s.ports[0] : ''}/')"><i class="ti ti-world"></i><span class="mono">localhost</span></button><button class="tip" data-tip="${esc(s.docRoot || s.dir + '\\htdocs')}" onclick="openFolder(${JSON.stringify(s.docRoot || s.dir + '\\htdocs').replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i><span class="mono">htdocs</span></button>`
-      : LNX() ? '' : `<button onclick="act(()=>call('heidi'))"><i class="ti ti-table"></i><span class="mono">HeidiSQL</span></button>`);
+      : LNX() ? '' : `<button onclick="act(()=>call('heidi'))"><i class="ti ti-table"></i><span class="mono">HeidiSQL</span></button><button class="${on ? '' : 'tip'}" data-tip="${t('startFirst')}" ${on ? '' : 'disabled'} onclick="openMpw()"><i class="ti ti-key"></i><span>${t('mpwT')}</span></button>`);
   let alert = '';
   if (s.pending) alert = `<div class="alert"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on ? tf('needRestart', label) : t('applyNext')}</span>${on ? `<button class="btn sm sec" onclick="svcDo('${k}','restart')">${t('restartNow')}</button>` : ''}</div>`;
   else if (conflict) alert = `<div class="alert"><i class="ti ti-alert-triangle"></i><span>${tf('portWarn', esc(conflict[0]), esc(conflict[1]))}</span></div>`;
@@ -274,7 +274,7 @@ function svcCard(k) {
 function pgServices() {
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('svcEy')}</div><h1>${t('svcH')}</h1><p class="lead">${t('svcL')}</p></div>
    ${LNX() ? '' : `<button class="btn sec" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"><span class="sw ${S.settings?.trayOnClose ? 'on' : ''}" style="transform:scale(.8);margin-inline-start:-6px"></span>${t('trayOn')}</button>`}</div>
-   <div class="two">${svcCard('apache')}${svcCard('maria')}${LNX() ? '' : pmaCard()}</div>${dockHTML()}</div>`;
+   <div class="two">${svcCard('apache')}${svcCard('maria')}${LNX() ? '' : pmaCard()}</div>${window.secCard ? secCard() : ''}${dockHTML()}</div>`;
 }
 async function svcDo(k, what) {
   S.busy[k] = what; render();
@@ -709,7 +709,9 @@ function render() {
     + `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`);
   const pg = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings, ...(window.PAGES || {}) }[S.page];
   const m = $('main'), sc = m.scrollTop;
-  if (render.nav || !m.firstElementChild) m.innerHTML = pg(); else patch(m, pg());
+  // The restart banner sits before the page so it stays pinned at the top of every page.
+  const html = `<div id="rbar">${window.rbarInner ? rbarInner() : ''}</div>` + pg();
+  if (render.nav || !m.firstElementChild) m.innerHTML = html; else patch(m, html);
   if (!render.nav) m.scrollTop = sc;
   render.nav = false;
   renderStatus();
@@ -721,6 +723,7 @@ function renderStatus() {
     + (ap?.installed ? `<span><span class="dot ${ap.running ? '' : 'off'}"></span>Apache</span>` : '')
     + (ma?.installed ? `<span><span class="dot ${ma.running ? '' : 'off'}"></span>MariaDB</span>` : '')
     + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php.active)}</span>` : '') + `<span>D7M v${esc(S.version)}</span>`);
+  if (window.renderRbar) renderRbar();
 }
 function osIcon(os) {
   const o = (os || '').toLowerCase();

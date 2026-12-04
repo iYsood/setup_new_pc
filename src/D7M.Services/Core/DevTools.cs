@@ -127,6 +127,7 @@ public static class DevTools
         var conf = Path.Combine(apacheDir, "conf", "httpd.conf");
         var text = File.ReadAllText(conf);
         if (Regex.IsMatch(text, $@"(?m)^\s*Include(Optional)?\s+""?{Regex.Escape(rel)}""?\s*$")) return;
+        ServiceManager.NoteOwnWrite(conf);
         File.WriteAllText(conf, text.TrimEnd() + $"\r\n\r\n# D7M\r\nInclude {rel}\r\n");
     }
 

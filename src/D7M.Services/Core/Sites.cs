@@ -98,6 +98,7 @@ public static class Sites
         catch
         {
             if (oldConf != null) File.WriteAllText(conf, oldConf); else File.Delete(conf);
+            ServiceManager.NoteOwnWrite(httpd);
             File.WriteAllText(httpd, oldHttpd);
             if (oldStore != null) File.WriteAllText(Store(a), oldStore); else File.Delete(Store(a));
             File.WriteAllText(HostsFile, oldHosts);
@@ -116,7 +117,7 @@ public static class Sites
             sb.Append("<IfModule !ssl_module>\r\n    LoadModule ssl_module modules/mod_ssl.so\r\n</IfModule>\r\n");
             sb.Append("<IfModule !socache_shmcb_module>\r\n    LoadModule socache_shmcb_module modules/mod_socache_shmcb.so\r\n</IfModule>\r\n");
             // Another Listen 443 (from httpd-ssl.conf) would make Apache refuse to start.
-            if (!ports.Contains(443)) sb.Append("Listen 443\r\n");
+            if (!ports.Contains(443)) sb.Append(Security.ApacheLocalOnly(a) ? "Listen 127.0.0.1:443\r\n" : "Listen 443\r\n");
             sb.Append("\r\n");
         }
         foreach (var s in list)

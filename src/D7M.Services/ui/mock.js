@@ -20,7 +20,8 @@ window.Mock = (() => {
   let svc = [
     { key: 'apache', installed: true, serviceName: 'Apache2.4', running: true, autoStart: true, pid: 6412, uptimeSec: 8040, dir: 'C:\\Apache24', version: '2.4.71', ports: [80], pending: false,
       files: [{ name: 'httpd.conf', path: 'C:\\Apache24\\conf\\httpd.conf', readOnly: false }, { name: 'httpd-vhosts.conf', path: 'C:\\Apache24\\conf\\extra\\httpd-vhosts.conf', readOnly: false }, { name: 'error.log', path: 'C:\\Apache24\\logs\\error.log', readOnly: true }] },
-    { key: 'maria', installed: false, running: false, autoStart: false, ports: [], pending: false, files: [] },
+    { key: 'maria', installed: true, serviceName: 'MariaDB', running: true, autoStart: true, pid: 5120, uptimeSec: 7900, dir: 'C:\\Program Files\\MariaDB 12.1', version: '12.1.2', ports: [3306], pending: false,
+      files: [{ name: 'my.ini', path: 'C:\\Program Files\\MariaDB 12.1\\data\\my.ini', readOnly: false }] },
     { key: 'pma', installed: true, serviceName: 'Alias /phpmyadmin', running: true, autoStart: true, dir: 'C:\\phpmyadmin', version: '5.2.3', ports: [80], pending: false,
       files: [{ name: 'config.inc.php', path: 'C:\\phpmyadmin\\config.inc.php', readOnly: false }, { name: 'd7m-phpmyadmin.conf', path: 'C:\\Apache24\\conf\\extra\\d7m-phpmyadmin.conf', readOnly: false }] }];
   let php = { installed: [], active: null, external: { path: 'C:\\php8.3\\php.exe', version: '8.3.14' }, ext: [], apache: true };
@@ -29,6 +30,9 @@ window.Mock = (() => {
     .map((b, i) => ({ branch: b[0], status: b[1], patches: b[2], vc: i < 3 ? 'VS17' : 'VS16', latest: i === 0, eol: null }));
   const files = { 'C:\\phpmyadmin\\config.inc.php': "<?php\n$cfg['blowfish_secret'] = '…';\n$i = 1;\n$cfg['Servers'][$i]['auth_type'] = 'cookie';\n$cfg['Servers'][$i]['host'] = '127.0.0.1';",'C:\\Apache24\\conf\\httpd.conf': 'Define SRVROOT "C:/Apache24"\nServerRoot "${SRVROOT}"\nListen 80\nServerName localhost:80\nDocumentRoot "${SRVROOT}/htdocs"', 'C:\\Apache24\\conf\\extra\\httpd-vhosts.conf': '<VirtualHost *:80>\n    ServerName localhost\n</VirtualHost>', 'C:\\Apache24\\logs\\error.log': '[mpm_winnt:notice] AH00455: Apache/2.4.71 (Win64) configured' };
   const LX = /[?&]linux(&|$)/.test(location.search);
+  const sec = [['ap.fw', 'apache', false], ['ap.local', 'apache', true], ['ap.hide', 'apache', false, true], ['ap.headers', 'apache', false, true], ['ap.index', 'apache', true, true], ['ma.fw', 'maria', false], ['ma.local', 'maria', false, true], ['ma.infile', 'maria', false, true]]
+    .map(([id, key, on, restart]) => ({ id, key, on, restart: !!restart || id.endsWith('local') }));
+  const pend = (key, why) => { const s = svc.find(x => x.key === key); s.pending = true; s.pendingWhy = [...(s.pendingWhy || []).filter(w => w !== why), why]; emit('svc', svc.map(x => ({ ...x }))); };
   const probe = LX
     ? { platform: 'linux', os: 'Ubuntu 26.04 LTS', arch: 'x64', cpu: 'Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz', cpuVendor: 'GenuineIntel', cores: 4, threads: 4, ghz: 3.2, virt: true, ramGb: 8, firmware: 'bios', secureBoot: false, tpm: null,
         gpus: [{ name: 'NVIDIA GeForce GTX 1060 6GB', vendor: 'nvidia' }], disks: [{ name: 'WDC WD10EZEX', sizeGb: 1000, ssd: false, nvme: false, system: true, partStyle: 'mbr' }], systemFreeGb: 420, board: 'ASUS H110M-K', inVm: false }
@@ -72,21 +76,24 @@ window.Mock = (() => {
         case 'settings.set': Object.assign(settings, a); return settings;
         case 'boot': return bootSeq();
         case 'svc.status': return svc;
-        case 'svc.start': case 'svc.restart': { const s = svc.find(x => x.key === a.key); s.running = true; s.pending = false; s.uptimeSec = 0; await new Promise(r => setTimeout(r, 600)); return null; }
+        case 'svc.start': case 'svc.restart': { const s = svc.find(x => x.key === a.key); s.running = true; s.pending = false; s.pendingWhy = []; s.uptimeSec = 0; await new Promise(r => setTimeout(r, 600)); return null; }
         case 'svc.stop': { const s = svc.find(x => x.key === a.key); s.running = false; await new Promise(r => setTimeout(r, 400)); return null; }
         case 'pma.enable': { const s = svc.find(x => x.key === 'pma'); s.autoStart = a.on; s.running = a.on; await new Promise(r => setTimeout(r, 500)); return null; }
         case 'svc.auto': svc.find(x => x.key === a.key).autoStart = a.on; return null;
         case 'php.state': return php;
         case 'php.branches': await new Promise(r => setTimeout(r, 300)); return branches;
         case 'php.setActive': php.active = a.branch; return php;
-        case 'php.ext': php.ext.find(e => e.name === a.name).on = a.on; return php;
+        case 'php.ext': php.ext.find(e => e.name === a.name).on = a.on; pend('apache', `ext|${a.name}|${a.on ? 'on' : 'off'}`); return php;
+        case 'sec.status': await new Promise(r => setTimeout(r, 250)); return sec.map(o => ({ ...o }));
+        case 'sec.set': { const o = sec.find(x => x.id === a.id); o.on = a.on; await new Promise(r => setTimeout(r, 500)); if (o.restart) pend(o.key, 'sec|' + o.id); return sec.map(x => ({ ...x })); }
+        case 'maria.password': await new Promise(r => setTimeout(r, 600)); if (a.current !== 'root') throw new Error('The current password is wrong'); return null;
         case 'pkgs.list': return { core: ['JavaScript', 'TypeScript', 'Python', 'PHP', 'HTML', 'CSS'], all: [['lua', 'Lua', 'language-lua'], ['rust', 'Rust', 'language-rust', true], ['kotlin', 'Kotlin', 'language-kotlin'], ['vue', 'Vue', 'language-vue'], ['icons', 'File icons', 'file-icons', false, 'tools']].map(x => ({ id: x[0], name: x[1], package: x[2], pulsarCore: !!x[3], group: x[4] || 'langs' })), presets: { popular: ['lua', 'rust', 'vue', 'icons'], web: ['vue', 'icons'], game: ['lua'] }, installed: [] };
         case 'install': a.ids.forEach(id => queue.push({ key: id, kind: 'app', label: apps.find(x => x.id === id).name, state: 'queued', phase: 'download', p: 0, hasPkgs: id === 'atom' || id === 'pulsar' })); emit('queue', queue.map(x => ({ ...x }))); work(); return null;
         case 'pkgs.install': queue.push({ key: a.app, kind: 'pkgs', label: 'packages', state: 'queued', phase: 'pkg', p: 0, hasPkgs: true }); work(); return null;
         case 'drv.install': if (a.method !== 'web') { queue.push({ key: a.id, kind: a.method, label: a.label, state: 'queued', phase: 'install', p: 0 }); work(); } return null;
         case 'hw.scan': await new Promise(r => setTimeout(r, 1500)); return { hw, tools, wu: [{ id: 'abc', title: 'Realtek - Net - 10.71.1003.2024', class: 'Net', sizeMb: 4 }] };
         case 'file.read': return files[a.path] || '';
-        case 'file.write': files[a.path] = a.text; svc.find(s => s.files.some(f => f.path === a.path)).pending = true; return { key: 'apache', running: true };
+        case 'file.write': { files[a.path] = a.text; const s = svc.find(s => s.files.some(f => f.path === a.path)); pend(s.key, 'file|' + a.path.split(/[\\/]/).pop()); return { key: s.key, running: true }; }
         case 'log': return log;
         case 'cancel': { const i = queue.findIndex(j => j.key === a.key && j.state === 'queued'); if (i >= 0) queue.splice(i, 1); emit('queue', queue.map(x => ({ ...x }))); return null; }
         case 'sites.list': return { sites, apache: true, mkcert: true };
