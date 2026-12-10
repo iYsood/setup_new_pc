@@ -16,15 +16,17 @@ function updateAll() {
 // ---------------------------------------------------------------- hands-free
 function openHandsFree() {
   const miss = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id]));
-  S.hf = { reboot: true, updates: true, pw: '', pw2: '', show: false, err: '', needPw: miss.some(a => a.id === 'maria') };
+  S.hf = { reboot: true, updates: true, drivers: true, pw: '', pw2: '', show: false, err: '', needPw: miss.some(a => a.id === 'maria') };
   openModal('hf');
 }
 MODALS.hf = () => {
   const h = S.hf, miss = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id])), ups = updatable();
   const items = [...miss, ...(h.updates ? ups : [])];
+  const drv = h.drivers ? hfDriverJobs() : [], total = items.length + drv.length;
   return `<div class="modal" style="width:620px"><div class="m-h"><div class="logo"><i class="ti ti-robot"></i></div><div style="flex:1"><h2>${t('hfT')}</h2><p>${t('hfS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b">
-    ${items.length ? `<div class="cores" style="margin-bottom:16px">${items.map(a => `<span class="tag" style="font-size:12px;padding:4px 9px;display:inline-flex;gap:6px;align-items:center"><i class="ti ${a.icon}" style="font-size:14px"></i>${esc(a.name)}${a.installed ? ` <span style="color:var(--primary)">↑</span>` : ''}</span>`).join('')}</div>` : `<div class="empty">${t('hfNothing')}</div>`}
+    ${total ? `<div class="cores" style="margin-bottom:16px">${[...drv.map(d => ({ icon: d.icon, name: d.label })), ...items].map(a => `<span class="tag" style="font-size:12px;padding:4px 9px;display:inline-flex;gap:6px;align-items:center"><i class="ti ${a.icon}" style="font-size:14px"></i>${esc(a.name)}${a.installed ? ` <span style="color:var(--primary)">↑</span>` : ''}</span>`).join('')}</div>` : `<div class="empty">${t('hfNothing')}</div>`}
+    <label class="hf-opt"><input type="checkbox" ${h.drivers ? 'checked' : ''} onchange="S.hf.drivers=this.checked;renderModal()"><span>${S.drvTool ? tf('hfDrivers', `<bdi>${esc(S.drvTool)}</bdi>`) : t('hfDriversWu')}</span></label>
     ${ups.length ? `<label class="hf-opt"><input type="checkbox" ${h.updates ? 'checked' : ''} onchange="S.hf.updates=this.checked;renderModal()">${tf('hfUpdates', ups.length)}</label>` : ''}
     <label class="hf-opt"><input type="checkbox" ${h.reboot ? 'checked' : ''} onchange="S.hf.reboot=this.checked">${t('hfReboot')}</label>
     <div class="note" style="margin:10px 0 4px"><i class="ti ti-bolt" style="color:var(--primary)"></i><span>${t('hfAwake')}</span></div>
@@ -34,8 +36,15 @@ MODALS.hf = () => {
      <div class="field"><label for="hf2">${t('pw2')}</label><div class="in"><i class="ti ti-lock-check" style="color:var(--faint)"></i><input id="hf2" type="${h.show ? 'text' : 'password'}" value="${esc(h.pw2)}" oninput="S.hf.pw2=this.value;$('hf-err').textContent=''"></div></div>
      <div class="err" id="hf-err">${esc(h.err)}</div>` : ''}
    </div>
-   <div class="m-f"><span class="sum"><b>${tf('hfItems', items.length)}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" ${items.length ? '' : 'disabled'} onclick="hfStart()"><i class="ti ti-player-play"></i>${t('hfStart')}</button></div></div>`;
+   <div class="m-f"><span class="sum"><b>${tf('hfItems', total)}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" ${total ? '' : 'disabled'} onclick="hfStart()"><i class="ti ti-player-play"></i>${t('hfStart')}</button></div></div>`;
 };
+// Driver jobs hands-free adds before the apps; the backend builds the same two (Bridge "install").
+function hfDriverJobs() {
+  const list = [];
+  if (S.drvTool) list.push({ key: 'drv-vendor', kind: 'vendor', label: S.drvTool, icon: 'ti-device-laptop' });
+  list.push({ key: 'drv-wu', kind: 'wuall', label: t('hfDrvWu'), icon: 'ti-brand-windows' });
+  return list.filter(d => !isLive(S.jobs[d.key]));
+}
 function hfStart() {
   const h = S.hf;
   const miss = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id])).map(a => a.id);
@@ -46,10 +55,12 @@ function hfStart() {
     if (h.pw !== h.pw2) { h.err = t('pwMatch'); $('hf-err').textContent = h.err; return; }
     opts.maria = { password: h.pw };
   }
+  if (!ids.length && !h.drivers) return;
   closeModal();
+  if (h.drivers) hfDriverJobs().forEach(d => { S.jobs[d.key] = { key: d.key, kind: d.kind, label: d.label, state: 'queued', phase: 'install', p: 0 }; });
   ids.forEach(id => { S.jobs[id] = { key: id, kind: 'app', label: appById(id)?.name || id, state: 'queued', phase: 'download', p: 0 }; });
   render();
-  act(() => call('install', { ids, options: opts, unattended: !!h.reboot }));
+  act(() => call('install', { ids, options: opts, unattended: !!h.reboot, drivers: !!h.drivers }));
   S.hf = null;
 }
 

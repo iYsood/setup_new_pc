@@ -6,7 +6,7 @@ namespace D7M.Core;
 public class Job
 {
     public required string Key { get; init; }          // app id or driver id; the UI card it belongs to
-    public required string Kind { get; init; }         // app | pkgs | winget | wu
+    public required string Kind { get; init; }         // app | pkgs | winget | wu | vendor | wuall
     public required string Label { get; init; }
     public string? Target { get; init; }
     public JsonElement Options { get; init; }
@@ -170,6 +170,8 @@ public static class InstallEngine
                 case "pkgs": job.Phase = "pkg"; await EditorPackages.InstallAsync(job.Key, ctx); break;
                 case "winget": await Winget.InstallAsync(job.Target!, ctx); break;
                 case "wu": await Hardware.InstallWindowsUpdateAsync(job.Target!, ctx); break;
+                case "vendor": await DriverAuto.RunVendorAsync(job.Target!, ctx); break;
+                case "wuall": await Hardware.InstallAllWindowsUpdateAsync(ctx); break;
             }
             job.State = "done"; job.P = 100;
             Log.Ok($"{job.Label} installed{(ctx.RebootNeeded ? " (restart needed)" : "")}");

@@ -37,6 +37,8 @@ Installed apps with newer versions show **Update available**; **Update all** upg
 ### Hands-free mode
 Installs everything (and optional updates) in one go, keeps the PC awake, restarts Windows when an installer needs it, continues after sign-in (a one-time logon task with the queue saved encrypted), and ends with a report (also saved under logs).
 
+**Drivers first** (on by default): on a Dell, Lenovo or HP PC it installs the maker's tool and runs it with no window (Dell Command | Update `dcu-cli`, Lenovo System Update `tvsu /CM`, HP Image Assistant for HP business models), then installs every driver Windows Update offers, before any app. Driver packages only: BIOS and firmware are left to you. Other PCs get the Windows Update drivers.
+
 ### Local sites
 Create `myapp.test`-style sites: Apache virtual host, `hosts` entries, Laravel/Symfony `public` folder detection, and optional HTTPS with a trusted local certificate from mkcert. Every change is checked with `httpd -t` and rolled back if Apache rejects it.
 
@@ -66,7 +68,7 @@ Apache options live in `conf/extra/d7m-security.conf`. Firewall rules leave `loc
 **MariaDB root password.** Change it from the MariaDB card or the security card: D7M checks the current password, then changes every `root` account. Neither password appears in a command line or the log.
 
 ### Drivers
-Reads the CPU, GPU and motherboard and offers the official tools: NVIDIA App, Intel Driver & Support Assistant, MSI Center, ASUS Armoury Crate (through winget), or the AMD / Gigabyte / ASRock download pages. It also lists and installs missing driver updates from Windows Update.
+Reads the CPU, GPU and motherboard and offers the official tools: NVIDIA App, Intel Driver & Support Assistant, MSI Center, ASUS Armoury Crate, and for laptops and prebuilt PCs Dell Command | Update, Lenovo System Update and HP Support Assistant (through winget), or the AMD / Gigabyte / ASRock / Acer download pages. It also lists and installs missing driver updates from Windows Update.
 
 ## Linux
 The same app and UI run on Linux in a native window (Photino on WebKitGTK). D7M picks the distribution's package manager (**apt, dnf, pacman or zypper**) and installs:

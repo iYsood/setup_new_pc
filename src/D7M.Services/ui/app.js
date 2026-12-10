@@ -10,7 +10,7 @@ const S = {
   lang: 'en', theme: 'light', page: 'apps', filter: 'all', q: '',
   apps: [], jobs: {}, queue: [], hw: null, tools: [], mbps: 0, online: true, admin: true, svc: [], svcAt: Date.now(),
   php: null, branches: null, pm: null, em: null, ed: null, maria: null, confirm: null,
-  platform: 'windows', drv: { state: 0, wu: [], err: null }, log: [], settings: null, modal: null, mAnim: false, version: '1.0.0', busy: {},
+  platform: 'windows', drv: { state: 0, wu: [], err: null }, log: [], settings: null, modal: null, mAnim: false, version: new URLSearchParams(location.search).get('v') || '', busy: {},
 };
 const t = k => T[S.lang][k];
 const tf = (k, ...a) => T[S.lang][k](...a);
@@ -78,8 +78,10 @@ function jobState(key, installed) {
   if (j && j.state === 'failed') return 'failed';
   return installed ? 'installed' : 'missing';
 }
+// winget tools, native packages and hands-free driver jobs report only an install phase
+const ONE_STEP = ['winget', 'native', 'vendor', 'wuall'];
 function jobFrac(j) {
-  const w = j.kind === 'pkgs' ? { pkg: [0, 1] } : (j.kind === 'winget' || j.kind === 'native') ? { download: [0, 0], install: [0, 1] }
+  const w = j.kind === 'pkgs' ? { pkg: [0, 1] } : ONE_STEP.includes(j.kind) ? { download: [0, 0], install: [0, 1] }
     : j.kind === 'wu' ? { download: [0, .3], install: [.3, .7] }
     : j.hasPkgs ? { download: [0, .5], install: [.5, .3], pkg: [.8, .2] } : { download: [0, .6], install: [.6, .4] };
   const [s, l] = w[j.phase] || [0, 1];
@@ -100,7 +102,7 @@ function progHTML(j) {
     row = parts.length === 3 ? `<span>${tf('pkgRow', `<span class="mono">${esc(parts[0])}</span>`, parts[1], parts[2])}</span>` : '<span></span>';
   }
   const order = ['download', 'install', 'pkg'], ci = order.indexOf(ph);
-  let st = j.kind === 'pkgs' ? [['pkg', 'packages']] : (j.kind === 'winget' || j.kind === 'native') ? [['install', 'installing']] : [['download', 'downloading'], ['install', 'installing']];
+  let st = j.kind === 'pkgs' ? [['pkg', 'packages']] : ONE_STEP.includes(j.kind) ? [['install', 'installing']] : [['download', 'downloading'], ['install', 'installing']];
   if (j.hasPkgs && j.kind === 'app') st.push(['pkg', 'packages']);
   const steps = st.map(s => { const k = order.indexOf(s[0]); return `<span class="${k < ci ? 'done' : k === ci ? 'now' : ''}"><i class="ti ${k < ci ? 'ti-check' : 'ti-point-filled'}"></i>${t(s[1])}</span>`; }).join('');
   const ic = ph === 'download' ? 'ti-cloud-download' : ph === 'install' ? 'ti-settings-cog' : 'ti-puzzle';
@@ -153,26 +155,27 @@ function pgApps() {
   const n = S.apps.filter(a => a.installed).length, miss = S.apps.filter(a => !a.installed);
   const pct = S.apps.length ? Math.round(n / S.apps.length * 100) : 0, C = 2 * Math.PI * 36;
   const dl = miss.filter(a => !isLive(S.jobs[a.id])).reduce((s, a) => s + a.sizeMb, 0);
-  const mbps = S.mbps > 1 ? S.mbps : 100;
+  const measured = S.mbps > 1, mbps = measured ? S.mbps : 100;
   const mins = Math.max(1, Math.round(dl * 8 / mbps / 60 + miss.length * 1.2));
   const q = S.q.trim().toLowerCase();
   const list = S.apps.filter(a => (S.filter === 'all' || (S.filter === 'upd' ? a.updatable : S.filter === 'inst' ? a.installed : !a.installed)) && (!q || a.name.toLowerCase().includes(q) || (T[S.lang].desc[a.id] || '').toLowerCase().includes(q)));
   const missNotQueued = miss.filter(a => !isLive(S.jobs[a.id]));
+  const failed = S.bootErr && !S.apps.length;
   return `<div class="fade">
   <div class="head"><div><div class="eyebrow">${t('appsEy')}</div><h1>${t('appsH')}</h1><p class="lead">${t('appsL')}</p></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
    <button class="btn sec" onclick="openAddApp()"><i class="ti ti-plus"></i>${t('addApp')}</button>
    ${updatable().length ? `<button class="btn sec" onclick="updateAll()"><i class="ti ti-arrow-up-circle"></i>${t('updateAll')} · ${updatable().length}</button>` : ''}
-   ${!LNX() && (missNotQueued.length || updatable().length) ? `<button class="btn sec" onclick="openHandsFree()"><i class="ti ti-robot"></i>${t('handsFree')}</button>` : ''}
+   ${!LNX() && S.apps.length ? `<button class="btn sec" onclick="openHandsFree()"><i class="ti ti-robot"></i>${t('handsFree')}</button>` : ''}
    ${missNotQueued.length ? `<button class="btn pri" onclick="installAll()"><i class="ti ti-bolt"></i>${t('installAll')} · ${missNotQueued.length}</button>` : ''}</div></div>
-  <div class="hero">
+  ${failed ? '' : `<div class="hero">
    <div class="card ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--primary)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" style="transition:stroke-dashoffset .5s"/></svg><div><div class="big">${pct}%</div><div style="font-size:12px;color:var(--muted)">${t('ready')}</div></div></div>
    <div class="card stat"><small><i class="ti ti-circle-check" style="color:var(--ok)"></i>${t('stApps')}</small><b>${n}<span style="font-size:15px;color:var(--faint)"> / ${S.apps.length}</span></b><em>${tf('missingN', miss.length)}</em></div>
    <div class="card stat"><small><i class="ti ti-cloud-download" style="color:var(--cyan)"></i>${t('stDown')}</small><b style="direction:ltr;text-align:start">${dl ? fmtMb(dl) : '0 MB'}</b><em>${t('sequential')}</em></div>
-   <div class="card stat"><small><i class="ti ti-clock" style="color:var(--gold)"></i>${t('stTime')}</small><b>~${dl ? mins : 0} <span style="font-size:14px">${t('min')}</span></b><em>${tf('atSpeed', Math.round(mbps))}</em></div>
+   <div class="card stat"><small><i class="ti ti-clock" style="color:var(--gold)"></i>${t('stTime')}</small><b>~${dl ? mins : 0} <span style="font-size:14px">${t('min')}</span></b><em>${measured ? tf('atSpeed', Math.round(mbps)) : t('speedUnknown')}</em></div>
   </div>
-  <div class="toolbar">${['all', 'inst', 'miss', 'upd'].filter(f => f !== 'upd' || S.apps.some(a => a.updatable)).map(f => `<button class="chip ${S.filter === f ? 'on' : ''}" onclick="S.filter='${f}';render()">${t(f === 'all' ? 'all' : f === 'inst' ? 'fInst' : f === 'upd' ? 'updatesF' : 'fMiss')}<span>${f === 'all' ? S.apps.length : f === 'inst' ? n : f === 'upd' ? S.apps.filter(a => a.updatable).length : miss.length}</span></button>`).join('')}</div>
-  ${list.length ? `<div class="grid">${list.map(appCard).join('')}</div>` : `<div class="card empty">${esc(tf('noMatch', S.q))}</div>`}
+  <div class="toolbar">${['all', 'inst', 'miss', 'upd'].filter(f => f !== 'upd' || S.apps.some(a => a.updatable)).map(f => `<button class="chip ${S.filter === f ? 'on' : ''}" onclick="S.filter='${f}';render()">${t(f === 'all' ? 'all' : f === 'inst' ? 'fInst' : f === 'upd' ? 'updatesF' : 'fMiss')}<span>${f === 'all' ? S.apps.length : f === 'inst' ? n : f === 'upd' ? S.apps.filter(a => a.updatable).length : miss.length}</span></button>`).join('')}</div>`}
+  ${failed ? errCard(t('bootLoadFail'), S.bootErr, 'boot()') : list.length ? `<div class="grid">${list.map(appCard).join('')}</div>` : `<div class="card empty">${esc(tf('noMatch', S.q))}</div>`}
   ${dockHTML()}</div>`;
 }
 function startApp(id) {
@@ -262,7 +265,7 @@ function svcCard(k) {
   return `<div class="card svc">
     <div class="svc-h"><div class="logo"><i class="ti ${isA ? 'ti-feather' : 'ti-database'}"></i></div><div style="flex:1;min-width:0"><h3>${label} ${esc(s.version || '')}</h3><p><span class="dot ${on ? '' : 'off'}"></span>${t(on ? 'running' : 'stopped')} · <span class="mono">${esc(s.serviceName)}</span></p></div>
      <div class="svc-tools"><button class="icon-btn tip" data-tip="${esc(s.dir)}" onclick="openFolder(${JSON.stringify(s.dir).replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i></button><button class="icon-btn tip" data-tip="${t('editCfg')}" onclick="openEd('${k}')"><i class="ti ti-code"></i></button></div></div>
-    <div class="kv"><div><small>${t('port')}</small><b>${s.ports.join(' · ')}</b></div><div><small>${t('uptime')}</small><b id="up-${k}" data-up="${on && s.uptimeSec != null ? s.uptimeSec : ''}">${on && s.uptimeSec != null ? upt(s.uptimeSec + elapsed) : '—'}</b></div><div><small>${t('pid')}</small><b>${on && s.pid ? s.pid : '—'}</b></div></div>
+    <div class="kv"><div><small>${t('port')}</small><b>${s.ports.join(' · ')}</b></div><div><small>${t('uptime')}</small><b class="nat" id="up-${k}" data-up="${on && s.uptimeSec != null ? s.uptimeSec : ''}">${on && s.uptimeSec != null ? upt(s.uptimeSec + elapsed) : '—'}</b></div><div><small>${t('pid')}</small><b>${on && s.pid ? s.pid : '—'}</b></div></div>
     ${alert}
     <div class="acts">${on ? `<button class="btn danger" ${busy ? 'disabled' : ''} onclick="svcDo('${k}','stop')">${busy === 'stop' ? '<span class="spin"></span>' : '<i class="ti ti-player-stop"></i>'}${t('stop')}</button>`
       : `<button class="btn pri" ${busy ? 'disabled' : ''} onclick="svcDo('${k}','start')">${busy === 'start' ? '<span class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span>' : '<i class="ti ti-player-play"></i>'}${t('start')}</button>`}
@@ -274,6 +277,7 @@ function svcCard(k) {
 function pgServices() {
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('svcEy')}</div><h1>${t('svcH')}</h1><p class="lead">${t('svcL')}</p></div>
    ${LNX() ? '' : `<button class="btn sec" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"><span class="sw ${S.settings?.trayOnClose ? 'on' : ''}" style="transform:scale(.8);margin-inline-start:-6px"></span>${t('trayOn')}</button>`}</div>
+   ${S.svcErr ? `<div class="alert" role="status" style="margin-bottom:14px;align-items:center"><i class="ti ti-alert-triangle"></i><span style="flex:1">${t('svcStale')} <span class="mono">${esc(S.svcErr)}</span></span><button class="btn sm sec" onclick="refreshSvc()"><i class="ti ti-refresh"></i>${t('retry')}</button></div>` : ''}
    <div class="two">${svcCard('apache')}${svcCard('maria')}${LNX() ? '' : pmaCard()}</div>${window.secCard ? secCard() : ''}${dockHTML()}</div>`;
 }
 async function svcDo(k, what) {
@@ -285,7 +289,7 @@ async function svcDo(k, what) {
 }
 async function svcAuto(k, on) { await act(() => call('svc.auto', { key: k, on })); refreshSvc(); }
 async function refreshSvc() {
-  try { S.svc = await call('svc.status'); S.svcAt = Date.now(); } catch { }
+  try { S.svc = await call('svc.status'); S.svcAt = Date.now(); S.svcErr = null; } catch (e) { S.svcErr = e?.message || String(e); }
   if (S.page === 'services' && S.modal !== 'ed') render(); else renderStatus();
 }
 function openFolder(path) { act(() => call('open.folder', { path })); }
@@ -318,7 +322,7 @@ function pgDrivers() {
    <div class="sec-title">${t('toolsT')}</div>
    <div class="card list">${S.tools.length ? S.tools.map(toolRow).join('') : `<div class="empty">—</div>`}</div>
    <div class="sec-title">${t('wuT')}</div>
-   ${d.state === 1 ? `<div class="card scan"><div class="radar spin"><i class="ti ti-radar"></i></div><div>${t('scanning')}</div></div>`
+   ${d.state === 1 ? `<div class="card scan"><div class="radar busy"><i class="ti ti-radar"></i></div><div>${t('scanning')}</div></div>`
      : d.state === 2 ? (d.err ? `<div class="card empty" style="color:var(--bad)">${esc(d.err)}</div>` : d.wu.length ? `<div class="card list wu-list">${d.wu.map(wuRow).join('')}</div>` : `<div class="card empty">${t('wuNone')}</div>`)
      : `<div class="card empty">${t('wuIdle')}</div>`}
    ${dockHTML()}</div>`;
@@ -348,7 +352,7 @@ function wuInstall(id) {
 // ---------------------------------------------------------------- php page
 function pgPhp() {
   const head = `<div class="head"><div><div class="eyebrow">${t('phpEy')}</div><h1>${t('phpH')}</h1><p class="lead">${t('phpL')}</p></div>${S.php?.installed?.length ? `<button class="btn sec" onclick="openPhp()"><i class="ti ti-plus"></i>${t('addV')}</button>` : ''}</div>`;
-  if (!S.php) return `<div class="fade">${head}<div class="card empty"><span class="spin"></span></div></div>`;
+  if (!S.php) return `<div class="fade">${head}${S.phpErr ? errCard(t('phpLoadFail'), S.phpErr, 'retryPhp()') : '<div class="card empty"><span class="spin"></span></div>'}</div>`;
   const ext = S.php.external ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${esc(tf('externalPhp', S.php.external.path, S.php.external.version))}</span></div>` : '';
   const j = S.jobs.php;
   if (!S.php.installed.length) return `<div class="fade">${head}${ext}<div class="card scan"><div class="radar"><i class="ti ti-brand-php"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('phpEmptyH')}</div><div>${t('phpEmptyL')}</div>
@@ -356,7 +360,7 @@ function pgPhp() {
   const act7 = (S.php.active || '').startsWith('7.');
   const activeBuild = S.php.installed.find(x => x.branch === S.php.active);
   return `<div class="fade">${head}${ext}
-   <div class="grid">${S.php.installed.map(x => `<div class="card php ${S.php.active === x.branch ? 'on' : ''}" onclick="setPhp('${x.branch}')"><span class="radio"></span><div style="display:flex;align-items:center;gap:10px"><div class="logo"><i class="ti ti-brand-php"></i></div>${S.php.active === x.branch ? `<span class="pill ok">${t('active')}</span>` : ''}${S.busy.php === x.branch ? '<span class="spin"></span>' : ''}</div><div class="v" style="font-size:32px">PHP ${esc(x.branch)}</div><div style="font-size:12px;color:var(--muted);direction:ltr;text-align:start">${esc(x.version)} · ${x.ts ? 'Thread Safe' : 'NTS'} · ${x.arch} <button class="icon-btn tip" data-tip="${esc(x.dir)}" style="height:22px;min-width:22px;padding:0;display:inline-flex;vertical-align:middle" onclick="event.stopPropagation();openFolder(${JSON.stringify(x.dir).replace(/"/g, '&quot;')})"><i class="ti ti-folder" style="font-size:14px"></i></button></div></div>`).join('')}</div>
+   <div class="grid" role="radiogroup" aria-label="${t('phpH')}">${S.php.installed.map(x => `<div class="card php ${S.php.active === x.branch ? 'on' : ''}" role="radio" tabindex="0" aria-checked="${S.php.active === x.branch}" aria-label="PHP ${esc(x.version)}" onclick="setPhp('${x.branch}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click()}"><span class="radio"></span><div style="display:flex;align-items:center;gap:10px"><div class="logo"><i class="ti ti-brand-php"></i></div>${S.php.active === x.branch ? `<span class="pill ok">${t('active')}</span>` : ''}${S.busy.php === x.branch ? '<span class="spin"></span>' : ''}</div><div class="v" style="font-size:32px">PHP ${esc(x.branch)}</div><div style="font-size:12px;color:var(--muted);direction:ltr;text-align:start">${esc(x.version)} · ${x.ts ? 'Thread Safe' : 'NTS'} · ${x.arch} <button class="icon-btn tip" data-tip="${esc(x.dir)}" style="height:22px;min-width:22px;padding:0;display:inline-flex;vertical-align:middle" onclick="event.stopPropagation();openFolder(${JSON.stringify(x.dir).replace(/"/g, '&quot;')})"><i class="ti ti-folder" style="font-size:14px"></i></button></div></div>`).join('')}</div>
    ${isLive(j) && j.state === 'active' ? `<div class="card" style="padding:14px 16px;margin-top:14px">${progHTML(j)}</div>` : ''}
    ${activeBuild && !activeBuild.ts && S.php.apache ? `<div class="alert" style="margin-top:14px"><i class="ti ti-alert-triangle"></i><span>${t('ntsApache')}</span></div>` : ''}
    <div class="sec-title">${t('pathT')}</div>
@@ -365,7 +369,8 @@ function pgPhp() {
    <div class="ext">${S.php.ext.map(e => `<label><input type="checkbox" ${e.on ? 'checked' : ''} onchange="phpExt('${e.name}',this.checked)">${e.name}</label>`).join('')}</div>` : ''}
    ${dockHTML()}</div>`;
 }
-async function loadPhp() { try { S.php = await call('php.state'); } catch { } }
+async function loadPhp() { try { S.php = await call('php.state'); S.phpErr = null; } catch (e) { S.phpErr = e?.message || String(e); } }
+function retryPhp() { S.phpErr = null; render(); loadPhp().then(() => { renderStatus(); render(); }); }
 async function setPhp(b) {
   if (S.php.active === b || S.busy.php) return;
   S.busy.php = b; render();
@@ -698,6 +703,9 @@ function render() {
   $('theme-btn').dataset.tip = S.theme === 'light' ? t('dark') : t('light');
   $('set-btn').className = 'icon-btn tip' + (S.page === 'settings' ? ' on' : '');
   $('set-btn').dataset.tip = t('settings');
+  $('lang-btn').setAttribute('aria-label', t('langSwitch'));
+  $('search').setAttribute('aria-label', t('search'));
+  [['min-btn', 'minimize'], ['max-btn', 'maximize'], ['close-btn', 'close']].forEach(([id, k]) => $(id).setAttribute('aria-label', t(k)));
   const miss = S.apps.filter(a => !a.installed).length;
   const svcIssues = S.svc.filter(s => s.installed && (s.key === 'pma' ? s.autoStart && !s.running : !s.running || s.pending)).length;
   const drvIssues = S.tools.filter(d => !d.installed).length + (S.hw?.missingDrivers?.length || 0);
@@ -705,8 +713,9 @@ function render() {
   const nav = [['apps', 'ti-layout-grid', miss + ups], ['services', 'ti-server-2', svcIssues], ['sites', 'ti-world-www', 0], ['php', 'ti-brand-php', 0], ['drivers', 'ti-cpu', drvIssues], ['systems', 'ti-device-desktop-analytics', 0], ['tweaks', 'ti-adjustments-horizontal', 0], ['activity', 'ti-history', 0]]
     .filter(x => !LNX() || !['sites', 'php', 'drivers', 'tweaks'].includes(x[0]));
   const n = S.apps.filter(a => a.installed).length, pct = S.apps.length ? Math.round(n / S.apps.length * 100) : 0;
-  patch($('side'), `<div class="side-sec">${t('navMain')}</div>` + nav.map(x => `<button class="nav ${S.page === x[0] ? 'on' : ''}" onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2] ? `<span class="count">${x[2]}</span>` : ''}</button>`).join('')
-    + `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`);
+  patch($('side'), `<div class="side-sec">${t('navMain')}</div>` + nav.map(x => `<button class="nav ${S.page === x[0] ? 'on' : ''}" ${S.page === x[0] ? 'aria-current="page"' : ''} onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2] ? `<span class="count">${x[2]}</span>` : ''}</button>`).join('')
+    // The apps page already shows readiness in its ring, so the side card only appears elsewhere.
+    + (S.page === 'apps' ? '' : `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`));
   const pg = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings, ...(window.PAGES || {}) }[S.page];
   const m = $('main'), sc = m.scrollTop;
   // The restart banner sits before the page so it stays pinned at the top of every page.
@@ -800,6 +809,41 @@ function afterJob(j) {
   if (j.key === 'apache' || j.key === 'maria') refreshSvc();
 }
 
+// A load that failed says so, shows why, and offers a retry, instead of an empty list or an endless spinner.
+function errCard(title, detail, retry) {
+  return `<div class="card scan" role="alert"><div class="radar" style="border-color:var(--bad-soft)"><i class="ti ti-alert-triangle" style="color:var(--bad)"></i></div>
+   <div style="font-size:16px;font-weight:600;color:var(--text)">${esc(title)}</div>${detail ? `<div class="mono" style="max-width:560px;user-select:text;white-space:pre-wrap">${esc(detail)}</div>` : ''}
+   <button class="btn pri" onclick="${retry}"><i class="ti ti-refresh"></i>${t('retry')}</button></div>`;
+}
+
+// ---------------------------------------------------------------- accessible names
+// Icon buttons keep their name in data-tip and switches keep their state in the .on class.
+// a11y() copies both into ARIA. It only writes when a value differs, so the observer settles.
+function setAttr(e, k, v) { if (v == null || v === '') return; if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
+const textOf = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+function swLabel(e) {
+  const row = e.closest('.sec-row'), set = e.closest('.set-row'), tog = e.closest('.toggle'), li = e.closest('.li');
+  if (row) return textOf(row.querySelector('.sec-t b'));
+  if (set) return textOf(set.querySelector('.t h4'));
+  if (tog) return [textOf(e.closest('.svc')?.querySelector('h3')), textOf(tog.querySelector(':scope > span'))].filter(Boolean).join(' · ');
+  return [li && textOf(li.querySelector('h4')), textOf(e.parentElement)].filter(Boolean).join(' · ');
+}
+function a11y() {
+  document.querySelectorAll('button[data-tip]').forEach(e => { if (!textOf(e)) setAttr(e, 'aria-label', e.dataset.tip); });
+  document.querySelectorAll('button.icon-btn:not([data-tip])').forEach(e => {
+    if (!textOf(e) && !e.hasAttribute('aria-label') && e.querySelector('.ti-x')) setAttr(e, 'aria-label', t('close'));
+  });
+  document.querySelectorAll('button.sw').forEach(e => {
+    setAttr(e, 'role', 'switch'); setAttr(e, 'aria-checked', String(e.classList.contains('on')));
+    if (!e.hasAttribute('aria-label')) setAttr(e, 'aria-label', swLabel(e));
+  });
+  document.querySelectorAll('span.sw').forEach(e => {
+    setAttr(e, 'aria-hidden', 'true');
+    const b = e.closest('button'); if (b) setAttr(b, 'aria-pressed', String(e.classList.contains('on')));
+  });
+  document.querySelectorAll('input[placeholder]').forEach(e => { if (!e.labels?.length) setAttr(e, 'aria-label', e.placeholder); });
+}
+
 // ---------------------------------------------------------------- startup
 let bootRun = 0;
 function onBoot(d) {
@@ -817,18 +861,19 @@ async function boot() {
   sp.innerHTML = `<div class="sp-in"><div class="sp-logo">${LOGO}</div><div class="sp-name">D7M</div>
    <div class="sp-bar"><div class="sp-row"><span class="sp-stage" id="sp-st">${T[S.lang].b[0]}…</span><b id="sp-p">0%</b></div><div class="bar" style="height:6px"><i id="sp-b" style="width:0%"></i></div><div class="sp-detail" id="sp-d"></div></div>
    <div class="sp-list">${T[S.lang].b.map((k, i) => `<div id="sp-${i}"><span class="mk"></span>${k}</div>`).join('')}</div></div>
-   <div class="sp-foot"><span>v${esc(S.version)}</span><span>·</span><span>${t('bootFoot')}</span></div>`;
+   <div class="sp-foot">${S.version ? `<span>v${esc(S.version)}</span><span>·</span>` : ''}<span>${t('bootFoot')}</span></div>`;
   const started = Date.now();
   try {
     const r = await call('boot');
     if (id !== bootRun) return;
     if (r.resumed) setTimeout(() => toast(tf('resumed', r.resumed)), 2500);
-    setPlatform(r.platform); S.apps = r.apps; S.hw = r.hw; S.tools = r.tools || []; S.mbps = r.mbps; S.online = r.online; S.admin = r.admin; S.svc = r.svc; S.svcAt = Date.now(); S.version = r.version || S.version;
+    S.bootErr = null; setPlatform(r.platform); S.apps = r.apps; S.hw = r.hw; S.tools = r.tools || []; S.drvTool = r.drvTool || null; S.mbps = r.mbps; S.online = r.online; S.admin = r.admin; S.svc = r.svc; S.svcAt = Date.now(); S.version = r.version || S.version;
     for (let i = 0; i < 8; i++) { const e = $('sp-' + i); if (e) e.className = 'ok'; }
     $('sp-st').textContent = t('bootReady'); $('sp-d').textContent = '> ' + t('bootDone');
     $('sp-b').style.width = '100%'; $('sp-p').textContent = '100%';
   } catch (e) {
-    $('sp-d').textContent = '> ' + t('bootFail') + ' ' + e.message;
+    S.bootErr = e?.message || String(e);
+    $('sp-d').textContent = '> ' + t('bootFail') + ' ' + S.bootErr;
     await sleep(1600);
   }
   await sleep(Math.max(500, 1800 - (Date.now() - started)));
@@ -869,6 +914,11 @@ function wire() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('search').focus(); }
   });
   document.addEventListener('contextmenu', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
+  // Screen-reader names and switch states follow whatever render() writes.
+  let a11yQueued = false;
+  new MutationObserver(() => { if (!a11yQueued) { a11yQueued = true; queueMicrotask(() => { a11yQueued = false; a11y(); }); } })
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-tip', 'aria-label', 'role', 'aria-checked', 'aria-pressed', 'placeholder', 'aria-hidden'] });
+  a11y();
   // Uptime ticks between status refreshes.
   setInterval(() => {
     ['apache', 'maria'].forEach(k => {

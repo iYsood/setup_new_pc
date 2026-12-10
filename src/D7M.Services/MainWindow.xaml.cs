@@ -107,7 +107,8 @@ public partial class MainWindow : Window
                 Web.Visibility = Visibility.Visible;
                 Native.Visibility = Visibility.Collapsed;
             };
-            core.Navigate($"https://{Host}/index.html{(StartPage != null ? "#" + StartPage : "")}");
+            // The version rides in the URL so the splash shows it before the boot checks answer.
+            core.Navigate($"https://{Host}/index.html?v={Uri.EscapeDataString(D7M.Core.SelfUpdate.Current)}{(StartPage != null ? "#" + StartPage : "")}");
         }
         catch (Exception ex)
         {

@@ -48,7 +48,10 @@ public static class Hardware
         vendor.Contains("Micro-Star", StringComparison.OrdinalIgnoreCase) ? "MSI" :
         vendor.Contains("ASUSTeK", StringComparison.OrdinalIgnoreCase) ? "ASUS" :
         vendor.Contains("Gigabyte", StringComparison.OrdinalIgnoreCase) ? "GIGABYTE" :
-        vendor.Contains("ASRock", StringComparison.OrdinalIgnoreCase) ? "ASRock" : vendor;
+        vendor.Contains("ASRock", StringComparison.OrdinalIgnoreCase) ? "ASRock" :
+        vendor.StartsWith("Dell", StringComparison.OrdinalIgnoreCase) ? "Dell" :
+        vendor.StartsWith("Lenovo", StringComparison.OrdinalIgnoreCase) ? "Lenovo" :
+        vendor.Contains("Hewlett", StringComparison.OrdinalIgnoreCase) ? "HP" : vendor;
 
     private static bool Has(string name) => Reg.Uninstalls().Any(u => u.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
     private static string? Ver(string name) => Reg.Uninstalls().FirstOrDefault(u => u.Name.Contains(name, StringComparison.OrdinalIgnoreCase))?.Version;
@@ -80,6 +83,15 @@ public static class Hardware
             list.Add(new DriverItem("board-gigabyte", "board", hw.Board, "GIGABYTE Control Center", "ti-layout-board", "web", null, Has("GIGABYTE Control Center"), Ver("GIGABYTE Control Center"), 0, "https://www.gigabyte.com/Support/Consumer/Download"));
         else if (bv.Contains("ASRock", StringComparison.OrdinalIgnoreCase))
             list.Add(new DriverItem("board-asrock", "board", hw.Board, "ASRock support downloads", "ti-layout-board", "web", null, false, null, 0, "https://www.asrock.com/support/index.asp"));
+        // Laptops and prebuilt PCs: the maker's own update tool covers every driver of the model.
+        else if (bv.StartsWith("Dell", StringComparison.OrdinalIgnoreCase))
+            list.Add(new DriverItem("pc-dell", "pc", hw.Board, "Dell Command | Update", "ti-device-laptop", "winget", "Dell.CommandUpdate", Has("Dell Command | Update"), Ver("Dell Command | Update"), 35));
+        else if (bv.StartsWith("Lenovo", StringComparison.OrdinalIgnoreCase))
+            list.Add(new DriverItem("pc-lenovo", "pc", hw.Board, "Lenovo System Update", "ti-device-laptop", "winget", "Lenovo.SystemUpdate", Has("Lenovo System Update"), Ver("Lenovo System Update"), 10));
+        else if (bv.Equals("HP", StringComparison.OrdinalIgnoreCase) || bv.StartsWith("HP ", StringComparison.OrdinalIgnoreCase) || bv.Contains("Hewlett", StringComparison.OrdinalIgnoreCase))
+            list.Add(new DriverItem("pc-hp", "pc", hw.Board, "HP Support Assistant", "ti-device-laptop", "winget", "HP.SupportAssistant", Has("HP Support Assistant"), Ver("HP Support Assistant"), 60));
+        else if (bv.StartsWith("Acer", StringComparison.OrdinalIgnoreCase))
+            list.Add(new DriverItem("pc-acer", "pc", hw.Board, "Acer drivers and manuals", "ti-device-laptop", "web", null, false, null, 0, "https://www.acer.com/support/drivers-and-manuals"));
         return list;
     }
 
@@ -129,6 +141,34 @@ public static class Hardware
         inst.Updates = coll;
         dynamic ir = inst.Install();
         int rc = ir.ResultCode; // 2 = succeeded, 3 = succeeded with errors
+        if (rc != 2 && rc != 3) throw new Exception($"Windows Update result code {rc}");
+        ctx.Install(100, null);
+        return true;
+    });
+
+    /// <summary>Hands-free: searches again when the job runs (after the maker's tool) and installs every driver offered.</summary>
+    public static Task InstallAllWindowsUpdateAsync(InstallCtx ctx) => Sta(() =>
+    {
+        ctx.Install(2, "Windows Update");
+        dynamic session = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session")!)!;
+        dynamic searcher = session.CreateUpdateSearcher();
+        searcher.Online = true;
+        dynamic found = searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0");
+        int n = found.Updates.Count;
+        if (n == 0) { Log.Info("Windows Update has no driver updates for this PC"); ctx.Install(100, null); return true; }
+        dynamic coll = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.UpdateColl")!)!;
+        for (int i = 0; i < n; i++) coll.Add(found.Updates.Item(i));
+        Log.Info($"Windows Update: installing {n} driver(s)");
+        ctx.Install(10, $"Windows Update · {n}");
+        dynamic dl = session.CreateUpdateDownloader();
+        dl.Updates = coll;
+        dl.Download();
+        ctx.Install(45, $"Windows Update · {n}");
+        dynamic inst = session.CreateUpdateInstaller();
+        inst.Updates = coll;
+        dynamic ir = inst.Install();
+        int rc = ir.ResultCode; // 2 = succeeded, 3 = succeeded with errors
+        if ((bool)ir.RebootRequired) ctx.RebootNeeded = true;
         if (rc != 2 && rc != 3) throw new Exception($"Windows Update result code {rc}");
         ctx.Install(100, null);
         return true;

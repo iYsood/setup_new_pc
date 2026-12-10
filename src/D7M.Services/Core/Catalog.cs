@@ -447,7 +447,7 @@ public static class Catalog
         // ---------------------------------------------------------------- composer
         new AppDef
         {
-            Id = "composer", Name = "Composer", Icon = "ti-music", Kind = "PHAR", Source = "getcomposer.org", EstimateMb = 3, InstallSeconds = 5,
+            Id = "composer", Name = "Composer", Icon = "ti-package", Kind = "PHAR", Source = "getcomposer.org", EstimateMb = 3, InstallSeconds = 5,
             CanUpdate = (d, r) => Newer(r.Version, d.Version),
             Detect = DevTools.DetectComposer,
             Resolve = DevTools.ResolveComposerAsync,

@@ -113,6 +113,13 @@ public sealed class Bridge : IDisposable
             case "install":
                 {
                     if (a.TryGetProperty("unattended", out var un) && un.ValueKind == JsonValueKind.True) InstallEngine.Unattended = true;
+                    if (a.TryGetProperty("drivers", out var dv) && dv.ValueKind == JsonValueKind.True)
+                    {
+                        // Drivers first: chipset and network drivers help everything after them.
+                        var vendor = _hw == null ? null : DriverAuto.For(_hw);
+                        if (vendor != null) InstallEngine.Enqueue(new Job { Key = "drv-vendor", Kind = "vendor", Label = vendor.Label, Target = vendor.Target, Phase = "install" });
+                        InstallEngine.Enqueue(new Job { Key = "drv-wu", Kind = "wuall", Label = "Windows Update drivers", Phase = "install" });
+                    }
                     foreach (var el in a.GetProperty("ids").EnumerateArray())
                     {
                         var appId = el.GetString()!;
@@ -407,7 +414,7 @@ public sealed class Bridge : IDisposable
         }
         return new
         {
-            apps, hw = _hw, tools = Hardware.Recommend(_hw), mbps = _mbps, online, admin,
+            apps, hw = _hw, tools = Hardware.Recommend(_hw), drvTool = DriverAuto.For(_hw)?.Label, mbps = _mbps, online, admin,
             settings = SettingsDto(), resumed,
             svc = ServiceManager.AllStatus(),
             version = typeof(App).Assembly.GetName().Version?.ToString(3), platform = "windows",

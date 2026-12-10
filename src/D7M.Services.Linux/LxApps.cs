@@ -73,7 +73,7 @@ public static class LxApps
             },
             DetectFn = () => Ver("php"),
             Post = () => Distro.Pm is "dnf" or "apt" && LxServices.Installed("apache") ? $"systemctl try-restart {LxServices.Unit("apache")} || true" : null },
-        new() { Id = "composer", Name = "Composer", Icon = "ti-music", Source = "composer", EstimateMb = 3,
+        new() { Id = "composer", Name = "Composer", Icon = "ti-package", Source = "composer", EstimateMb = 3,
             Pkgs = new() { ["apt"] = new[] { "composer" }, ["dnf"] = new[] { "composer" }, ["pacman"] = new[] { "composer" }, ["zypper"] = new[] { "php-composer2" } },
             DetectFn = () => Ver("composer") },
         new() { Id = "code", Name = "Visual Studio Code", Icon = "ti-brand-vscode", Source = "Flathub · com.visualstudio.code", EstimateMb = 400, Flatpak = "com.visualstudio.code" },

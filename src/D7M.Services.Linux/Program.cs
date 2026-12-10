@@ -57,7 +57,7 @@ public static class Program
             if (LxInstaller.AnyLive()) Log.Warn("Closed while installs were running");
             return false;
         });
-        Window.Load("app://localhost/index.html" + page);
+        Window.Load("app://localhost/index.html?v=" + Uri.EscapeDataString(Version) + page);
         Log.Info($"D7M Services {Version} for Linux on {Distro.Pretty} ({Distro.Pm ?? "no package manager"})");
         Window.WaitForClose();
         return 0;

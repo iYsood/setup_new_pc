@@ -136,7 +136,7 @@ PAGE_LOAD.systems = async (force) => {
 PAGES.systems = () => {
   const head = `<div class="head"><div><div class="eyebrow">${t('osEy')}</div><h1>${t('osH')}</h1><p class="lead">${t('osL')}</p></div>
     ${S.os?.busy ? '' : `<button class="btn sec" onclick="PAGE_LOAD.systems(true)"><i class="ti ti-refresh"></i>${t('osRescan')}</button>`}</div>`;
-  if (!S.os || S.os.busy) return `<div class="fade">${head}<div class="card scan"><div class="radar"><i class="ti ti-device-desktop-analytics"></i></div><div>${t('osScanning')}</div></div></div>`;
+  if (!S.os || S.os.busy) return `<div class="fade">${head}<div class="card scan"><div class="radar busy"><i class="ti ti-device-desktop-analytics"></i></div><div>${t('osScanning')}</div></div></div>`;
   if (S.os.error) return `<div class="fade">${head}<div class="card empty" style="color:var(--bad)">${esc(S.os.error)}</div></div>`;
   const p = S.os.probe, use = S.os.use, res = osEval(p, use);
   const best = res[0], bestWin = res.find(r => r.fam === 'windows' && r.status !== 'no'), bestLx = res.find(r => r.fam === 'linux' && r.status !== 'no');

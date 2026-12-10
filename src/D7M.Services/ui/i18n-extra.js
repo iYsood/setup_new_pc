@@ -1,5 +1,7 @@
 // Strings for v1.1 features. Merged into T.
 Object.assign(T.en, {
+  phpLoadFail: "Couldn't read the installed PHP versions.", bootLoadFail: "Couldn't check which apps are installed.",
+  svcStale: "Couldn't refresh the service status, so what you see may be out of date.", speedUnknown: 'Assumes 100 Mbps (speed not measured)',
   sites: 'Sites', tweaks: 'Windows',
   update: 'Update', updateAvail: 'Update available', updatesF: 'Updates', updateAll: 'Update all', addApp: 'Add app', handsFree: 'Hands-free',
   removeFromList: 'Remove from list',
@@ -10,6 +12,8 @@ Object.assign(T.en, {
   hfAwake: 'Keeps the PC awake until the queue is done', hfReport: 'Shows a report with what installed and what failed at the end',
   hfUpdates: n => `Also update ${n} app(s) that have newer versions`, hfStart: 'Start', hfNothing: 'Everything is already installed.',
   hfItems: n => `${n} item(s)`,
+  hfDrivers: tool => `Install drivers first: ${tool} for this PC, then Windows Update`, hfDriversWu: 'Install drivers from Windows Update first',
+  hfDrvWu: 'Windows Update drivers',
   rbT: 'Restarting Windows', rbS: s => `An installer needs a restart. Windows restarts in ${s} seconds and D7M continues after you sign in.`,
   rbNow: 'Restart now', rbCancel: "Don't restart, keep going",
   repT: 'Install report', repS: (ok, fail, m) => `${ok} installed, ${fail} failed · ${m} min`, repOpen: 'Open report file', done: 'Done',
@@ -51,6 +55,8 @@ Object.assign(T.en, {
   tokenPh: 'GitHub token', saveToken: 'Save token', tokenSaved: 'Token saved (encrypted for your Windows account).', selfDl: p => `Downloading update · ${p}%`,
 });
 Object.assign(T.ar, {
+  phpLoadFail: 'ما قدرنا نقرأ إصدارات PHP المثبتة.', bootLoadFail: 'ما قدرنا نفحص البرامج المثبتة.',
+  svcStale: 'ما قدرنا نحدّث حالة الخدمات، فاللي تشوفه ممكن يكون قديم.', speedUnknown: 'بافتراض 100 ميجابت (السرعة ما انقاست)',
   sites: 'المواقع', tweaks: 'ويندوز',
   update: 'تحديث', updateAvail: 'يوجد تحديث', updatesF: 'التحديثات', updateAll: 'تحديث الكل', addApp: 'إضافة برنامج', handsFree: 'تثبيت تلقائي',
   removeFromList: 'إزالة من القائمة',
@@ -60,6 +66,8 @@ Object.assign(T.ar, {
   hfAwake: 'الجهاز ما ينام لين تخلص القائمة', hfReport: 'يعرض تقرير في الأخير باللي تثبت واللي فشل',
   hfUpdates: n => `وحدّث بعد ${n} برنامج عندها إصدار أحدث`, hfStart: 'ابدأ', hfNothing: 'كل شي مثبت.',
   hfItems: n => `${n} عنصر`,
+  hfDrivers: tool => `ثبّت التعريفات أول: ${tool} لهالجهاز، وبعدها Windows Update`, hfDriversWu: 'ثبّت تعريفات Windows Update أول',
+  hfDrvWu: 'تعريفات Windows Update',
   rbT: 'إعادة تشغيل ويندوز', rbS: s => `برنامج يحتاج إعادة تشغيل. ويندوز بيعيد التشغيل بعد ${s} ثانية، و D7M يكمل بعد ما تسجل دخول.`,
   rbNow: 'أعد التشغيل الحين', rbCancel: 'لا تعيد التشغيل، كمّل',
   repT: 'تقرير التثبيت', repS: (ok, fail, m) => `${ok} تثبت، ${fail} فشل · ${m} دقيقة`, repOpen: 'فتح ملف التقرير', done: 'تم',
