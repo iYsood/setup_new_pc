@@ -182,7 +182,7 @@ public static class ServiceManager
                 if (m.Success) ports.Add(int.Parse(m.Groups[1].Value));
             }
             var ssl = Path.Combine(dir!, "conf", "extra", "httpd-ssl.conf");
-            if (File.ReadAllText(conf).Contains("\nInclude conf/extra/httpd-ssl.conf") && File.Exists(ssl))
+            if (Regex.IsMatch(File.ReadAllText(conf), @"(?m)^[ \t]*Include[ \t]+conf/extra/httpd-ssl\.conf") && File.Exists(ssl))
                 foreach (var line in File.ReadLines(ssl))
                 {
                     var m = Regex.Match(line, @"^\s*Listen\s+(?:[\d.:\[\]]*:)?(\d+)", RegexOptions.IgnoreCase);
@@ -192,7 +192,8 @@ public static class ServiceManager
             if (includeSites && File.Exists(sites))
                 foreach (var line in File.ReadLines(sites))
                 {
-                    var m = Regex.Match(line, @"^\s*Listen\s+(\d+)", RegexOptions.IgnoreCase);
+                    // "Listen 127.0.0.1:443" when Apache is set to local only.
+                    var m = Regex.Match(line, @"^\s*Listen\s+(?:[\d.:\[\]]*:)?(\d+)", RegexOptions.IgnoreCase);
                     if (m.Success) ports.Add(int.Parse(m.Groups[1].Value));
                 }
             return ports.Count > 0 ? ports.Distinct().ToArray() : new[] { 80 };

@@ -16,7 +16,7 @@ Root commands go through `pkexec` (or run directly when started as root). Packag
 ## Build and run
 
 ```sh
-dotnet publish -c Release           # single file: bin/Release/net8.0/linux-x64/publish/d7m-services
+dotnet publish -c Release           # single file: bin/Release/net10.0/linux-x64/publish/d7m-services
 ./d7m-services                      # needs libwebkit2gtk-4.1-0, libgtk-3-0, polkit
 ./d7m-services --probe              # print the OS-check facts as JSON
 ./d7m-services --selftest out.json  # distro, package manager, apps, services, probe
