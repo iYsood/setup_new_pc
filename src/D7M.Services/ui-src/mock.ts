@@ -109,6 +109,7 @@ declare const onEvent: (evt: string, data: any) => void;
         case 'winget.search': await new Promise(r => setTimeout(r, 800)); return [{ name: 'Mozilla Firefox', id: 'Mozilla.Firefox', version: '140.0' }, { name: 'Firefox Developer Edition', id: 'Mozilla.Firefox.DeveloperEdition', version: '141.0b2' }];
         case 'custom.add': { const d = { id: 'w:' + a.id, name: a.name, icon: a.icon || 'ti-package', kind: 'winget', src: a.id, sizeMb: 80, installed: false, custom: true }; apps.push(d); return d; }
         case 'os.probe': await new Promise(r => setTimeout(r, 700)); return probe;
+        case 'self.state': return { current: '1.4.0', latest: null, available: false };
         case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.1.0', latest: null, available: false, error: 'private' };
         default: return null;
       }

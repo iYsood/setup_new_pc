@@ -32,7 +32,7 @@ export interface WuDriver { id: string; title: string; class: string; sizeMb: nu
 
 export interface Settings {
   version: string; hasToken: boolean; lang: Lang; theme: Theme; trayOnClose: boolean; vsWorkloads: string[]; officeLangs: string[];
-  showSplash: boolean; platform?: string; lite?: 'auto' | 'on' | 'off';
+  showSplash: boolean; platform?: string; lite?: 'auto' | 'on' | 'off'; autoUpdate?: 'auto' | 'notify' | 'off';
 }
 
 export interface PhpInstall { branch: string; version: string; ts: boolean; arch: string; dir: string }

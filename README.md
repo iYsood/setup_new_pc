@@ -11,6 +11,8 @@
 - **Detects** what's already on the PC, then **downloads and installs** the rest silently from each vendor's official source, with live download and install progress.
 - **Needs nothing else installed.** One self-contained, trimmed `.exe` of about 15 MB (.NET 10 bundled, no WPF or WinForms: a plain Win32 window hosts WebView2). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing. x64 and ARM64.
 - **Six languages**: English, Arabic (RTL), French, Spanish, Turkish and Urdu (RTL), picked from the title bar. Light and dark themes, and a light mode for older PCs.
+- **One typeface** (IBM Plex) for every language and for numbers.
+- **Automatic updates** from this repo's GitHub releases: D7M checks every 6 hours, downloads the new version, checks it against GitHub's SHA-256, and installs it when you close the app (or on *Restart and update*). An installed copy runs the new setup; a portable copy swaps its own exe; Linux swaps its binary. Settings has *Automatic*, *Notify only* and *Off*. While the repo is private, a copy needs a GitHub token to see new versions.
 
 | App | Source | How |
 |---|---|---|

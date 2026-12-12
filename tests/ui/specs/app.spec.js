@@ -129,3 +129,25 @@ test('app names keep their own direction in Arabic (Notepad++ stays "Notepad++")
   });
   expect(plusOffset).toBeGreaterThan(20);
 });
+
+test('auto-update: mode in Settings, and a status-bar button when a new version is ready', async ({ page }) => {
+  const errors = await open(page);
+  await goTo(page, 'settings');
+  const modes = page.locator('.set-row', { hasText: 'Automatic updates' }).locator('.seg button');
+  await expect(modes).toHaveText(['Automatic', 'Notify only', 'Off']);
+  await expect(modes.first()).toHaveClass(/on/);
+  await modes.nth(1).click();
+  await expect(modes.nth(1)).toHaveClass(/on/);
+  expect(await page.evaluate(() => S.settings.autoUpdate)).toBe('notify');
+
+  // A background check found 9.9.0 and downloaded it.
+  await page.evaluate(() => EVENTS.selfState({ current: '1.4.0', latest: '9.9.0', available: true, ready: true, kind: 'setup', mode: 'auto' }));
+  await expect(page.locator('#status .sb-upd')).toHaveText('Restart and update');
+  await expect(page.locator('.set-row', { hasText: 'D7M Services updates' })).toContainText('Version 9.9.0 is downloaded');
+  // Only out, not downloaded yet (notify mode): the button names the version.
+  await page.evaluate(() => EVENTS.selfState({ current: '1.4.0', latest: '9.9.0', available: true, ready: false }));
+  await expect(page.locator('#status .sb-upd')).toHaveText('Update 9.9.0');
+  await page.evaluate(() => EVENTS.selfState({ current: '1.4.0', latest: '1.4.0', available: false }));
+  await expect(page.locator('#status .sb-upd')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

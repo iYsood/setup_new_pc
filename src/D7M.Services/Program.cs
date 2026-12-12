@@ -24,6 +24,8 @@ public static class Program
             return 0;
         }
 
+        // Started by an update of the portable exe: let the old copy close first.
+        UpdateCore.WaitForPreviousCopy(Arg("--after-update"));
         if (!SingleInstance.TryAcquire())
         {
             SingleInstance.SignalExisting();
@@ -35,6 +37,9 @@ public static class Program
         Settings.Load();
         UiThread.Init();
         new MainWindow().Show();
-        return UiThread.Run();
+        SelfUpdate.StartBackground();
+        var code = UiThread.Run();
+        SelfUpdate.ApplyPendingOnExit();
+        return code;
     }
 }

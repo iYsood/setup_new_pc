@@ -67,6 +67,9 @@ public class SettingsData
     public string Lite { get; set; } = "auto";
     public List<CustomApp> CustomApps { get; set; } = new();
     public string UpdateRepo { get; set; } = "iYsood/setup_new_pc";
+    /// <summary>D7M's own updates: "auto", "notify" or "off".</summary>
+    public string AutoUpdate { get; set; } = "auto";
+    public DateTime? LastUpdateCheck { get; set; }
 }
 
 public static class Settings

@@ -77,6 +77,9 @@ public class SettingsData
     public List<CustomApp> CustomApps { get; set; } = new();
     public string UpdateRepo { get; set; } = "iYsood/setup_new_pc";
     public string GitHubToken { get; set; } = "";   // DPAPI-protected
+    /// <summary>D7M's own updates: "auto", "notify" or "off" (see UpdateCore.Mode).</summary>
+    public string AutoUpdate { get; set; } = "auto";
+    public DateTime? LastUpdateCheck { get; set; }
 
     public static string LiteMode(string? v) => v is "on" or "off" ? v : "auto";
 }

@@ -38,9 +38,12 @@ public sealed class Bridge : IDisposable
             if (j.Key is "apache" or "maria" or "php" or "pma") { ServiceManager.Watch(); EmitServices(); }
         }, "refresh after install");
         ServiceManager.ConfigChanged += (key, file) => { Emit("cfgChanged", new { key, file }); EmitServices(); };
+        SelfUpdate.Changed += OnSelfUpdate;
     }
 
-    public void Dispose() { }
+    private void OnSelfUpdate(UpdateInfo info) => Emit("selfState", info);
+
+    public void Dispose() => SelfUpdate.Changed -= OnSelfUpdate;
 
     // ---------- plumbing ----------
     public void Emit(string evt, object? data)
@@ -101,6 +104,7 @@ public sealed class Bridge : IDisposable
                     Settings.Current.Lang = s.Lang; Settings.Current.Theme = s.Theme; Settings.Current.TrayOnClose = s.TrayOnClose;
                     Settings.Current.VsWorkloads = s.VsWorkloads; Settings.Current.OfficeLangs = s.OfficeLangs; Settings.Current.ShowSplash = s.ShowSplash;
                     Settings.Current.Lite = SettingsData.LiteMode(s.Lite);
+                    Settings.Current.AutoUpdate = UpdateCore.Mode(s.AutoUpdate);
                     if (!string.IsNullOrWhiteSpace(s.UpdateRepo)) Settings.Current.UpdateRepo = s.UpdateRepo.Trim();
                     Settings.Save();
                     if (themeChanged)
@@ -245,11 +249,16 @@ public sealed class Bridge : IDisposable
             case "bloat.remove": await Tweaks.RemoveBloatAsync(a.GetProperty("ids").EnumerateArray().Select(x => x.GetString()!).ToList()); return await Tweaks.BloatAsync();
 
             // ---------- D7M updates ----------
+            case "self.state": return SelfUpdate.State;
             case "self.check": return await SelfUpdate.CheckAsync();
             case "self.install":
-                await SelfUpdate.InstallAsync(p => Emit("selfProgress", Math.Round(p)));
-                UiThread.Post(_win.ExitApp);
-                return null;
+                {
+                    var info = await SelfUpdate.DownloadAsync(p => Emit("selfProgress", Math.Round(p)));
+                    if (!info.Ready) throw new Exception(info.Error ?? "No newer version to install.");
+                    SelfUpdate.Apply(restart: true);
+                    UiThread.Post(_win.ExitApp);
+                    return null;
+                }
 
             // ---------- misc ----------
             case "log": return Log.Entries.ToList();
@@ -312,7 +321,7 @@ public sealed class Bridge : IDisposable
     private static object SettingsDto()
     {
         var s = Settings.Current;
-        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.Lite, s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current, platform = "windows" };
+        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.Lite, autoUpdate = UpdateCore.Mode(s.AutoUpdate), s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current, platform = "windows" };
     }
 
     // ---------- startup checks ----------

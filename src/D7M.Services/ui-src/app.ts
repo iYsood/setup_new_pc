@@ -2,7 +2,7 @@ import { logCard, queueLogUpdate, updateLog } from './vlog';
 import { MODALS, PAGES } from './features';
 import type { Settings, State } from './types';
 import { LANGS, dirOf, fmt, meta, strings } from './i18n';
-import { EVENTS, PAGE_LOAD, selfUpdateRow, updatable } from './features';
+import { EVENTS, PAGE_LOAD, selfUpdateBadge, selfUpdateRow, updatable } from './features';
 import { rbarInner, renderRbar, secCard } from './security';
 /* D7M Services · UI. Talks to the C# backend through chrome.webview messages. */
 
@@ -635,7 +635,7 @@ export function edModal() {
   else if (e.banner === 'saved') ban = `<div class="ed-ban warn"><i class="ti ti-refresh-alert"></i><span style="flex:1">${on ? tf('savedRun', esc(e.savedFile), label) : tf('savedStop', esc(e.savedFile), label)}${e.savedFile === 'php.ini' ? ' ' + t('phpIniNote') : ''}</span>${on ? `<button class="btn sm pri" onclick="edRestart()"><i class="ti ti-refresh"></i>${t('restartNow')}</button><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">${t('later')}</button>` : `<button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button>`}</div>`;
   else if (e.banner === 'ext') ban = `<div class="ed-ban warn"><i class="ti ti-file-alert"></i><span style="flex:1">${tf('extChanged', esc(e.extFile))} ${on ? tf('needRestart', label) : ''}</span>${on ? `<button class="btn sm pri" onclick="edRestart()"><i class="ti ti-refresh"></i>${t('restartNow')}</button>` : ''}<button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">${t('later')}</button></div>`;
   else if (e.banner === 'testing') ban = `<div class="ed-ban"><span class="spin"></span><span style="flex:1">${t('testing')}</span></div>`;
-  else if (e.banner === 'error') ban = `<div class="ed-ban warn" style="background:var(--bad-soft)"><i class="ti ti-alert-circle" style="color:var(--bad)"></i><span style="flex:1;white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px;user-select:text">${esc(e.error)}</span><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button></div>`;
+  else if (e.banner === 'error') ban = `<div class="ed-ban warn" style="background:var(--bad-soft)"><i class="ti ti-alert-circle" style="color:var(--bad)"></i><span style="flex:1;white-space:pre-wrap;font-size:12px;user-select:text">${esc(e.error)}</span><button class="btn sm sec" onclick="S.ed.banner=null;renderModal()">OK</button></div>`;
   else if (e.banner === 'close') ban = `<div class="ed-ban warn"><i class="ti ti-alert-triangle"></i><span style="flex:1">${tf('closeAsk', esc(Object.keys(e.buf).filter(edDirty).join(', ')))}</span><button class="btn sm pri" onclick="edSaveAll()">${t('save')}</button><button class="btn sm sec" onclick="S.ed.buf={};closeModal()">${t('discard')}</button></div>`;
   return `<div class="modal ed" style="width:min(1040px,calc(100vw - 80px));height:calc(100vh - 110px)">
    <div class="m-h" style="align-items:center"><div class="logo"><i class="ti ${k === 'pma' ? 'ti-table' : k === 'apache' ? 'ti-feather' : 'ti-database'}"></i></div><div style="flex:1;min-width:0"><h2>${tf('edT', title)}</h2><p>${t('watchNote')}</p></div><button class="icon-btn" onclick="edClose()"><i class="ti ti-x"></i></button></div>
@@ -765,7 +765,7 @@ export function renderStatus() {
   patch($('status'), `<span><i class="ti ${S.admin ? 'ti-shield-check' : 'ti-shield-x'}" style="color:${S.admin ? 'var(--ok)' : 'var(--bad)'}"></i>${t(LNX() ? (S.admin ? 'rootOk' : 'rootNo') : S.admin ? 'admin' : 'notAdmin')}</span><span><i class="ti ${S.online ? 'ti-wifi' : 'ti-wifi-off'}"></i>${t(S.online ? 'online' : 'offline')}</span>${S.hw ? `<span><i class="ti ${osIcon(S.hw.os)}"></i>${esc(S.hw.os)}</span>` : ''}<span class="r"></span>`
     + (ap?.installed ? `<span><span class="dot ${ap.running ? '' : 'off'}"></span>Apache</span>` : '')
     + (ma?.installed ? `<span><span class="dot ${ma.running ? '' : 'off'}"></span>MariaDB</span>` : '')
-    + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php!.active)}</span>` : '') + `<span>D7M v${esc(S.version)}</span>`);
+    + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php!.active)}</span>` : '') + selfUpdateBadge() + `<span>D7M v${esc(S.version)}</span>`);
   renderRbar();
 }
 export function osIcon(os) {
@@ -982,4 +982,6 @@ export async function start() {
   h.lang = S.lang; h.dir = dirOf(S.lang); h.dataset.theme = S.theme;
   applyLite();
   boot();
+  // An update downloaded before the window opened (or by an earlier check this session).
+  call('self.state').then(info => { if (info?.available) { S.self = { info }; renderStatus(); } }, () => { });
 }

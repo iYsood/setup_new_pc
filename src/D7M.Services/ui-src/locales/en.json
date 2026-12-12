@@ -534,5 +534,13 @@
   "utils": "Utilities",
   "hardware": "Hardware info",
   "security": "Security and passwords"
- }
+ },
+ "autoUpdT": "Automatic updates",
+ "autoUpdD": "D7M looks for a new version every few hours. It downloads it, checks it, and installs it when you close the app.",
+ "au_auto": "Automatic",
+ "au_notify": "Notify only",
+ "au_off": "Off",
+ "updReady": "Version {0} is downloaded and installs when you close D7M.",
+ "restartUpd": "Restart and update",
+ "updBar": "Update {0}"
 }

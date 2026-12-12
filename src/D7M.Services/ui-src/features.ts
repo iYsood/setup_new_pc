@@ -95,7 +95,9 @@ MODALS.report = () => {
    <div class="m-b"><div class="list" style="padding:0">${r.items.map(row).join('')}</div></div>
    <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="openFolder(${JSON.stringify(r.file).replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i>${t('repOpen')}</button><button class="btn pri" onclick="closeModal()">${t('done')}</button></div></div>`;
 };
-EVENTS.selfProgress = p => { const el = $('self-status'); if (el) el.textContent = tf('selfDl', p); };
+EVENTS.selfProgress = p => { for (const id of ['self-status', 'sb-upd-t']) { const el = $(id); if (el) el.textContent = tf('selfDl', p); } };
+// A background check found a new version (and in automatic mode downloaded it).
+EVENTS.selfState = info => { S.self = { info }; render(); };
 
 // ---------------------------------------------------------------- add app (winget)
 export async function openAddApp() {
@@ -251,11 +253,13 @@ export function selfUpdateRow() {
   if (u.busy) status = `<span class="spin"></span> ${t('checking')}`;
   else if (u.info?.error === 'private' && !st.hasToken) status = t('privateRepo');
   else if (u.info?.error) status = `<span style="color:var(--bad)">${esc(u.info.error === 'private' ? t('privateRepo') : u.info.error)}</span>`;
+  else if (u.info?.ready) status = `<b style="color:var(--primary)">${tf('updReady', esc(u.info.latest))}</b>`;
   else if (u.info?.available) status = `<b style="color:var(--primary)">${tf('newVer', esc(u.info.latest))}</b>`;
   else if (u.info) status = t('upToDate');
   const needToken = u.info?.error === 'private';
   return `<div class="set-row" style="display:block"><div style="display:flex;align-items:center;gap:16px"><div class="t" style="flex:1"><h4>${t('selfT')}</h4><p>${tf('selfD', esc(st.version || S.version))} <span id="self-status">${status}</span></p></div>
-    ${u.info?.available ? `<button class="btn sm pri" onclick="selfInstall()"><i class="ti ti-arrow-up-circle"></i>${t('installUpd')}</button>` : `<button class="btn sm sec" onclick="selfCheck()"><i class="ti ti-refresh"></i>${t('check')}</button>`}</div>
+    ${u.info?.available ? `<button class="btn sm pri" onclick="selfInstall()"><i class="ti ti-arrow-up-circle"></i>${t(u.info.ready ? 'restartUpd' : 'installUpd')}</button>` : `<button class="btn sm sec" onclick="selfCheck()"><i class="ti ti-refresh"></i>${t('check')}</button>`}</div>
+    <div style="display:flex;align-items:center;gap:16px;margin-top:14px"><div class="t" style="flex:1"><h4>${t('autoUpdT')}</h4><p>${t('autoUpdD')}</p></div><div class="seg">${(['auto', 'notify', 'off'] as const).map(m => `<button class="${(st.autoUpdate || 'auto') === m ? 'on' : ''}" onclick="setSetting('autoUpdate','${m}')">${t('au_' + m)}</button>`).join('')}</div></div>
     ${needToken ? `<div class="field" style="margin:12px 0 0"><div class="in"><i class="ti ti-key" style="color:var(--faint)"></i><input id="gh-token" type="password" placeholder="${t('tokenPh')}" style="direction:ltr"><button class="btn sm sec" onclick="saveToken()">${t('saveToken')}</button></div></div>` : ''}</div>`;
 }
 export async function selfCheck() {
@@ -263,8 +267,14 @@ export async function selfCheck() {
   try { S.self = { info: await call('self.check') }; } catch (e) { S.self = { info: { error: e.message } }; }
   render();
 }
+/** The status-bar button when a new version is out: ready to install, or to download first. */
+export function selfUpdateBadge() {
+  const i = S.self?.info;
+  if (!i?.available) return '';
+  return `<button class="sb-upd" onclick="selfInstall()" title="${esc(tf(i.ready ? 'updReady' : 'newVer', i.latest))}"><i class="ti ti-arrow-up-circle"></i><span id="sb-upd-t">${esc(i.ready ? t('restartUpd') : tf('updBar', i.latest))}</span></button>`;
+}
 export async function selfInstall() {
-  const el = $('self-status'); if (el) el.textContent = tf('selfDl', 0);
+  for (const id of ['self-status', 'sb-upd-t']) { const el = $(id); if (el) el.textContent = tf('selfDl', 0); }
   await act(() => call('self.install'));
 }
 export async function saveToken() {

@@ -51,8 +51,19 @@ Name: "{autodesktop}\D7M Services"; Filename: "{app}\D7MServices.exe"; Tasks: de
 [Run]
 Filename: "{app}\D7MServices.exe"; Description: "{cm:LaunchProgram,D7M Services}"; Flags: nowait postinstall skipifsilent shellexec
 ; Self-update runs the setup silently: start D7M again afterwards.
-Filename: "{app}\D7MServices.exe"; Flags: nowait shellexec; Check: WizardSilent
+; An update installed while D7M closes passes /NORELAUNCH: it stays closed.
+Filename: "{app}\D7MServices.exe"; Flags: nowait shellexec; Check: WizardSilent and not NoRelaunch
 
 [UninstallDelete]
 ; Download cache, logs and WebView data. Apps D7M installed (Apache, PHP, …) stay.
 Type: filesandordirs; Name: "{localappdata}\D7M Services"
+
+[Code]
+function NoRelaunch: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/NORELAUNCH') = 0 then Result := True;
+end;

@@ -558,5 +558,13 @@
   "utils": "Utilitaires",
   "hardware": "Infos matériel",
   "security": "Sécurité et mots de passe"
- }
+ },
+ "autoUpdT": "Mises à jour automatiques",
+ "autoUpdD": "D7M cherche une nouvelle version toutes les quelques heures. Il la télécharge, la vérifie et l’installe quand vous fermez l’appli.",
+ "au_auto": "Automatique",
+ "au_notify": "Notifier seulement",
+ "au_off": "Désactivé",
+ "updReady": "La version {0} est téléchargée et s’installe quand vous fermez D7M.",
+ "restartUpd": "Redémarrer et mettre à jour",
+ "updBar": "Mise à jour {0}"
 }

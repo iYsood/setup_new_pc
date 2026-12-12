@@ -72,3 +72,35 @@ test('every app category in apps.json has a name in English', () => {
   const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../../src/D7M.Shared/apps.json', import.meta.url)), 'utf8'));
   expect(catalog.categories.filter(c => !en.cat[c])).toEqual([]);
 });
+
+// One font for every language and for numbers: IBM Plex Sans Arabic (Arabic, Latin and extended Latin in one family).
+test('the UI font draws every character of every language', async ({ page }) => {
+  await open(page);
+  const text = [...new Set(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => readFileSync(dir + f, 'utf8')).join('').replace(/\s/g, ''))].join('');
+  const missing = await page.evaluate(async text => {
+    const fam = getComputedStyle(document.documentElement).getPropertyValue('--font').split(',')[0].trim();
+    await document.fonts.load(`16px ${fam}`, text);
+    const c = document.createElement('canvas').getContext('2d');
+    const w = (ch, fallback) => { c.font = `16px ${fam}, ${fallback}`; return c.measureText(ch).width; };
+    // A character the font lacks falls back, and monospace and serif then give different widths.
+    return [...text].filter(ch => /\p{L}|\p{N}/u.test(ch) && w(ch, 'monospace') !== w(ch, 'serif'));
+  }, text);
+  expect(missing).toEqual([]);
+});
+
+test('every element uses the one UI font, except the config-file editor', async ({ page }) => {
+  for (const lang of ['en', 'ar']) {
+    await open(page, { lang });
+    for (const p of ['apps', 'services', 'php', 'drivers', 'systems', 'settings']) {
+      await page.evaluate(p => go(p), p);
+      await page.waitForTimeout(150);
+      const odd = await page.evaluate(() => {
+        const font = getComputedStyle(document.body).fontFamily;
+        return [...new Set([...document.querySelectorAll('body *:not(i):not(svg *)')]
+          .filter(e => !e.closest('.ed-gut, .ed-code') && e.textContent.trim())
+          .map(e => getComputedStyle(e).fontFamily).filter(f => f !== font))];
+      });
+      expect(odd, `${lang} ${p}`).toEqual([]);
+    }
+  }
+});

@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Reflection;
 using System.Text.Json;
+using D7M.Core;
 using Photino.NET;
 
 namespace D7M.Linux;
@@ -30,6 +31,8 @@ public static class Program
             return 0;
         }
 
+        // Started by an update: let the old copy close first.
+        UpdateCore.WaitForPreviousCopy(Array.IndexOf(args, "--after-update") is var ui and >= 0 ? args.ElementAtOrDefault(ui + 1) : null);
         Settings.Load();
         var icon = Path.Combine(Paths.Data, "d7m.png");
         try { using var s = Asm.GetManifestResourceStream("d7m.png")!; using var f = File.Create(icon); s.CopyTo(f); } catch { }
@@ -59,7 +62,9 @@ public static class Program
         });
         Window.Load("app://localhost/index.html?v=" + Uri.EscapeDataString(Version) + page);
         Log.Info($"D7M Services {Version} for Linux on {Distro.Pretty} ({Distro.Pm ?? "no package manager"})");
+        LxSelfUpdate.StartBackground();
         Window.WaitForClose();
+        LxSelfUpdate.ApplyPendingOnExit();
         return 0;
     }
 

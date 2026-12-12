@@ -18,6 +18,7 @@ public sealed class LxBridge
         LxInstaller.Updated += j => Emit("job", JobDto(j));
         LxInstaller.QueueChanged += () => Emit("queue", LxInstaller.Snapshot().Select(JobDto));
         LxInstaller.BatchDone += r => Emit("batch", r);
+        LxSelfUpdate.Changed += info => Emit("selfState", info);
         LxInstaller.Finished += j => _ = Task.Run(async () =>
         {
             try
@@ -75,6 +76,7 @@ public sealed class LxBridge
                 Settings.Current.Lang = a.TryGetProperty("lang", out var l) ? l.GetString() ?? "en" : Settings.Current.Lang;
                 Settings.Current.Theme = a.TryGetProperty("theme", out var t) ? t.GetString() ?? "light" : Settings.Current.Theme;
                 if (a.TryGetProperty("lite", out var lite)) Settings.Current.Lite = lite.GetString() is "on" or "off" ? lite.GetString()! : "auto";
+                if (a.TryGetProperty("autoUpdate", out var au)) Settings.Current.AutoUpdate = UpdateCore.Mode(au.GetString());
                 Settings.Save();
                 return SettingsDto();
             case "apps": return await Task.WhenAll(LxApps.All().Select(AppDto));
@@ -126,8 +128,22 @@ public sealed class LxBridge
                 Settings.Save();
                 return null;
 
-            case "self.check": return await SelfCheckAsync();
-            case "self.install": Sh.Open($"https://github.com/{Settings.Current.UpdateRepo}/releases/latest"); return null;
+            case "self.state": return LxSelfUpdate.State;
+            case "self.check": return await LxSelfUpdate.CheckAsync();
+            case "self.install":
+                try
+                {
+                    await LxSelfUpdate.DownloadAsync(p => Emit("selfProgress", Math.Round(p)));
+                    LxSelfUpdate.Apply(restart: true);
+                    _win.Invoke(() => _win.Close());
+                }
+                catch (Exception ex)
+                {
+                    // A binary the user can't write to (e.g. installed by root): fall back to the download page.
+                    Log.Warn("Couldn't update in place: " + ex.Message);
+                    Sh.Open($"https://github.com/{Settings.Current.UpdateRepo}/releases/latest");
+                }
+                return null;
 
             case "log": return Log.Entries.ToList();
             case "open.logs": Sh.Open(Paths.Logs); return null;
@@ -172,25 +188,7 @@ public sealed class LxBridge
     private static object SettingsDto()
     {
         var s = Settings.Current;
-        return new { s.Lang, s.Theme, trayOnClose = false, s.ShowSplash, s.Lite, s.UpdateRepo, hasToken = false, version = Program.Version, platform = "linux" };
-    }
-
-    private static async Task<object> SelfCheckAsync()
-    {
-        try
-        {
-            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Settings.Current.UpdateRepo}/releases/latest");
-            req.Headers.UserAgent.ParseAdd("D7M-Services");
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            using var res = await http.SendAsync(req);
-            if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return new { current = Program.Version, available = false, error = "private" };
-            res.EnsureSuccessStatusCode();
-            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-            var tag = doc.RootElement.GetProperty("tag_name").GetString()!.TrimStart('v');
-            var newer = Version.TryParse(tag, out var lv) && Version.TryParse(Program.Version, out var cv) && lv > cv;
-            return new { current = Program.Version, latest = tag, available = newer };
-        }
-        catch (Exception ex) { return new { current = Program.Version, available = false, error = ex.Message }; }
+        return new { s.Lang, s.Theme, trayOnClose = false, s.ShowSplash, s.Lite, autoUpdate = UpdateCore.Mode(s.AutoUpdate), s.UpdateRepo, hasToken = false, version = Program.Version, platform = "linux" };
     }
 
     private void Stage(int i, string line, double p) => Emit("boot", new { i, line, p });

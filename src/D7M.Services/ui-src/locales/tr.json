@@ -531,5 +531,13 @@
   "utils": "Araçlar",
   "hardware": "Donanım bilgisi",
   "security": "Güvenlik ve parolalar"
- }
+ },
+ "autoUpdT": "Otomatik güncellemeler",
+ "autoUpdD": "D7M birkaç saatte bir yeni sürüm arar. Sürümü indirir, doğrular ve uygulamayı kapattığınızda kurar.",
+ "au_auto": "Otomatik",
+ "au_notify": "Yalnızca bildir",
+ "au_off": "Kapalı",
+ "updReady": "{0} sürümü indirildi; D7M'yi kapattığınızda kurulacak.",
+ "restartUpd": "Yeniden başlat ve güncelle",
+ "updBar": "{0} güncellemesi"
 }
