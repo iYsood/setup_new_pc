@@ -60,13 +60,16 @@ test('language button switches to Arabic and back', async ({ page }) => {
 
 test('theme button switches to dark and back', async ({ page }) => {
   await open(page);
+  // The colors fade, so wait for each one to settle instead of reading it mid-transition.
+  const bg = () => page.evaluate(() => getComputedStyle(document.getElementById('win')).backgroundColor);
   const before = await page.locator('html').getAttribute('data-theme');
+  const startBg = await bg();
   await page.locator('#theme-btn').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);
-  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('win')).backgroundColor);
+  await expect.poll(bg).not.toBe(startBg);
   await page.locator('#theme-btn').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', before);
-  expect(bg).not.toBe(await page.evaluate(() => getComputedStyle(document.getElementById('win')).backgroundColor));
+  await expect.poll(bg).toBe(startBg);
 });
 
 test('search narrows the app list', async ({ page }) => {

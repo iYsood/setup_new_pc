@@ -9,7 +9,7 @@
 ## What it does
 
 - **Detects** what's already on the PC, then **downloads and installs** the rest silently from each vendor's official source, with live download and install progress.
-- **Needs nothing else installed.** One self-contained `.exe` (.NET 10 bundled). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing.
+- **Needs nothing else installed.** One self-contained, trimmed `.exe` of about 15 MB (.NET 10 bundled, no WPF or WinForms: a plain Win32 window hosts WebView2). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing. x64 and ARM64.
 - **English (LTR) and Arabic (RTL)**, light and dark themes.
 
 | App | Source | How |
@@ -82,7 +82,7 @@ The same app and UI run on Linux in a native window (Photino on WebKitGTK). D7M 
 
 **Add app** searches Flathub. Root steps go through `pkexec`, so your desktop asks for the password once per install. The Services page controls Apache and MariaDB through `systemctl` and edits their config files (`apache2.conf` / `httpd.conf`, `php.ini`, the MariaDB `.cnf`), testing Apache with `apachectl -t` before a restart. The OS check page works as on Windows. PHP version switching, local sites, drivers and Windows tweaks are Windows-only.
 
-Needs: x64, WebKitGTK 4.1 and GTK 3 (Ubuntu 22.04+, Debian 12+, Fedora, Arch, openSUSE), polkit. `install.sh` installs these and adds D7M to the app menu:
+Needs: x64 or ARM64, WebKitGTK 4.1 and GTK 3 (Ubuntu 22.04+, Debian 12+, Fedora, Arch, openSUSE), polkit. `install.sh` installs these and adds D7M to the app menu:
 
 ```sh
 tar -xzf d7m-services-<version>-linux-x64.tar.gz
@@ -97,7 +97,7 @@ Requirements: .NET 10 SDK (or newer), Inno Setup 6 (`winget install JRSoftware.I
 powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
 ```
 
-Output in `dist/`: `D7M-Services-Setup-<version>.exe`, a portable exe, and `d7m-services-<version>-linux-x64.tar.gz` (binary, `install.sh`, desktop entry, icon). The Linux build is cross-published from Windows; build only it with `-LinuxOnly`, or skip it with `-NoLinux`. On Linux: `dotnet publish src/D7M.Services.Linux -c Release`.
+Output in `dist/`: `D7M-Services-Setup-<version>.exe`, portable exes for x64 and ARM64, and `d7m-services-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` (binary, `install.sh`, desktop entry, icon). The Linux build is cross-published from Windows; build only it with `-LinuxOnly`, or skip it with `-NoLinux`. On Linux: `dotnet publish src/D7M.Services.Linux -c Release`.
 
 ### Tests
 ```powershell
@@ -105,6 +105,8 @@ dotnet test --solution D7M.slnx            # engine + shared unit tests (xUnit)
 cd tests/ui; npm ci; npx playwright install chromium webkit; npx playwright test
 ```
 The unit tests cover the code that edits config files: Apache `httpd.conf` PHP wiring, local-site vhosts, security options, port detection, `php.ini` defaults and `my.ini` reading. The UI tests open every page in English and Arabic against the mock backend in Chromium (WebView2) and WebKit (WebKitGTK), and fail on any script error, missing translation, sideways scrolling at the smallest window size, or unlabeled control. GitHub Actions runs both on every push and pull request. `build.ps1` runs the unit tests before it publishes (skip with `-SkipTests`).
+
+The Windows exe is trimmed. `tests/trim-check.ps1` publishes it trimmed and untrimmed, runs `--selftest` with both and fails if their reports differ (CI runs it too). To try the real window without the admin prompt, build with `dotnet build src/D7M.Services -p:D7MAsInvoker=true`: the UI works, while installs and system changes fail without admin.
 
 ### Self-test
 ```powershell
@@ -114,7 +116,7 @@ Checks detection, hardware, services, the OS-check probe, every download source 
 
 ## Layout
 ```
-src/D7M.Services/      Windows: WPF host + WebView2
+src/D7M.Services/      Windows: Win32 window (Host/) hosting WebView2, bridge, tray
   Core/                catalog, installers, PHP, services, hardware, OS probe, self-test
   ui/                  shared UI: index.html, app.js, systems.js, security.js, i18n.js, app.css, fonts, icons
 src/D7M.Services.Linux/  Linux: Photino host, apt/dnf/pacman/zypper + Flathub, systemd, OS probe

@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Security.Principal;
 using System.Text.Json;
-using System.Windows;
 using D7M.Core;
+using D7M.Host;
 using Microsoft.Web.WebView2.Core;
 
 namespace D7M;
@@ -17,7 +17,7 @@ public sealed class Bridge : IDisposable
     private double _mbps;
     public static bool ResumeRequested;
 
-    public Bridge(MainWindow win, CoreWebView2 web)
+    internal Bridge(MainWindow win, CoreWebView2 web)
     {
         _win = win; _web = web;
         web.WebMessageReceived += OnMessage;
@@ -27,7 +27,7 @@ public sealed class Bridge : IDisposable
         {
             Emit("queue", InstallEngine.Snapshot().Select(JobDto));
             var live = InstallEngine.AnyLive();
-            _win.Dispatcher.InvokeAsync(() => KeepAwake.Set(live));
+            UiThread.Post(() => KeepAwake.Set(live));
         };
         InstallEngine.BatchDone += r => Emit("batch", r);
         InstallEngine.RebootScheduled += secs => Emit("reboot", new { seconds = secs });
@@ -46,14 +46,14 @@ public sealed class Bridge : IDisposable
     public void Emit(string evt, object? data)
     {
         var json = JsonSerializer.Serialize(new { evt, data }, Json.Opts);
-        _win.Dispatcher.InvokeAsync(() => { try { _web.PostWebMessageAsJson(json); } catch { } });
+        UiThread.Post(() => { try { _web.PostWebMessageAsJson(json); } catch { } });
     }
 
     private void Reply(string? id, object? data, string? error = null)
     {
         if (id == null) return;
         var json = JsonSerializer.Serialize(new { id, ok = error == null, data, error }, Json.Opts);
-        _win.Dispatcher.InvokeAsync(() => { try { _web.PostWebMessageAsJson(json); } catch { } });
+        UiThread.Post(() => { try { _web.PostWebMessageAsJson(json); } catch { } });
     }
 
     private void OnMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -69,8 +69,8 @@ public sealed class Bridge : IDisposable
             // Window commands must run on the UI thread right away.
             switch (cmd)
             {
-                case "win.min": _win.WindowState = WindowState.Minimized; Reply(id, null); return;
-                case "win.max": _win.WindowState = _win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; Reply(id, null); return;
+                case "win.min": _win.Minimize(); Reply(id, null); return;
+                case "win.max": _win.ToggleMaximize(); Reply(id, null); return;
                 case "win.close": _win.Close(); Reply(id, null); return;
             }
             var reqId = id;
@@ -101,8 +101,7 @@ public sealed class Bridge : IDisposable
                     if (!string.IsNullOrWhiteSpace(s.UpdateRepo)) Settings.Current.UpdateRepo = s.UpdateRepo.Trim();
                     Settings.Save();
                     if (themeChanged)
-                        _ = _win.Dispatcher.InvokeAsync(() => _win.Background = new System.Windows.Media.SolidColorBrush(s.Theme == "dark"
-                            ? System.Windows.Media.Color.FromRgb(0x0A, 0x0A, 0x10) : System.Windows.Media.Color.FromRgb(0xF4, 0xF3, 0xF9)));
+                        UiThread.Post(() => _win.SetTheme(s.Theme));
                     return SettingsDto();
                 }
             case "settings.token":
@@ -232,12 +231,7 @@ public sealed class Bridge : IDisposable
             case "pick.folder":
                 {
                     var start = a.TryGetProperty("start", out var st) ? st.GetString() : null;
-                    return await _win.Dispatcher.InvokeAsync(() =>
-                    {
-                        using var dlg = new System.Windows.Forms.FolderBrowserDialog { UseDescriptionForTitle = true, Description = "Choose the site folder", ShowNewFolderButton = true };
-                        if (start != null && Directory.Exists(start)) dlg.InitialDirectory = start;
-                        return dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dlg.SelectedPath : null;
-                    });
+                    return await UiThread.InvokeAsync(() => _win.PickFolder("Choose the site folder", start));
                 }
 
             // ---------- Windows tweaks ----------
@@ -251,7 +245,7 @@ public sealed class Bridge : IDisposable
             case "self.check": return await SelfUpdate.CheckAsync();
             case "self.install":
                 await SelfUpdate.InstallAsync(p => Emit("selfProgress", Math.Round(p)));
-                _ = _win.Dispatcher.InvokeAsync(_win.ExitApp);
+                UiThread.Post(_win.ExitApp);
                 return null;
 
             // ---------- misc ----------
@@ -270,7 +264,7 @@ public sealed class Bridge : IDisposable
                     if (!u.StartsWith("http://localhost", StringComparison.OrdinalIgnoreCase) && !u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) throw new Exception("Blocked URL");
                     Shell.OpenUrl(u); return null;
                 }
-            case "exit": _ = _win.Dispatcher.InvokeAsync(_win.ExitApp); return null;
+            case "exit": UiThread.Post(_win.ExitApp); return null;
         }
         throw new Exception("Unknown command " + cmd);
     }
@@ -326,7 +320,7 @@ public sealed class Bridge : IDisposable
         var total = 8.0;
         double P(int stage, double within = 1) => Math.Round((stage + within) / total * 100, 1);
 
-        Stage(0, $"D7M Services {typeof(App).Assembly.GetName().Version?.ToString(3)}", P(0, .3));
+        Stage(0, $"D7M Services {typeof(Bridge).Assembly.GetName().Version?.ToString(3)}", P(0, .3));
         Stage(0, $".NET {Environment.Version} · bundled", P(0, .6));
         try { Stage(0, "WebView2 " + CoreWebView2Environment.GetAvailableBrowserVersionString(), P(0)); } catch { }
 
@@ -417,7 +411,7 @@ public sealed class Bridge : IDisposable
             apps, hw = _hw, tools = Hardware.Recommend(_hw), drvTool = DriverAuto.For(_hw)?.Label, mbps = _mbps, online, admin,
             settings = SettingsDto(), resumed,
             svc = ServiceManager.AllStatus(),
-            version = typeof(App).Assembly.GetName().Version?.ToString(3), platform = "windows",
+            version = typeof(Bridge).Assembly.GetName().Version?.ToString(3), platform = "windows",
         };
     }
 }

@@ -53,6 +53,9 @@ public static class SelfTest
 
         try { var hw = Hardware.Scan(); report["hardware"] = hw; report["driverTools"] = Hardware.Recommend(hw); }
         catch (Exception ex) { report["hardwareError"] = ex.Message; failures++; }
+        // Windows Update's driver search (COM through `dynamic`), read-only.
+        try { report["windowsUpdateDrivers"] = (await Hardware.SearchWindowsUpdateAsync().WaitAsync(TimeSpan.FromMinutes(3))).Select(d => d.Title); }
+        catch (Exception ex) { report["windowsUpdateError"] = ex.Message; failures++; }
 
         try { report["services"] = new[] { ServiceManager.Status("apache"), ServiceManager.Status("maria") }; }
         catch (Exception ex) { report["servicesError"] = ex.Message; failures++; }

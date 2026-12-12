@@ -3,11 +3,11 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
+    <!-- No WPF or WinForms: the window is plain Win32 hosting WebView2 (Host/). -->
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
+    <LangVersion>14</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>D7M</RootNamespace>
     <AssemblyName>D7MServices</AssemblyName>
     <ApplicationIcon>Assets\d7m.ico</ApplicationIcon>
@@ -25,20 +25,37 @@
     <DebugType>embedded</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <!-- WFO0003: WPF reads DPI awareness from app.manifest, so it stays there. -->
-    <NoWarn>$(NoWarn);CA1416;WFO0003</NoWarn>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
+
+  <!-- Trimming drops the parts of .NET the app never calls (about 40 MB to 15 MB). Partial mode trims only .NET's own
+       libraries, never D7M's code, so reflection-based JSON on D7M's types keeps working. The libraries below reach
+       code through COM, `dynamic` or reflection (WMI, Windows Update, WebView2), so they are kept whole.
+       The self-test (- -selftest) must give the same report trimmed and untrimmed: see tests/trim-check.ps1. -->
+  <PropertyGroup>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Microsoft.CSharp" />
+    <TrimmerRootAssembly Include="System.Linq.Expressions" />
+    <TrimmerRootAssembly Include="System.Management" />
+    <TrimmerRootAssembly Include="System.CodeDom" />
+    <TrimmerRootAssembly Include="Microsoft.Web.WebView2.Core" />
+    <TrimmerRootDescriptor Include="TrimRoots.xml" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="System.Management" Version="10.0.16" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
     <Using Include="System.Net.Http" />
   </ItemGroup>
@@ -49,8 +66,18 @@
 
   <ItemGroup>
     <EmbeddedResource Include="ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Resource Include="Assets\d7m.ico" />
     <Compile Include="..\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <!-- Development only: dotnet build -p:D7MAsInvoker=true runs the app without the admin prompt, to try the window and UI.
+       Installs, services and system changes need admin and fail in this build. -->
+  <PropertyGroup Condition="'$(D7MAsInvoker)' == 'true'">
+    <ApplicationManifest>$(BaseIntermediateOutputPath)app.asinvoker.manifest</ApplicationManifest>
+    <!-- Its own obj folder, so an exe built with the admin manifest is never reused (or the reverse). -->
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)asinvoker\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <Target Name="D7MAsInvokerManifest" BeforeTargets="PrepareForBuild" Condition="'$(D7MAsInvoker)' == 'true'">
+    <WriteLinesToFile File="$(ApplicationManifest)" Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\app.manifest').Replace('requireAdministrator', 'asInvoker'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 
 </Project>

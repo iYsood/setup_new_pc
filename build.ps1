@@ -1,4 +1,4 @@
-# Builds D7M Services: icon + wizard art, single-file exe, installer, and the Linux build.
+# Builds D7M Services: icon + wizard art, single-file exe, installer, an ARM64 portable exe, and the Linux builds (x64 and ARM64).
 # Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-Version 1.0.0] [-LinuxOnly] [-NoLinux] [-SkipTests]
 param([string]$Version = "1.0.0", [switch]$LinuxOnly, [switch]$NoLinux, [switch]$SkipTests)
 $ErrorActionPreference = "Stop"
@@ -10,13 +10,13 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw "Unit tests failed, so nothing was published" }
 }
 
-function Build-Linux {
-    Write-Host "Publishing the Linux build (linux-x64)…"
-    $lx = "publish\$Version-linux"
+function Build-Linux([string]$Rid) {
+    Write-Host "Publishing the Linux build ($Rid)…"
+    $lx = "publish\$Version-$Rid"
     if (Test-Path $lx) { Remove-Item $lx -Recurse -Force }
-    dotnet publish src/D7M.Services.Linux -c Release -o $lx -p:Version=$Version
-    if ($LASTEXITCODE -ne 0) { throw "Linux publish failed" }
-    $name = "d7m-services-$Version-linux-x64"
+    dotnet publish src/D7M.Services.Linux -c Release -r $Rid -o $lx -p:Version=$Version
+    if ($LASTEXITCODE -ne 0) { throw "Linux publish ($Rid) failed" }
+    $name = "d7m-services-$Version-$Rid"
     $stage = "publish\$name"
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     New-Item -ItemType Directory -Force $stage, dist | Out-Null
@@ -36,7 +36,7 @@ function Build-Linux {
     finally { $env:PATH = $oldPath }
     if ($LASTEXITCODE -ne 0) { throw "tar failed" }
 }
-if ($LinuxOnly) { Build-Linux; Get-ChildItem dist | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }; return }
+if ($LinuxOnly) { Build-Linux linux-x64; Build-Linux linux-arm64; Get-ChildItem dist | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }; return }
 
 Write-Host "Generating icon and installer artwork…"
 dotnet run --project tools/IconGen -c Release -- src/D7M.Services/Assets installer
@@ -57,5 +57,13 @@ New-Item -ItemType Directory -Force dist | Out-Null
 & $iscc "/DAppVersion=$Version" installer\D7M.Services.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 Copy-Item "$out\D7MServices.exe" "dist\D7M-Services-$Version-portable.exe" -Force
-if (-not $NoLinux) { Build-Linux }
+
+Write-Host "Publishing the ARM64 portable exe…"
+$arm = "publish\$Version-arm64"
+if (Test-Path $arm) { Remove-Item $arm -Recurse -Force }
+dotnet publish src/D7M.Services -c Release -r win-arm64 -o $arm -p:Version=$Version
+if ($LASTEXITCODE -ne 0) { throw "ARM64 publish failed" }
+Copy-Item "$arm\D7MServices.exe" "dist\D7M-Services-$Version-arm64-portable.exe" -Force
+
+if (-not $NoLinux) { Build-Linux linux-x64; Build-Linux linux-arm64 }
 Get-ChildItem dist | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }

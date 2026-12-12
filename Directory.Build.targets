@@ -1,0 +1,9 @@
+<Project>
+  <!-- The WebView2 package always references its WPF and WinForms controls (also in projects that reference the app,
+       like the tests). D7M uses only WebView2.Core, so those references are dropped. -->
+  <Target Name="D7MDropWebView2UiWrappers" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf' Or '%(Filename)' == 'Microsoft.Web.WebView2.WinForms'" />
+    </ItemGroup>
+  </Target>
+</Project>
