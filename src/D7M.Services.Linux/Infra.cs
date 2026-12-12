@@ -56,7 +56,7 @@ public static class Log
     }
 }
 
-public record CustomApp(string Id, string Name);
+public record CustomApp(string Id, string Name, string? Icon = null);
 
 public class SettingsData
 {

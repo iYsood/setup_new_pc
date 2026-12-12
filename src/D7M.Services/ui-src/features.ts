@@ -1,5 +1,4 @@
 import type { Settings } from './types';
-import { T } from './i18n';
 import { $, LNX, S, act, appById, call, closeModal, defaultOptions, esc, installApps, isLive, openModal, render, renderModal, t, tf, toast } from './app';
 /* D7M Services v1.1: updates, hands-free mode, extra apps, local sites, Windows tweaks, self-update. */
 
@@ -100,24 +99,34 @@ EVENTS.selfProgress = p => { const el = $('self-status'); if (el) el.textContent
 
 // ---------------------------------------------------------------- add app (winget)
 export async function openAddApp() {
-  S.aa = { q: '', results: null, busy: false, suggested: [], added: new Set() };
+  S.aa = { q: '', results: null, busy: false, suggested: [], cat: 'all', added: new Set() };
   openModal('aa');
   try { S.aa.suggested = await call('winget.suggested'); } catch { }
   if (S.modal === 'aa') renderModal();
   setTimeout(() => $('aa-q')?.focus(), 50);
 }
+export function aaCat(c: string) { S.aa.cat = c; renderModal(); }
 MODALS.aa = () => {
-  const a = S.aa;
+  const a = S.aa, prefix = LNX() ? 'f:' : 'w:';
   const row = r => {
-    const has = S.apps.some(x => x.id === 'w:' + r.id) || a.added.has(r.id);
-    return `<div class="li"><div class="logo" style="width:36px;height:36px;font-size:18px"><i class="ti ti-package"></i></div><div class="t"><h4 style="direction:inherit">${esc(r.name)}</h4><p class="mono">${esc(r.id)}${r.version ? ' · ' + esc(r.version) : ''}</p></div>${has ? `<span class="pill ok">${t('added')}</span>` : `<button class="btn sm pri" onclick='addCustom(${JSON.stringify({ id: r.id, name: r.name }).replace(/'/g, '&#39;')})'><i class="ti ti-plus"></i>${t('add')}</button>`}</div>`;
+    const has = S.apps.some(x => x.id === prefix + r.id) || a.added.has(r.id);
+    const add = esc(JSON.stringify({ id: r.id, name: r.name, icon: r.icon }));
+    return `<div class="li"><div class="logo" style="width:36px;height:36px;font-size:18px"><i class="ti ${esc(r.icon || 'ti-package')}"></i></div><div class="t"><h4 style="direction:inherit"><bdi>${esc(r.name)}</bdi></h4><p class="mono">${esc(r.id)}${r.version ? ' · ' + esc(r.version) : ''}</p></div>${has ? `<span class="pill ok">${t('added')}</span>` : `<button class="btn sm pri" onclick="addCustom(${add})"><i class="ti ti-plus"></i>${t('add')}</button>`}</div>`;
   };
+  // The catalog comes grouped by category (apps.json); chips filter it, and "All" shows every group under its name.
+  const cats: string[] = [...new Set<string>(a.suggested.map(s => s.cat).filter(Boolean))];
+  const names = t('cat') || {};
+  const group = (c: string) => `<div class="grp">${esc(names[c] || c)}</div><div class="list" style="padding:0">${a.suggested.filter(s => s.cat === c).map(row).join('')}</div>`;
+  const chips = cats.length > 1 ? `<div class="chips" role="tablist">${['all', ...cats].map(c => `<button role="tab" aria-selected="${a.cat === c}" class="${a.cat === c ? 'on' : ''}" onclick="aaCat('${c}')">${esc(c === 'all' ? t('catAll') : names[c] || c)}</button>`).join('')}</div>` : '';
+  const catalog = !a.suggested.length ? ''
+    : !cats.length ? `<div class="grp">${t('suggested')}</div><div class="list" style="padding:0">${a.suggested.map(row).join('')}</div>`
+    : chips + (a.cat === 'all' ? cats.map(group).join('') : group(a.cat));
   return `<div class="modal" style="width:680px"><div class="m-h"><div class="logo"><i class="ti ti-plus"></i></div><div style="flex:1"><h2>${t('addT')}</h2><p>${t(LNX() ? 'addSL' : 'addS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b">
     <div class="field" style="margin-bottom:10px"><div class="in"><i class="ti ti-search" style="color:var(--faint)"></i><input id="aa-q" value="${esc(a.q)}" placeholder="${t(LNX() ? 'searchWL' : 'searchW')}" style="direction:ltr" onkeydown="if(event.key==='Enter')aaSearch(this.value)"><button class="btn sm sec" onclick="aaSearch($('aa-q').value)"><i class="ti ti-search"></i></button></div></div>
     ${a.busy ? `<div class="empty"><span class="spin"></span> ${t(LNX() ? 'searchingL' : 'searching')}</div>`
       : a.results ? (a.results.length ? `<div class="list" style="padding:0">${a.results.map(row).join('')}</div>` : `<div class="empty">${t('noResults')}</div>`)
-      : a.suggested.length ? `<div class="grp">${t('suggested')}</div><div class="list" style="padding:0">${a.suggested.map(s => row({ id: s.id, name: s.name })).join('')}</div>` : ''}
+      : catalog}
    </div></div>`;
 };
 export async function aaSearch(q) {
@@ -206,14 +215,14 @@ PAGES.tweaks = () => {
   const head = `<div class="head"><div><div class="eyebrow">${t('twEy')}</div><h1>${t('twH')}</h1><p class="lead">${t('twL')}</p></div>${S.twExplorer ? `<button class="btn sec" onclick="restartExplorer()"><i class="ti ti-refresh"></i>${t('restartExplorer')}</button>` : ''}</div>`;
   if (!S.tw) return `<div class="fade">${head}<div class="card empty"><span class="spin"></span></div></div>`;
   const groups = ['explorer', 'look', 'gaming', 'dev'];
-  const row = w => `<div class="set-row"><div class="t"><h4>${T[S.lang].tw[w.id][0]}</h4><p>${T[S.lang].tw[w.id][1]}${w.needsSignOut ? ' · ' + t('signOutNote') : ''}</p></div><button class="sw ${w.on ? 'on' : ''}" onclick="setTweak('${w.id}',${!w.on})"></button></div>`;
+  const row = w => `<div class="set-row"><div class="t"><h4>${t('tw')[w.id][0]}</h4><p>${t('tw')[w.id][1]}${w.needsSignOut ? ' · ' + t('signOutNote') : ''}</p></div><button class="sw ${w.on ? 'on' : ''}" onclick="setTweak('${w.id}',${!w.on})"></button></div>`;
   const bloat = S.bloat == null ? `<div class="empty"><span class="spin"></span></div>`
     : S.bloat.length ? `<div class="ext" style="padding:4px 0 12px">${S.bloat.map(b => `<label style="direction:inherit"><input type="checkbox" ${S.bloatSel?.has(b.id) ? 'checked' : ''} onchange="S.bloatSel[this.checked?'add':'delete']('${b.id}');render()">${esc(b.name)}</label>`).join('')}</div>
        <button class="btn sm danger" ${S.bloatSel?.size ? '' : 'disabled'} onclick="removeBloat()"><i class="ti ti-trash"></i>${tf('removeSel', S.bloatSel?.size || 0)}</button>`
     : `<div class="muted" style="font-size:13px;padding:6px 0">${t('bloatNone')}</div>`;
   return `<div class="fade">${head}
    ${S.twExplorer ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${t('explorerNote')}</span></div>` : ''}
-   ${groups.map(g => `<div class="sec-title">${T[S.lang].grp[g]}</div><div class="card set">${S.tw!.filter(w => w.group === g).map(row).join('')}</div>`).join('')}
+   ${groups.map(g => `<div class="sec-title">${t('grp')[g]}</div><div class="card set">${S.tw!.filter(w => w.group === g).map(row).join('')}</div>`).join('')}
    <div class="sec-title">${t('bloatT')}</div><p class="sec-note">${t('bloatL')}</p><div class="card" style="padding:14px 18px">${bloat}</div></div>`;
 };
 export async function setTweak(id, on) {

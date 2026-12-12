@@ -10,7 +10,7 @@
 
 - **Detects** what's already on the PC, then **downloads and installs** the rest silently from each vendor's official source, with live download and install progress.
 - **Needs nothing else installed.** One self-contained, trimmed `.exe` of about 15 MB (.NET 10 bundled, no WPF or WinForms: a plain Win32 window hosts WebView2). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing. x64 and ARM64.
-- **English (LTR) and Arabic (RTL)**, light and dark themes.
+- **Six languages**: English, Arabic (RTL), French, Spanish, Turkish and Urdu (RTL), picked from the title bar. Light and dark themes, and a light mode for older PCs.
 
 | App | Source | How |
 |---|---|---|
@@ -26,7 +26,7 @@
 | Visual Studio Community | visualstudio.microsoft.com | Workloads from Settings (default: .NET desktop + C++) |
 | Microsoft 365 Apps | Office Deployment Tool | 64-bit, languages from Settings |
 
-Plus **Composer** (`C:\composer`, on PATH, uses the active PHP) and **phpMyAdmin** (`C:\phpmyadmin`, served at `/phpmyadmin`). **Add app** puts any winget package on the list (Chrome, VS Code, 7-Zip, OBS, Docker…).
+Plus **Composer** (`C:\composer`, on PATH, uses the active PHP) and **phpMyAdmin** (`C:\phpmyadmin`, served at `/phpmyadmin`). **Add app** offers about 55 more apps in 10 categories (browsers, developer tools, chat, media, design, game stores, office, utilities, hardware info, security), and can put any other winget package on the list. On Linux the same catalog comes from Flathub. The catalog is `src/D7M.Shared/apps.json`.
 
 ### OS install check (Systems)
 Reads the firmware (UEFI or Legacy BIOS, GPT or MBR), Secure Boot, TPM, CPU, memory, disks and graphics, then checks every option against it: **Windows 11, Windows 10, Ubuntu LTS, Linux Mint, Fedora Workstation, Pop!_OS and Xubuntu**. Each gets a pass / note / fail line per requirement (for example *TPM 2.0*, *supported CPU*, *Secure Boot with an NVIDIA driver*, *kernel new enough for this GPU*) and a score. Pick what the PC is for (everyday, gaming, development, older PC) and D7M shows the best overall pick, the best Windows and the best Linux, why, an official download link, and what to do before installing (USB stick, backup, dual-boot layout, switching to UEFI, turning on TPM or virtualization). It works the same on both hosts. Try it headless with `D7MServices.exe --probe probe.json` or `d7m-services --probe`.
@@ -107,12 +107,15 @@ npm run check                              # type-check only
 ```
 Open `src/D7M.Services/ui/index.html` through `node tests/ui/serve.mjs` to see it in a browser with the mock backend.
 
+### Languages
+UI strings live in `src/D7M.Services/ui-src/locales`, one JSON file per language; English is complete and fills any gap in the others. To add a language, copy `en.json` to `<code>.json`, set its `_meta` and translate the values (see `locales/README.md`). The next build includes it, and the UI tests check it has every string with the same placeholders.
+
 ### Tests
 ```powershell
 dotnet test --solution D7M.slnx            # engine + shared unit tests (xUnit)
 cd tests/ui; npm ci; npx playwright install chromium webkit; npx playwright test
 ```
-The unit tests cover the code that edits config files: Apache `httpd.conf` PHP wiring, local-site vhosts, security options, port detection, `php.ini` defaults and `my.ini` reading. The UI tests open every page in English and Arabic against the mock backend in Chromium (WebView2) and WebKit (WebKitGTK), and fail on any script error, missing translation, sideways scrolling at the smallest window size, or unlabeled control. GitHub Actions runs both on every push and pull request. `build.ps1` runs the unit tests before it publishes (skip with `-SkipTests`).
+The unit tests cover the code that edits config files: Apache `httpd.conf` PHP wiring, local-site vhosts, security options, port detection, `php.ini` defaults and `my.ini` reading. The UI tests open every page in every language against the mock backend in Chromium (WebView2) and WebKit (WebKitGTK), and fail on any script error, missing translation, sideways scrolling at the smallest window size, or unlabeled control. GitHub Actions runs both on every push and pull request. `build.ps1` runs the unit tests before it publishes (skip with `-SkipTests`).
 
 The Windows exe is trimmed. `tests/trim-check.ps1` publishes it trimmed and untrimmed, runs `--selftest` with both and fails if their reports differ (CI runs it too). To try the real window without the admin prompt, build with `dotnet build src/D7M.Services -p:D7MAsInvoker=true`: the UI works, while installs and system changes fail without admin.
 

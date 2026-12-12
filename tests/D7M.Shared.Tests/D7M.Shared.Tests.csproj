@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\src\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\D7M.Shared\apps.json" LogicalName="apps.json" />
   </ItemGroup>
 
 </Project>

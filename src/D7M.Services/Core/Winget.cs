@@ -4,19 +4,11 @@ using System.Text.RegularExpressions;
 namespace D7M.Core;
 
 public record WingetHit(string Name, string Id, string? Version, string Source);
-public record CustomApp(string Id, string Name, string Source = "winget");
+public record CustomApp(string Id, string Name, string Source = "winget", string? Icon = null);
 
 /// <summary>Windows Package Manager: extra apps the user adds, and some driver tools.</summary>
 public static class Winget
 {
-    public static readonly List<CustomApp> Suggested = new()
-    {
-        new("Google.Chrome", "Google Chrome"), new("Microsoft.VisualStudioCode", "Visual Studio Code"), new("7zip.7zip", "7-Zip"),
-        new("RARLab.WinRAR", "WinRAR"), new("VideoLAN.VLC", "VLC media player"), new("OBSProject.OBSStudio", "OBS Studio"),
-        new("Notepad++.Notepad++", "Notepad++"), new("Postman.Postman", "Postman"), new("Docker.DockerDesktop", "Docker Desktop"),
-        new("Spotify.Spotify", "Spotify"),
-    };
-
     private static HashSet<string> _installed = new(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, string?> _versions = new(StringComparer.OrdinalIgnoreCase);
 
@@ -96,7 +88,7 @@ public static class Winget
 
     public static AppDef ToAppDef(CustomApp c) => new()
     {
-        Id = "w:" + c.Id, Name = c.Name, Icon = "ti-package", Kind = "winget", Source = c.Id, EstimateMb = 80, Custom = true,
+        Id = "w:" + c.Id, Name = c.Name, Icon = c.Icon ?? "ti-package", Kind = "winget", Source = c.Id, EstimateMb = 80, Custom = true,
         Detect = () => IsInstalled(c.Id) ? new Detected(true, VersionOf(c.Id)) : new Detected(false),
         Install = ctx => InstallAsync(c.Id, ctx),
     };

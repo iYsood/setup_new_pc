@@ -1,7 +1,7 @@
 import { logCard, queueLogUpdate, updateLog } from './vlog';
 import { MODALS, PAGES } from './features';
 import type { Settings, State } from './types';
-import { T } from './i18n';
+import { LANGS, dirOf, fmt, meta, strings } from './i18n';
 import { EVENTS, PAGE_LOAD, selfUpdateRow, updatable } from './features';
 import { rbarInner, renderRbar, secCard } from './security';
 /* D7M Services · UI. Talks to the C# backend through chrome.webview messages. */
@@ -18,8 +18,8 @@ export const S: State = {
   php: null, branches: null, pm: null, em: null, ed: null, maria: null, confirm: null,
   platform: 'windows', drv: { state: 0, wu: [], err: null }, log: [], settings: null, modal: null, mAnim: false, version: new URLSearchParams(location.search).get('v') || '', busy: {},
 };
-export const t = k => T[S.lang][k];
-export const tf = (k, ...a) => T[S.lang][k](...a);
+export const t = (k: string) => strings(S.lang)[k];
+export const tf = (k: string, ...a: unknown[]) => fmt(S.lang, strings(S.lang)[k], a);
 
 // ---------------------------------------------------------------- bridge
 // Windows: WebView2 (chrome.webview, JSON objects). Linux: Photino/WebKitGTK (window.external, JSON strings).
@@ -80,7 +80,7 @@ export function toast(msg, bad?) {
 export function upt(s) {
   if (s == null) return '—';
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
-  return S.lang === 'en' ? `${h}h ${m}m` : `${h} س ${m} د`;
+  return tf('uptHM', h, m);
 }
 export function pill(st) {
   const m = { installed: ['ok', 'installed'], missing: ['bad', 'missing'], queued: ['q', 'queued'], download: ['run', 'downloading'],
@@ -165,7 +165,7 @@ export function appCard(a) {
     extra = `<div class="meta">${a.legacy ? `<span class="pill gold"><i class="ti ti-archive"></i>Legacy</span>` : ''}${a.installed && a.latest && !a.legacy ? `<span class="tag">${esc(tf('latestV', a.latest))}</span>` : ''}</div>`;
   return `<div class="card app ${active ? 'active' : ''}" data-id="${a.id}">
     <div class="app-top"><div class="logo"><i class="ti ${a.icon}"></i></div><span class="st">${a.updatable && st === 'installed' ? `<span class="pill gold" style="margin-inline-end:6px">${t('updateAvail')}</span>` : ''}${pill(st)}</span>${a.custom && !active && st !== 'queued' ? `<button class="icon-btn tip" data-tip="${t('removeFromList')}" style="height:24px;min-width:24px;padding:0;margin-inline-start:4px" onclick="removeCustom('${a.id}')"><i class="ti ti-x" style="font-size:14px"></i></button>` : ''}</div>
-    <div style="min-width:0"><h3 title="${esc(a.name)}">${esc(a.name)}</h3><p>${esc(T[S.lang].desc[a.id] || (a.custom ? 'winget · ' + a.src : ''))}</p></div>
+    <div style="min-width:0"><h3 title="${esc(a.name)}"><bdi>${esc(a.name)}</bdi></h3><p>${esc(t('desc')[a.id] || (a.custom ? 'winget · ' + a.src : ''))}</p></div>
     ${extra}${foot}</div>`;
 }
 export function pgApps() {
@@ -175,7 +175,7 @@ export function pgApps() {
   const measured = S.mbps > 1, mbps = measured ? S.mbps : 100;
   const mins = Math.max(1, Math.round(dl * 8 / mbps / 60 + miss.length * 1.2));
   const q = S.q.trim().toLowerCase();
-  const list = S.apps.filter(a => (S.filter === 'all' || (S.filter === 'upd' ? a.updatable : S.filter === 'inst' ? a.installed : !a.installed)) && (!q || a.name.toLowerCase().includes(q) || (T[S.lang].desc[a.id] || '').toLowerCase().includes(q)));
+  const list = S.apps.filter(a => (S.filter === 'all' || (S.filter === 'upd' ? a.updatable : S.filter === 'inst' ? a.installed : !a.installed)) && (!q || a.name.toLowerCase().includes(q) || (t('desc')[a.id] || '').toLowerCase().includes(q)));
   const missNotQueued = miss.filter(a => !isLive(S.jobs[a.id]));
   const failed = S.bootErr && !S.apps.length;
   return `<div class="fade">
@@ -371,7 +371,7 @@ export function wuInstall(id) {
 export function pgPhp() {
   const head = `<div class="head"><div><div class="eyebrow">${t('phpEy')}</div><h1>${t('phpH')}</h1><p class="lead">${t('phpL')}</p></div>${S.php?.installed?.length ? `<button class="btn sec" onclick="openPhp()"><i class="ti ti-plus"></i>${t('addV')}</button>` : ''}</div>`;
   if (!S.php) return `<div class="fade">${head}${S.phpErr ? errCard(t('phpLoadFail'), S.phpErr, 'retryPhp()') : '<div class="card empty"><span class="spin"></span></div>'}</div>`;
-  const ext = S.php.external ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${esc(tf('externalPhp', S.php.external.path, S.php.external.version))}</span></div>` : '';
+  const ext = S.php.external ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${esc(tf('externalPhp', S.php.external.path, S.php.external.version ? ` (${S.php.external.version})` : ''))}</span></div>` : '';
   const j = S.jobs.php;
   if (!S.php!.installed.length) return `<div class="fade">${head}${ext}<div class="card scan"><div class="radar"><i class="ti ti-brand-php"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('phpEmptyH')}</div><div>${t('phpEmptyL')}</div>
     ${isLive(j) ? (j.state === 'active' ? `<div style="width:340px">${progHTML(j)}</div>` : pill('queued')) : `<button class="btn pri" onclick="openPhp()"><i class="ti ti-versions"></i>${t('chooseV')}</button>`}</div>${dockHTML()}</div>`;
@@ -409,9 +409,9 @@ export function pgSettings() {
   const st = S.settings || ({} as Partial<Settings>);
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('setEy')}</div><h1>${t('setH')}</h1><p class="lead">${t('setL')}</p></div></div>
   <div class="card set">
-   <div class="set-row"><div class="t"><h4>${t('language')}</h4><p>${t('languageD')}</p></div><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" onclick="setLang('en')">English · LTR</button><button class="${S.lang === 'ar' ? 'on' : ''}" onclick="setLang('ar')">العربية · RTL</button></div></div>
+   <div class="set-row"><div class="t"><h4>${t('language')}</h4><p>${t('languageD')}</p></div><div class="seg wrap">${LANGS.map(l => `<button class="${S.lang === l ? 'on' : ''}" lang="${l}" dir="${dirOf(l)}" onclick="setLang('${l}')">${esc(meta(l).name)}</button>`).join('')}</div></div>
    <div class="set-row"><div class="t"><h4>${t('theme')}</h4><p>${t('themeD')}</p></div><div class="seg"><button class="${S.theme === 'light' ? 'on' : ''}" onclick="setTheme('light')"><i class="ti ti-sun"></i>${t('light')}</button><button class="${S.theme === 'dark' ? 'on' : ''}" onclick="setTheme('dark')"><i class="ti ti-moon"></i>${t('dark')}</button></div></div>
-   <div class="set-row"><div class="t"><h4>${t('perfT')}</h4><p>${t('perfD')} ${tf('perfNow', lite())}</p></div><div class="seg">${(['auto', 'on', 'off'] as const).map(m => `<button class="${(st.lite || 'auto') === m ? 'on' : ''}" onclick="setSetting('lite','${m}')">${t('perf_' + m)}</button>`).join('')}</div></div>
+   <div class="set-row"><div class="t"><h4>${t('perfT')}</h4><p>${t('perfD')} ${t(lite() ? 'perfNowOn' : 'perfNowOff')}</p></div><div class="seg">${(['auto', 'on', 'off'] as const).map(m => `<button class="${(st.lite || 'auto') === m ? 'on' : ''}" onclick="setSetting('lite','${m}')">${t('perf_' + m)}</button>`).join('')}</div></div>
    ${LNX() ? '' : `<div class="set-row"><div class="t"><h4>${t('trayT')}</h4><p>${t('trayD')}</p></div><button class="sw ${st.trayOnClose ? 'on' : ''}" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"></button></div>`}
    ${typeof selfUpdateRow === 'function' ? selfUpdateRow() : ''}
    <div class="set-row"><div class="t"><h4>${t('replay')}</h4><p>${t('replayD')}</p></div><button class="btn sm sec" onclick="boot()"><i class="ti ti-player-play"></i>${t('replayB')}</button></div>
@@ -434,7 +434,18 @@ export function toggleList(k, v, on) {
   if (k === 'officeLangs' && l.size === 0) l.add('en-us');
   setSetting(k, [...l]);
 }
-export function setLang(l) { S.lang = l; if (S.settings) setSetting('lang', l); else render(); }
+export function setLang(l: string) { S.lang = LANGS.includes(l) ? l : 'en'; if (S.settings) setSetting('lang', S.lang); else render(); }
+/** The title bar's language menu. */
+export function toggleLangMenu(open = !$('lang-menu')) {
+  $('lang-menu')?.remove();
+  $('lang-btn').setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  const m = document.createElement('div');
+  m.id = 'lang-menu'; m.className = 'menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = LANGS.map(l => `<button role="menuitemradio" aria-checked="${l === S.lang}" class="${l === S.lang ? 'on' : ''}" lang="${l}" dir="${dirOf(l)}" onclick="toggleLangMenu(false);setLang('${l}')">${esc(meta(l).name)}<span class="mono muted">${l}</span></button>`).join('');
+  $('lang-btn').after(m);
+  m.querySelector<HTMLElement>('button.on')?.focus();
+}
 export function setTheme(x) { S.theme = x; if (S.settings) setSetting('theme', x); else render(); }
 
 // ---------------------------------------------------------------- modals
@@ -716,9 +727,9 @@ export function patchKids(from, to) {
 export const renderNav = { full: false };
 export function render() {
   const h = document.documentElement;
-  h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; h.dataset.theme = S.theme;
+  h.lang = S.lang; h.dir = dirOf(S.lang); h.dataset.theme = S.theme;
   $('search').placeholder = t('search');
-  $('lang-lbl').textContent = S.lang === 'en' ? 'ع' : 'EN';
+  $('lang-lbl').textContent = meta(S.lang).short;
   $('lang-btn').dataset.tip = t('langSwitch');
   $('theme-ic').className = 'ti ' + (S.theme === 'light' ? 'ti-moon' : 'ti-sun');
   $('theme-btn').dataset.tip = S.theme === 'light' ? t('dark') : t('light');
@@ -872,7 +883,7 @@ let bootRun = 0;
 export function onBoot(d) {
   if (!$('sp-st')) return;
   for (let i = 0; i < 8; i++) { const r = $('sp-' + i); if (r) r.className = i < d.i ? 'ok' : i === d.i ? 'now' : r.className === 'ok' ? 'ok' : ''; }
-  $('sp-st').textContent = (T[S.lang].b[d.i] || '') + '…';
+  $('sp-st').textContent = (t('b')[d.i] || '') + '…';
   $('sp-d').textContent = '> ' + d.line;
   $('sp-b').style.width = d.p + '%';
   $('sp-p').textContent = Math.round(d.p) + '%';
@@ -882,8 +893,8 @@ export async function boot() {
   S.modal = null; renderModal();
   w.classList.add('booting'); sp.classList.remove('out', 'gone');
   sp.innerHTML = `<div class="sp-in"><div class="sp-logo">${LOGO}</div><div class="sp-name">D7M</div>
-   <div class="sp-bar"><div class="sp-row"><span class="sp-stage" id="sp-st">${T[S.lang].b[0]}…</span><b id="sp-p">0%</b></div><div class="bar" style="height:6px"><i id="sp-b" style="width:0%"></i></div><div class="sp-detail" id="sp-d"></div></div>
-   <div class="sp-list">${T[S.lang].b.map((k, i) => `<div id="sp-${i}"><span class="mk"></span>${k}</div>`).join('')}</div></div>
+   <div class="sp-bar"><div class="sp-row"><span class="sp-stage" id="sp-st">${t('b')[0]}…</span><b id="sp-p">0%</b></div><div class="bar" style="height:6px"><i id="sp-b" style="width:0%"></i></div><div class="sp-detail" id="sp-d"></div></div>
+   <div class="sp-list">${t('b').map((k, i) => `<div id="sp-${i}"><span class="mk"></span>${k}</div>`).join('')}</div></div>
    <div class="sp-foot">${S.version ? `<span>v${esc(S.version)}</span><span>·</span>` : ''}<span>${t('bootFoot')}</span></div>`;
   const started = Date.now();
   try {
@@ -914,7 +925,8 @@ export async function boot() {
 
 // ---------------------------------------------------------------- wiring
 export function wire() {
-  $('lang-btn').onclick = () => setLang(S.lang === 'en' ? 'ar' : 'en');
+  $('lang-btn').onclick = () => toggleLangMenu();
+  document.addEventListener('mousedown', e => { if (!(e.target as Element).closest('#lang-menu,#lang-btn')) toggleLangMenu(false); });
   $('theme-btn').onclick = () => setTheme(S.theme === 'light' ? 'dark' : 'light');
   $('set-btn').onclick = () => go('settings');
   $('min-btn').onclick = () => call('win.min');
@@ -922,9 +934,9 @@ export function wire() {
   $('close-btn').onclick = () => {
     if (S.queue.some(j => j.state === 'active') && !S.settings?.trayOnClose) {
       S.confirm = {
-        title: S.lang === 'en' ? 'Installs are still running' : 'فيه تثبيت شغال',
-        text: S.lang === 'en' ? 'Closing D7M now stops them. Keep D7M open until the queue finishes.' : 'إغلاق D7M الحين يوقفها. خله مفتوح لين تخلص القائمة.',
-        label: S.lang === 'en' ? 'Close anyway' : 'إغلاق على أي حال',
+        title: t('closeRunT'),
+        text: t('closeRunD'),
+        label: t('closeRunB'),
         run: () => { closeModal(); call('exit'); },
       };
       return openModal('confirm');
@@ -933,6 +945,7 @@ export function wire() {
   };
   $('search').addEventListener('input', e => { S.q = (e.target as HTMLInputElement).value; if (S.page !== 'apps') { S.page = 'apps'; renderNav.full = true; } render(); $('search').focus(); });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('lang-menu')) { toggleLangMenu(false); $('lang-btn').focus(); return; }
     if (e.key === 'Escape' && S.modal) { S.modal === 'ed' ? edClose() : closeModal(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('search').focus(); }
   });
@@ -966,7 +979,7 @@ export async function start() {
     S.lang = S.settings!.lang || 'en'; S.theme = S.settings!.theme || 'light'; setPlatform(S.settings!.platform);
   } catch { }
   const h = document.documentElement;
-  h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; h.dataset.theme = S.theme;
+  h.lang = S.lang; h.dir = dirOf(S.lang); h.dataset.theme = S.theme;
   applyLite();
   boot();
 }

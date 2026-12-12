@@ -1,6 +1,5 @@
 /* D7M Services · UI entry. build.mjs bundles this into ui/app.js. */
 import * as i18n from './i18n';
-import './i18n-extra';
 import * as app from './app';
 import * as features from './features';
 import * as systems from './systems';

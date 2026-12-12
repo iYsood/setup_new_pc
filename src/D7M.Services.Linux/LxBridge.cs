@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using D7M.Core;
 using Photino.NET;
 
 namespace D7M.Linux;
@@ -110,11 +111,11 @@ public sealed class LxBridge
 
             case "os.probe": return await LxProbe.ProbeAsync();
 
-            case "winget.suggested": return LxApps.Suggested.Where(s => !Settings.Current.CustomApps.Any(c => c.Id == s.Id)).Select(s => new { id = s.Id, name = s.Name });
+            case "winget.suggested": return AppCatalog.For(linux: true).Where(x => !Settings.Current.CustomApps.Any(c => c.Id == x.Id)).Select(x => AppCatalog.Dto(x.Id, x.App));
             case "winget.search": return await LxApps.SearchFlathubAsync(Str(a, "q"));
             case "custom.add":
                 {
-                    var c = new CustomApp(Str(a, "id"), Str(a, "name"));
+                    var c = new CustomApp(Str(a, "id"), Str(a, "name"), a.TryGetProperty("icon", out var ic) && ic.GetString() is { } icon && System.Text.RegularExpressions.Regex.IsMatch(icon, "^ti-[a-z0-9-]+$") ? icon : null);
                     if (!Sh.SafeName.IsMatch(c.Id)) throw new Exception("Invalid Flathub id");
                     if (!Settings.Current.CustomApps.Any(x => x.Id == c.Id)) Settings.Current.CustomApps.Add(c);
                     Settings.Save();
