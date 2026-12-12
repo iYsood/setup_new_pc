@@ -40,6 +40,11 @@ jobs:
           $j = Get-Content $out -Raw | ConvertFrom-Json
           if (-not $j.platform) { throw "probe.json has no platform" }
           Get-Content $out -Raw
+      - name: Trimmed build behaves like the untrimmed one
+        shell: pwsh
+        run: ./tests/trim-check.ps1
+      - name: ARM64 build
+        run: dotnet publish src/D7M.Services -c Release -r win-arm64 -o publish/arm64
 
   linux:
     name: Linux app + shared tests
@@ -53,6 +58,8 @@ jobs:
         run: dotnet build src/D7M.Services.Linux -c Release
       - name: Shared tests
         run: dotnet test --project tests/D7M.Shared.Tests -c Release
+      - name: ARM64 build
+        run: dotnet publish src/D7M.Services.Linux -c Release -r linux-arm64 -o publish/arm64
       - name: Probe this PC (headless smoke test)
         run: |
           src/D7M.Services.Linux/bin/Release/net10.0/linux-x64/d7m-services --probe "$RUNNER_TEMP/probe.json"

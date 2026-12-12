@@ -126,9 +126,15 @@ public static class SingleInstance
 
     public static void SignalExisting()
     {
+        // This copy was just started by the user, so it may hand the foreground to the running copy;
+        // without this, Windows only flashes the running copy's taskbar button.
+        AllowSetForegroundWindow(-1 /* ASFW_ANY */);
         try { using var c = new NamedPipeClientStream(".", Name, PipeDirection.Out); c.Connect(1500); }
         catch { }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 }
 
 public static class Shell

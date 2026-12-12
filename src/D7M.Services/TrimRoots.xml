@@ -1,0 +1,7 @@
+<!-- Kept whole when trimming. `dynamic` calls into COM (Windows Update) walk these interfaces' vtables, so trimming
+     any of their methods shifts the slots and crashes the app. tests/trim-check.ps1 catches this. -->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <namespace fullname="System.Runtime.InteropServices.ComTypes" preserve="all" />
+  </assembly>
+</linker>

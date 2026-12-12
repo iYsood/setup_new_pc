@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs D7M Services for the current user (no root needed) and its runtime libraries (asks for sudo).
-# Usage: ./install.sh            (run from the extracted d7m-services-<version>-linux-x64 folder)
+# Usage: ./install.sh            (run from the extracted d7m-services-<version>-linux-x64 or -linux-arm64 folder)
 #        ./install.sh --uninstall
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
