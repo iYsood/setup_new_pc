@@ -98,6 +98,7 @@ public sealed class Bridge : IDisposable
                     var themeChanged = s.Theme != Settings.Current.Theme;
                     Settings.Current.Lang = s.Lang; Settings.Current.Theme = s.Theme; Settings.Current.TrayOnClose = s.TrayOnClose;
                     Settings.Current.VsWorkloads = s.VsWorkloads; Settings.Current.OfficeLangs = s.OfficeLangs; Settings.Current.ShowSplash = s.ShowSplash;
+                    Settings.Current.Lite = SettingsData.LiteMode(s.Lite);
                     if (!string.IsNullOrWhiteSpace(s.UpdateRepo)) Settings.Current.UpdateRepo = s.UpdateRepo.Trim();
                     Settings.Save();
                     if (themeChanged)
@@ -309,7 +310,7 @@ public sealed class Bridge : IDisposable
     private static object SettingsDto()
     {
         var s = Settings.Current;
-        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current, platform = "windows" };
+        return new { s.Lang, s.Theme, s.TrayOnClose, s.VsWorkloads, s.OfficeLangs, s.ShowSplash, s.Lite, s.UpdateRepo, hasToken = !string.IsNullOrEmpty(s.GitHubToken), version = SelfUpdate.Current, platform = "windows" };
     }
 
     // ---------- startup checks ----------

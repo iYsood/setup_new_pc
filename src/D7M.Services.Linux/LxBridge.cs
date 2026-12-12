@@ -73,6 +73,7 @@ public sealed class LxBridge
             case "settings.set":
                 Settings.Current.Lang = a.TryGetProperty("lang", out var l) ? l.GetString() ?? "en" : Settings.Current.Lang;
                 Settings.Current.Theme = a.TryGetProperty("theme", out var t) ? t.GetString() ?? "light" : Settings.Current.Theme;
+                if (a.TryGetProperty("lite", out var lite)) Settings.Current.Lite = lite.GetString() is "on" or "off" ? lite.GetString()! : "auto";
                 Settings.Save();
                 return SettingsDto();
             case "apps": return await Task.WhenAll(LxApps.All().Select(AppDto));
@@ -170,7 +171,7 @@ public sealed class LxBridge
     private static object SettingsDto()
     {
         var s = Settings.Current;
-        return new { s.Lang, s.Theme, trayOnClose = false, s.ShowSplash, s.UpdateRepo, hasToken = false, version = Program.Version, platform = "linux" };
+        return new { s.Lang, s.Theme, trayOnClose = false, s.ShowSplash, s.Lite, s.UpdateRepo, hasToken = false, version = Program.Version, platform = "linux" };
     }
 
     private static async Task<object> SelfCheckAsync()

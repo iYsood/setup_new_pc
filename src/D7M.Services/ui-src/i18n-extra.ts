@@ -1,3 +1,4 @@
+import { T } from './i18n';
 // Strings for v1.1 features. Merged into T.
 Object.assign(T.en, {
   phpLoadFail: "Couldn't read the installed PHP versions.", bootLoadFail: "Couldn't check which apps are installed.",
@@ -123,4 +124,16 @@ Object.assign(T.ar, {
   pmaApacheDown: 'Apache موقف، فما تقدر توصل لـ phpMyAdmin.',
   pmaLocal: 'يفتح من هذا الجهاز فقط (Require local).',
   pmaSaved: 'تم الحفظ. phpMyAdmin يقرأ config.inc.php مع كل تحميل للصفحة، حدّث الصفحة في المتصفح.',
+});
+
+// Settings > Performance (light mode).
+Object.assign(T.en, {
+  perfT: 'Performance', perfD: 'Light mode turns off animations and blur and refreshes less often, so D7M stays smooth on older PCs.',
+  perf_auto: 'Auto', perf_on: 'Light', perf_off: 'Full',
+  perfNow: (on: boolean) => on ? 'Light mode is on now.' : 'Light mode is off now.',
+});
+Object.assign(T.ar, {
+  perfT: 'الأداء', perfD: 'الوضع الخفيف يوقف الحركات والتمويه ويحدّث أقل، عشان يظل D7M سلس على الأجهزة القديمة.',
+  perf_auto: 'تلقائي', perf_on: 'خفيف', perf_off: 'كامل',
+  perfNow: (on: boolean) => on ? 'الوضع الخفيف شغال الحين.' : 'الوضع الخفيف مطفي الحين.',
 });

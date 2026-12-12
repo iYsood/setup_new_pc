@@ -1,20 +1,22 @@
-'use strict';
+import type { Settings } from './types';
+import { T } from './i18n';
+import { $, LNX, S, act, appById, call, closeModal, defaultOptions, esc, installApps, isLive, openModal, render, renderModal, t, tf, toast } from './app';
 /* D7M Services v1.1: updates, hands-free mode, extra apps, local sites, Windows tweaks, self-update. */
 
-window.PAGES = {};
-window.MODALS = {};
-window.EVENTS = {};
-window.PAGE_LOAD = {};
+export const PAGES: Record<string, any> = {};
+export const MODALS: Record<string, any> = {};
+export const EVENTS: Record<string, any> = {};
+export const PAGE_LOAD: Record<string, any> = {};
 
 // ---------------------------------------------------------------- updates
-const updatable = () => S.apps.filter(a => a.updatable && !isLive(S.jobs[a.id]));
-function updateAll() {
+export const updatable = () => S.apps.filter(a => a.updatable && !isLive(S.jobs[a.id]));
+export function updateAll() {
   const ids = updatable().map(a => a.id);
   if (ids.length) installApps(ids, {});
 }
 
 // ---------------------------------------------------------------- hands-free
-function openHandsFree() {
+export function openHandsFree() {
   const miss = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id]));
   S.hf = { reboot: true, updates: true, drivers: true, pw: '', pw2: '', show: false, err: '', needPw: miss.some(a => a.id === 'maria') };
   openModal('hf');
@@ -25,7 +27,7 @@ MODALS.hf = () => {
   const drv = h.drivers ? hfDriverJobs() : [], total = items.length + drv.length;
   return `<div class="modal" style="width:620px"><div class="m-h"><div class="logo"><i class="ti ti-robot"></i></div><div style="flex:1"><h2>${t('hfT')}</h2><p>${t('hfS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b">
-    ${total ? `<div class="cores" style="margin-bottom:16px">${[...drv.map(d => ({ icon: d.icon, name: d.label })), ...items].map(a => `<span class="tag" style="font-size:12px;padding:4px 9px;display:inline-flex;gap:6px;align-items:center"><i class="ti ${a.icon}" style="font-size:14px"></i>${esc(a.name)}${a.installed ? ` <span style="color:var(--primary)">↑</span>` : ''}</span>`).join('')}</div>` : `<div class="empty">${t('hfNothing')}</div>`}
+    ${total ? `<div class="cores" style="margin-bottom:16px">${[...drv.map(d => ({ icon: d.icon, name: d.label, installed: false })), ...items].map(a => `<span class="tag" style="font-size:12px;padding:4px 9px;display:inline-flex;gap:6px;align-items:center"><i class="ti ${a.icon}" style="font-size:14px"></i>${esc(a.name)}${a.installed ? ` <span style="color:var(--primary)">↑</span>` : ''}</span>`).join('')}</div>` : `<div class="empty">${t('hfNothing')}</div>`}
     <label class="hf-opt"><input type="checkbox" ${h.drivers ? 'checked' : ''} onchange="S.hf.drivers=this.checked;renderModal()"><span>${S.drvTool ? tf('hfDrivers', `<bdi>${esc(S.drvTool)}</bdi>`) : t('hfDriversWu')}</span></label>
     ${ups.length ? `<label class="hf-opt"><input type="checkbox" ${h.updates ? 'checked' : ''} onchange="S.hf.updates=this.checked;renderModal()">${tf('hfUpdates', ups.length)}</label>` : ''}
     <label class="hf-opt"><input type="checkbox" ${h.reboot ? 'checked' : ''} onchange="S.hf.reboot=this.checked">${t('hfReboot')}</label>
@@ -39,13 +41,13 @@ MODALS.hf = () => {
    <div class="m-f"><span class="sum"><b>${tf('hfItems', total)}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" ${total ? '' : 'disabled'} onclick="hfStart()"><i class="ti ti-player-play"></i>${t('hfStart')}</button></div></div>`;
 };
 // Driver jobs hands-free adds before the apps; the backend builds the same two (Bridge "install").
-function hfDriverJobs() {
-  const list = [];
+export function hfDriverJobs() {
+  const list: { key: string; kind: string; label: string; icon: string }[] = [];
   if (S.drvTool) list.push({ key: 'drv-vendor', kind: 'vendor', label: S.drvTool, icon: 'ti-device-laptop' });
   list.push({ key: 'drv-wu', kind: 'wuall', label: t('hfDrvWu'), icon: 'ti-brand-windows' });
   return list.filter(d => !isLive(S.jobs[d.key]));
 }
-function hfStart() {
+export function hfStart() {
   const h = S.hf;
   const miss = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id])).map(a => a.id);
   const ids = [...miss, ...(h.updates ? updatable().map(a => a.id) : [])];
@@ -79,7 +81,7 @@ EVENTS.reboot = d => {
 MODALS.rb = () => `<div class="modal" style="width:500px"><div class="m-h"><div class="logo"><i class="ti ti-rotate-clockwise-2" style="color:var(--warn)"></i></div><div style="flex:1"><h2>${t('rbT')}</h2><p>${tf('rbS', `<b id="rb-left">${S.rb.left}</b>`)}</p></div></div>
   <div class="m-b"><div class="bar"><i id="rb-bar" style="width:100%;transition:width 1s linear"></i></div></div>
   <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="rbCancel()">${t('rbCancel')}</button><button class="btn pri" onclick="act(()=>call('reboot.now'))"><i class="ti ti-rotate-clockwise-2"></i>${t('rbNow')}</button></div></div>`;
-function rbCancel() { S.rb = null; clearInterval(S.rbTimer); closeModal(); act(() => call('reboot.cancel')); }
+export function rbCancel() { S.rb = null; clearInterval(S.rbTimer); closeModal(); act(() => call('reboot.cancel')); }
 
 // report at the end of a batch
 EVENTS.batch = r => {
@@ -88,7 +90,7 @@ EVENTS.batch = r => {
 };
 MODALS.report = () => {
   const r = S.report, ok = r.items.filter(i => i.state === 'done').length, fail = r.items.filter(i => i.state === 'failed').length;
-  const mins = Math.max(1, Math.round((new Date(r.ended) - new Date(r.started)) / 60000));
+  const mins = Math.max(1, Math.round((+new Date(r.ended) - +new Date(r.started)) / 60000));
   const row = i => `<div class="li"><div class="logo" style="width:34px;height:34px;font-size:17px;color:${i.state === 'done' ? 'var(--ok)' : i.state === 'failed' ? 'var(--bad)' : 'var(--muted)'}"><i class="ti ${i.state === 'done' ? 'ti-circle-check' : i.state === 'failed' ? 'ti-alert-circle' : 'ti-player-pause'}"></i></div><div class="t"><h4 style="direction:inherit">${esc(i.label)}</h4>${i.error ? `<p style="color:var(--bad);white-space:normal;user-select:text">${esc(i.error)}</p>` : ''}</div><span class="mono muted" style="font-size:12px">${i.seconds >= 60 ? Math.round(i.seconds / 60) + ' ' + t('min') : i.seconds + t('sec')}</span></div>`;
   return `<div class="modal" style="width:640px"><div class="m-h"><div class="logo"><i class="ti ti-file-report"></i></div><div style="flex:1"><h2>${t('repT')}</h2><p>${tf('repS', ok, fail, mins)}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b"><div class="list" style="padding:0">${r.items.map(row).join('')}</div></div>
@@ -97,7 +99,7 @@ MODALS.report = () => {
 EVENTS.selfProgress = p => { const el = $('self-status'); if (el) el.textContent = tf('selfDl', p); };
 
 // ---------------------------------------------------------------- add app (winget)
-async function openAddApp() {
+export async function openAddApp() {
   S.aa = { q: '', results: null, busy: false, suggested: [], added: new Set() };
   openModal('aa');
   try { S.aa.suggested = await call('winget.suggested'); } catch { }
@@ -118,19 +120,19 @@ MODALS.aa = () => {
       : a.suggested.length ? `<div class="grp">${t('suggested')}</div><div class="list" style="padding:0">${a.suggested.map(s => row({ id: s.id, name: s.name })).join('')}</div>` : ''}
    </div></div>`;
 };
-async function aaSearch(q) {
+export async function aaSearch(q) {
   S.aa.q = q; S.aa.busy = true; renderModal();
   try { S.aa.results = await call('winget.search', { q }); } catch (e) { toast(e.message, true); S.aa.results = []; }
   S.aa.busy = false; if (S.modal === 'aa') renderModal();
 }
-async function addCustom(r) {
+export async function addCustom(r) {
   try {
     const dto = await call('custom.add', r);
     if (!S.apps.some(a => a.id === dto.id)) S.apps.push(dto);
     S.aa.added.add(r.id); renderModal(); render();
   } catch (e) { toast(e.message, true); }
 }
-async function removeCustom(id) {
+export async function removeCustom(id) {
   await act(() => call('custom.remove', { id }));
   S.apps = S.apps.filter(a => a.id !== id); render();
 }
@@ -141,7 +143,7 @@ PAGES.sites = () => {
   const head = `<div class="head"><div><div class="eyebrow">${t('sitesEy')}</div><h1>${t('sitesH')}</h1><p class="lead">${t('sitesL')}</p></div>${S.sites?.apache ? `<button class="btn pri" onclick="openSite()"><i class="ti ti-plus"></i>${t('newSite')}</button>` : ''}</div>`;
   if (!S.sites) return `<div class="fade">${head}<div class="card empty"><span class="spin"></span></div></div>`;
   if (!S.sites.apache) return `<div class="fade">${head}<div class="card scan"><div class="radar"><i class="ti ti-world-www"></i></div><div>${t('needApache')}</div><button class="btn pri" onclick="startApp('apache')"><i class="ti ti-download"></i>${t('install')} Apache</button></div></div>`;
-  if (!S.sites.sites.length) return `<div class="fade">${head}<div class="card scan"><div class="radar"><i class="ti ti-world-www"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('sitesEmpty')}</div><div>${t('sitesEmptyL')}</div><button class="btn pri" onclick="openSite()"><i class="ti ti-plus"></i>${t('newSite')}</button></div></div>`;
+  if (!S.sites!.sites.length) return `<div class="fade">${head}<div class="card scan"><div class="radar"><i class="ti ti-world-www"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('sitesEmpty')}</div><div>${t('sitesEmptyL')}</div><button class="btn pri" onclick="openSite()"><i class="ti ti-plus"></i>${t('newSite')}</button></div></div>`;
   const busy = S.busy.site;
   const row = s => `<div class="li"><div class="logo"><i class="ti ${s.https ? 'ti-shield-lock' : 'ti-world-www'}" style="${s.https ? 'color:var(--ok)' : ''}"></i></div>
     <div class="t"><h4><a href="#" onclick="openUrl('${esc(s.url)}');return false" style="color:var(--text);text-decoration:none">${esc(s.name)}</a> ${busy === s.name ? '<span class="spin"></span>' : ''}</h4><p class="mono" title="${esc(s.docRoot)}">${esc(s.docRoot)}${s.docRoot !== s.root ? ' · ' + t('publicNote') : ''}${s.rootExists ? '' : ` · <span style="color:var(--bad)">${t('folderMissing')}</span>`}</p></div>
@@ -149,9 +151,9 @@ PAGES.sites = () => {
     <button class="icon-btn tip" data-tip="${esc(s.url)}" onclick="openUrl('${esc(s.url)}')"><i class="ti ti-external-link"></i></button>
     <button class="icon-btn tip" data-tip="${esc(s.root)}" onclick="openFolder(${JSON.stringify(s.root).replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i></button>
     <button class="icon-btn tip" data-tip="${t('remove')}" onclick="siteRemove('${esc(s.name)}')"><i class="ti ti-trash"></i></button></div>`;
-  return `<div class="fade">${head}<div class="card list">${S.sites.sites.map(row).join('')}</div></div>`;
+  return `<div class="fade">${head}<div class="card list">${S.sites!.sites.map(row).join('')}</div></div>`;
 };
-function openSite() { S.ns = { name: '', root: '', https: false, err: '', busy: false }; openModal('site'); setTimeout(() => $('ns-name')?.focus(), 50); }
+export function openSite() { S.ns = { name: '', root: '', https: false, err: '', busy: false }; openModal('site'); setTimeout(() => $('ns-name')?.focus(), 50); }
 MODALS.site = () => {
   const n = S.ns;
   return `<div class="modal" style="width:560px"><div class="m-h"><div class="logo"><i class="ti ti-world-www"></i></div><div style="flex:1"><h2>${t('newSite')}</h2><p>${t('sitesL')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
@@ -164,30 +166,30 @@ MODALS.site = () => {
    </div>
    <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" ${n.busy ? 'disabled' : ''} onclick="siteCreate()">${n.busy ? '<span class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span>' : '<i class="ti ti-plus"></i>'}${t('create')}</button></div></div>`;
 };
-async function pickFolder() {
+export async function pickFolder() {
   try { const p = await call('pick.folder', { start: S.ns.root || 'C:\\' }); if (p) { S.ns.root = p; renderModal(); } } catch (e) { toast(e.message, true); }
 }
-async function siteCreate() {
+export async function siteCreate() {
   const n = S.ns;
   let name = n.name.trim().toLowerCase();
   if (name && !name.includes('.')) name += '.test';
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(name)) { n.err = t('nameErr'); $('ns-err').textContent = n.err; return; }
   n.busy = true; renderModal();
   try {
-    S.sites.sites = await call('sites.add', { name, root: n.root || null, https: n.https });
+    S.sites!.sites = await call('sites.add', { name, root: n.root || null, https: n.https });
     closeModal(); toast(name); render();
   } catch (e) { n.busy = false; n.err = e.message; renderModal(); }
 }
-async function siteHttps(name, on) {
+export async function siteHttps(name, on) {
   S.busy.site = name; render();
-  try { S.sites.sites = await call('sites.https', { name, on }); } catch (e) { toast(e.message, true); }
+  try { S.sites!.sites = await call('sites.https', { name, on }); } catch (e) { toast(e.message, true); }
   S.busy.site = null; render();
 }
-function siteRemove(name) {
+export function siteRemove(name) {
   S.confirm = { title: tf('delSite', name), text: t('delSiteS'), label: t('remove') };
   S.confirm.run = async () => {
     closeModal(); S.busy.site = name; render();
-    try { S.sites.sites = await call('sites.remove', { name }); } catch (e) { toast(e.message, true); }
+    try { S.sites!.sites = await call('sites.remove', { name }); } catch (e) { toast(e.message, true); }
     S.busy.site = null; render();
   };
   openModal('confirm');
@@ -211,18 +213,18 @@ PAGES.tweaks = () => {
     : `<div class="muted" style="font-size:13px;padding:6px 0">${t('bloatNone')}</div>`;
   return `<div class="fade">${head}
    ${S.twExplorer ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${t('explorerNote')}</span></div>` : ''}
-   ${groups.map(g => `<div class="sec-title">${T[S.lang].grp[g]}</div><div class="card set">${S.tw.filter(w => w.group === g).map(row).join('')}</div>`).join('')}
+   ${groups.map(g => `<div class="sec-title">${T[S.lang].grp[g]}</div><div class="card set">${S.tw!.filter(w => w.group === g).map(row).join('')}</div>`).join('')}
    <div class="sec-title">${t('bloatT')}</div><p class="sec-note">${t('bloatL')}</p><div class="card" style="padding:14px 18px">${bloat}</div></div>`;
 };
-async function setTweak(id, on) {
+export async function setTweak(id, on) {
   try {
     S.tw = await call('tweaks.set', { id, on });
-    if (S.tw.find(w => w.id === id)?.needsExplorer) S.twExplorer = true;
+    if (S.tw!.find(w => w.id === id)?.needsExplorer) S.twExplorer = true;
   } catch (e) { toast(e.message, true); }
   render();
 }
-async function restartExplorer() { await act(() => call('explorer.restart')); S.twExplorer = false; render(); }
-function removeBloat() {
+export async function restartExplorer() { await act(() => call('explorer.restart')); S.twExplorer = false; render(); }
+export function removeBloat() {
   const ids = [...S.bloatSel];
   S.confirm = { title: tf('bloatAsk', ids.length), text: t('bloatAskS'), label: t('remove') };
   S.confirm.run = async () => {
@@ -234,8 +236,8 @@ function removeBloat() {
 }
 
 // ---------------------------------------------------------------- settings: D7M updates
-function selfUpdateRow() {
-  const u = S.self || {}, st = S.settings || {};
+export function selfUpdateRow() {
+  const u = S.self || {}, st = S.settings || ({} as Partial<Settings>);
   let status = '';
   if (u.busy) status = `<span class="spin"></span> ${t('checking')}`;
   else if (u.info?.error === 'private' && !st.hasToken) status = t('privateRepo');
@@ -247,16 +249,16 @@ function selfUpdateRow() {
     ${u.info?.available ? `<button class="btn sm pri" onclick="selfInstall()"><i class="ti ti-arrow-up-circle"></i>${t('installUpd')}</button>` : `<button class="btn sm sec" onclick="selfCheck()"><i class="ti ti-refresh"></i>${t('check')}</button>`}</div>
     ${needToken ? `<div class="field" style="margin:12px 0 0"><div class="in"><i class="ti ti-key" style="color:var(--faint)"></i><input id="gh-token" type="password" placeholder="${t('tokenPh')}" style="direction:ltr"><button class="btn sm sec" onclick="saveToken()">${t('saveToken')}</button></div></div>` : ''}</div>`;
 }
-async function selfCheck() {
+export async function selfCheck() {
   S.self = { busy: true }; render();
   try { S.self = { info: await call('self.check') }; } catch (e) { S.self = { info: { error: e.message } }; }
   render();
 }
-async function selfInstall() {
+export async function selfInstall() {
   const el = $('self-status'); if (el) el.textContent = tf('selfDl', 0);
   await act(() => call('self.install'));
 }
-async function saveToken() {
+export async function saveToken() {
   const v = $('gh-token').value.trim();
   if (!v) return;
   try { S.settings = await call('settings.token', { token: v }); toast(t('tokenSaved')); selfCheck(); } catch (e) { toast(e.message, true); }

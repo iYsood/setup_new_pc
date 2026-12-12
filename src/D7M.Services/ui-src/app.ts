@@ -1,77 +1,94 @@
-'use strict';
+import { logCard, queueLogUpdate, updateLog } from './vlog';
+import { MODALS, PAGES } from './features';
+import type { Settings, State } from './types';
+import { T } from './i18n';
+import { EVENTS, PAGE_LOAD, selfUpdateRow, updatable } from './features';
+import { rbarInner, renderRbar, secCard } from './security';
 /* D7M Services · UI. Talks to the C# backend through chrome.webview messages. */
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const LOGO = `<svg viewBox="0 0 64 64"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="#6A4CFF"/><path d="M32 7.6 53 19.8v24.4L32 56.4 11 44.2V19.8Z" fill="none" stroke="#fff" stroke-opacity=".22"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="#6A4CFF"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg>`;
+// Elements the UI looks up by id. Typed as an input so .value and .disabled read simply; callers check for null where the element may be absent.
+export const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+export const LOGO = `<svg viewBox="0 0 64 64"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="#6A4CFF"/><path d="M32 7.6 53 19.8v24.4L32 56.4 11 44.2V19.8Z" fill="none" stroke="#fff" stroke-opacity=".22"/><path fill="#fff" fill-rule="evenodd" d="M19 18h14c8.8 0 14 5.8 14 14s-5.2 14-14 14H19Zm7 6v16h6.5c4.6 0 7.5-3.1 7.5-8s-2.9-8-7.5-8Z"/><path d="M41 12h5L29 52h-5Z" fill="#6A4CFF"/><path d="M43 12h3L29 52h-3Z" fill="#E7C77B" fill-opacity=".9"/></svg>`;
 
-const S = {
+export const S: State = {
   lang: 'en', theme: 'light', page: 'apps', filter: 'all', q: '',
   apps: [], jobs: {}, queue: [], hw: null, tools: [], mbps: 0, online: true, admin: true, svc: [], svcAt: Date.now(),
   php: null, branches: null, pm: null, em: null, ed: null, maria: null, confirm: null,
   platform: 'windows', drv: { state: 0, wu: [], err: null }, log: [], settings: null, modal: null, mAnim: false, version: new URLSearchParams(location.search).get('v') || '', busy: {},
 };
-const t = k => T[S.lang][k];
-const tf = (k, ...a) => T[S.lang][k](...a);
+export const t = k => T[S.lang][k];
+export const tf = (k, ...a) => T[S.lang][k](...a);
 
 // ---------------------------------------------------------------- bridge
 // Windows: WebView2 (chrome.webview, JSON objects). Linux: Photino/WebKitGTK (window.external, JSON strings).
-const wv2 = !!(window.chrome && window.chrome.webview);
-const photino = !wv2 && !!(window.external && typeof window.external.sendMessage === 'function');
-const hasHost = wv2 || photino;
-const pending = new Map();
+export const wv2 = !!(window.chrome && window.chrome.webview);
+export const photino = !wv2 && !!(window.external && typeof window.external.sendMessage === 'function');
+export const hasHost = wv2 || photino;
+export const pending = new Map();
 let seq = 0;
-function call(cmd, args) {
-  if (!hasHost) return window.Mock ? Mock.call(cmd, args || {}) : Promise.reject(new Error('No host'));
+export function call(cmd: string, args?: object): Promise<any> {
+  if (!hasHost) return window.Mock ? window.Mock.call(cmd, args || {}) : Promise.reject(new Error('No host'));
   return new Promise((res, rej) => {
     const id = 'm' + (++seq);
     pending.set(id, { res, rej });
     const msg = { id, cmd, args: args || {} };
-    wv2 ? chrome.webview.postMessage(msg) : window.external.sendMessage(JSON.stringify(msg));
+    wv2 ? window.chrome!.webview!.postMessage(msg) : window.external.sendMessage!(JSON.stringify(msg));
   });
 }
-function onHostMessage(m) {
+export function onHostMessage(m) {
   if (m.id && pending.has(m.id)) {
     const p = pending.get(m.id); pending.delete(m.id);
     m.ok ? p.res(m.data) : p.rej(new Error(m.error || 'Failed'));
   } else if (m.evt) onEvent(m.evt, m.data);
 }
-if (wv2) chrome.webview.addEventListener('message', e => onHostMessage(e.data));
-if (photino) window.external.receiveMessage(s => { try { onHostMessage(JSON.parse(s)); } catch { } });
-const LNX = () => S.platform === 'linux';
-function setPlatform(p) { if (p) { S.platform = p; document.documentElement.dataset.platform = p; } }
-async function act(fn, errPrefix) {
+if (wv2) window.chrome!.webview!.addEventListener('message', e => onHostMessage(e.data));
+if (photino) window.external.receiveMessage!(s => { try { onHostMessage(JSON.parse(s)); } catch { } });
+export const LNX = () => S.platform === 'linux';
+
+// ---------------------------------------------------------------- light mode
+/** True when this PC looks weak: 4 or fewer CPU threads, or 4 GB of memory or less (Chromium reports memory, WebKit doesn't). */
+export function weakPc(): boolean {
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  return (navigator.hardwareConcurrency || 8) <= 4 || (mem !== undefined && mem <= 4);
+}
+/** Light mode drops transitions, decorative motion and blur, and polls the host less often. */
+export const lite = () => S.settings?.lite === 'on' || ((S.settings?.lite ?? 'auto') === 'auto' && weakPc());
+export function applyLite() { document.documentElement.toggleAttribute('data-lite', lite()); }
+export function setPlatform(p) { if (p) { S.platform = p; document.documentElement.dataset.platform = p; } }
+export async function act(fn, errPrefix?) {
   try { return await fn(); }
   catch (e) { toast((errPrefix ? errPrefix + ': ' : '') + e.message, true); }
 }
 
 // ---------------------------------------------------------------- helpers
-const fmtMb = mb => mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : Math.max(1, Math.round(mb)) + ' MB';
-const fmtB = b => fmtMb(b / 1048576);
-const appById = id => S.apps.find(a => a.id === id);
-const isLive = j => j && (j.state === 'queued' || j.state === 'active');
-function toast(msg, bad) {
+export const fmtMb = mb => mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : Math.max(1, Math.round(mb)) + ' MB';
+export const fmtB = b => fmtMb(b / 1048576);
+export const appById = id => S.apps.find(a => a.id === id);
+export const isLive = j => j && (j.state === 'queued' || j.state === 'active');
+let toastTimer = 0;
+export function toast(msg, bad?) {
   const e = $('toast');
   $('toast-t').textContent = msg;
   $('toast-ic').className = 'ti ' + (bad ? 'ti-alert-circle' : 'ti-circle-check');
   $('toast-ic').style.color = bad ? 'var(--bad)' : 'var(--ok)';
   e.classList.add('show');
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => e.classList.remove('show'), bad ? 5000 : 2600);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => e.classList.remove('show'), bad ? 5000 : 2600);
 }
-function upt(s) {
+export function upt(s) {
   if (s == null) return '—';
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
   return S.lang === 'en' ? `${h}h ${m}m` : `${h} س ${m} د`;
 }
-function pill(st) {
+export function pill(st) {
   const m = { installed: ['ok', 'installed'], missing: ['bad', 'missing'], queued: ['q', 'queued'], download: ['run', 'downloading'],
     install: ['run', 'installing'], pkg: ['run', 'pkgPh'], failed: ['fail', 'failed'], running: ['ok', 'running'], stopped: ['bad', 'stopped'] };
   const [c, k] = m[st] || m.missing;
   return `<span class="pill ${c}">${t(k)}</span>`;
 }
-function jobState(key, installed) {
+export function jobState(key, installed) {
   const j = S.jobs[key];
   if (j && j.state === 'queued') return 'queued';
   if (j && j.state === 'active') return j.phase;
@@ -79,8 +96,8 @@ function jobState(key, installed) {
   return installed ? 'installed' : 'missing';
 }
 // winget tools, native packages and hands-free driver jobs report only an install phase
-const ONE_STEP = ['winget', 'native', 'vendor', 'wuall'];
-function jobFrac(j) {
+export const ONE_STEP = ['winget', 'native', 'vendor', 'wuall'];
+export function jobFrac(j) {
   const w = j.kind === 'pkgs' ? { pkg: [0, 1] } : ONE_STEP.includes(j.kind) ? { download: [0, 0], install: [0, 1] }
     : j.kind === 'wu' ? { download: [0, .3], install: [.3, .7] }
     : j.hasPkgs ? { download: [0, .5], install: [.5, .3], pkg: [.8, .2] } : { download: [0, .6], install: [.6, .4] };
@@ -89,7 +106,7 @@ function jobFrac(j) {
 }
 
 // ---------------------------------------------------------------- progress block
-function progHTML(j) {
+export function progHTML(j) {
   const ph = j.phase, p = Math.floor(Math.min(j.p, 100));
   let row;
   if (ph === 'download') {
@@ -114,7 +131,7 @@ function progHTML(j) {
     <div class="steps">${steps}</div>
   </div>`;
 }
-function dockHTML() {
+export function dockHTML() {
   const q = S.queue;
   if (!q.some(isLive)) return '';
   const total = q.length, done = q.filter(j => !isLive(j)).length, active = q.find(j => j.state === 'active');
@@ -123,7 +140,7 @@ function dockHTML() {
 }
 
 // ---------------------------------------------------------------- apps page
-function appCard(a) {
+export function appCard(a) {
   const st = jobState(a.id, a.installed), j = S.jobs[a.id];
   const active = ['download', 'install', 'pkg'].includes(st);
   const ed = !LNX() && (a.id === 'atom' || a.id === 'pulsar'), isPhp = !LNX() && a.id === 'php';
@@ -143,7 +160,7 @@ function appCard(a) {
   }
   let extra = '';
   if (a.id === 'vs') extra = `<div class="meta">${(S.settings?.vsWorkloads || []).map(w => `<span class="tag">${esc(VS_WL.find(x => x[0] === w)?.[1] || w)}</span>`).join('')}</div>`;
-  else if (isPhp && a.installed && S.php) extra = `<div class="meta">${S.php.installed.map(x => `<span class="tag" style="${x.branch === S.php.active ? 'border-color:var(--primary);color:var(--primary)' : ''}">PHP ${esc(x.version)}</span>`).join('')}</div>`;
+  else if (isPhp && a.installed && S.php) extra = `<div class="meta">${S.php!.installed.map(x => `<span class="tag" style="${x.branch === S.php!.active ? 'border-color:var(--primary);color:var(--primary)' : ''}">PHP ${esc(x.version)}</span>`).join('')}</div>`;
   else if (a.legacy || (a.installed && a.updatable && a.latest))
     extra = `<div class="meta">${a.legacy ? `<span class="pill gold"><i class="ti ti-archive"></i>Legacy</span>` : ''}${a.installed && a.latest && !a.legacy ? `<span class="tag">${esc(tf('latestV', a.latest))}</span>` : ''}</div>`;
   return `<div class="card app ${active ? 'active' : ''}" data-id="${a.id}">
@@ -151,7 +168,7 @@ function appCard(a) {
     <div style="min-width:0"><h3 title="${esc(a.name)}">${esc(a.name)}</h3><p>${esc(T[S.lang].desc[a.id] || (a.custom ? 'winget · ' + a.src : ''))}</p></div>
     ${extra}${foot}</div>`;
 }
-function pgApps() {
+export function pgApps() {
   const n = S.apps.filter(a => a.installed).length, miss = S.apps.filter(a => !a.installed);
   const pct = S.apps.length ? Math.round(n / S.apps.length * 100) : 0, C = 2 * Math.PI * 36;
   const dl = miss.filter(a => !isLive(S.jobs[a.id])).reduce((s, a) => s + a.sizeMb, 0);
@@ -178,26 +195,26 @@ function pgApps() {
   ${failed ? errCard(t('bootLoadFail'), S.bootErr, 'boot()') : list.length ? `<div class="grid">${list.map(appCard).join('')}</div>` : `<div class="card empty">${esc(tf('noMatch', S.q))}</div>`}
   ${dockHTML()}</div>`;
 }
-function startApp(id) {
+export function startApp(id) {
   if (LNX()) return installApps([id]);
   if (id === 'php') return openPhp();
   if (id === 'atom' || id === 'pulsar') return openPkg(id);
   if (id === 'maria') return openMaria([id]);
   installApps([id]);
 }
-function installApps(ids, options) {
+export function installApps(ids, options?) {
   ids.forEach(id => { S.jobs[id] = { key: id, kind: 'app', label: appById(id)?.name || id, state: 'queued', phase: 'download', p: 0 }; });
   render();
   act(() => call('install', { ids, options: options || {} }));
 }
-function installAll() {
+export function installAll() {
   const ids = S.apps.filter(a => !a.installed && !isLive(S.jobs[a.id])).map(a => a.id);
   if (!ids.length) return;
   if (ids.includes('maria') && !LNX()) return openMaria(ids);
   installApps(ids, defaultOptions(ids));
 }
-function defaultOptions(ids) {
-  const o = {};
+export function defaultOptions(ids) {
+  const o: Record<string, any> = {};
   if (ids.includes('php') && S.pm) {
     const inst = (S.php?.installed || []).map(x => x.branch);
     const picks = Object.entries(S.pm.sel).filter(([b]) => !inst.includes(b)).map(([branch, version]) => ({ branch, version, ts: S.pm.ts, arch: S.pm.arch }));
@@ -205,13 +222,13 @@ function defaultOptions(ids) {
   }
   return o;
 }
-function cancelJob(key) { act(() => call('cancel', { key })); }
-function openApp(id) { act(() => call('app.open', { id })); }
+export function cancelJob(key) { act(() => call('cancel', { key })); }
+export function openApp(id) { act(() => call('app.open', { id })); }
 
 // ---------------------------------------------------------------- services page
-function svcOf(k) { return S.svc.find(s => s.key === k); }
+export function svcOf(k) { return S.svc.find(s => s.key === k); }
 // phpMyAdmin runs inside Apache at /phpmyadmin: "on" is its alias in httpd.conf, "running" means Apache is serving it.
-function pmaCard() {
+export function pmaCard() {
   const s = svcOf('pma'), ap = svcOf('apache');
   if (!s || !s.installed) {
     const st = jobState('pma', false), j = S.jobs.pma;
@@ -237,14 +254,14 @@ function pmaCard() {
     <div class="toggle"><span>${t('pmaEnable')}</span>${busy ? '<span class="spin"></span>' : `<button class="sw ${on ? 'on' : ''}" onclick="pmaEnable(${!on})"></button>`}</div>
   </div>`;
 }
-async function pmaEnable(on) {
-  S.busy.pma = true; render();
+export async function pmaEnable(on) {
+  S.busy.pma = 'toggle'; render();
   try { await call('pma.enable', { on }); toast('phpMyAdmin · ' + t(on ? 'running' : 'stopped')); } catch (e) { toast(e.message, true); }
   S.busy.pma = null; await refreshSvc();
 }
-function svcCard(k) {
+export function svcCard(k) {
   const s = svcOf(k) || { key: k, installed: false, files: [], ports: [] };
-  const isA = k === 'apache', app = appById(isA ? 'apache' : 'maria') || { name: isA ? 'Apache' : 'MariaDB', icon: isA ? 'ti-feather' : 'ti-database' };
+  const isA = k === 'apache', app = appById(isA ? 'apache' : 'maria') || { id: isA ? 'apache' : 'maria', name: isA ? 'Apache' : 'MariaDB', icon: isA ? 'ti-feather' : 'ti-database' };
   const label = isA ? 'Apache' : 'MariaDB';
   if (!s.installed) {
     const st = jobState(app.id, false), j = S.jobs[app.id];
@@ -274,29 +291,29 @@ function svcCard(k) {
     <div class="toggle"><span>${t('autostart')}</span><button class="sw ${s.autoStart ? 'on' : ''}" onclick="svcAuto('${k}',${!s.autoStart})"></button></div>
   </div>`;
 }
-function pgServices() {
+export function pgServices() {
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('svcEy')}</div><h1>${t('svcH')}</h1><p class="lead">${t('svcL')}</p></div>
    ${LNX() ? '' : `<button class="btn sec" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"><span class="sw ${S.settings?.trayOnClose ? 'on' : ''}" style="transform:scale(.8);margin-inline-start:-6px"></span>${t('trayOn')}</button>`}</div>
    ${S.svcErr ? `<div class="alert" role="status" style="margin-bottom:14px;align-items:center"><i class="ti ti-alert-triangle"></i><span style="flex:1">${t('svcStale')} <span class="mono">${esc(S.svcErr)}</span></span><button class="btn sm sec" onclick="refreshSvc()"><i class="ti ti-refresh"></i>${t('retry')}</button></div>` : ''}
-   <div class="two">${svcCard('apache')}${svcCard('maria')}${LNX() ? '' : pmaCard()}</div>${window.secCard ? secCard() : ''}${dockHTML()}</div>`;
+   <div class="two">${svcCard('apache')}${svcCard('maria')}${LNX() ? '' : pmaCard()}</div>${secCard()}${dockHTML()}</div>`;
 }
-async function svcDo(k, what) {
+export async function svcDo(k, what) {
   S.busy[k] = what; render();
   try { await call('svc.' + what, { key: k }); toast(`${k === 'apache' ? 'Apache' : 'MariaDB'} · ${t(what === 'stop' ? 'stopped' : what === 'restart' ? 'restart' : 'running')}`); }
   catch (e) { toast(e.message, true); }
   S.busy[k] = null;
   await refreshSvc();
 }
-async function svcAuto(k, on) { await act(() => call('svc.auto', { key: k, on })); refreshSvc(); }
-async function refreshSvc() {
+export async function svcAuto(k, on?) { await act(() => call('svc.auto', { key: k, on })); refreshSvc(); }
+export async function refreshSvc() {
   try { S.svc = await call('svc.status'); S.svcAt = Date.now(); S.svcErr = null; } catch (e) { S.svcErr = e?.message || String(e); }
   if (S.page === 'services' && S.modal !== 'ed') render(); else renderStatus();
 }
-function openFolder(path) { act(() => call('open.folder', { path })); }
-function openUrl(url) { act(() => call('open.url', { url })); }
+export function openFolder(path) { act(() => call('open.folder', { path })); }
+export function openUrl(url) { act(() => call('open.url', { url })); }
 
 // ---------------------------------------------------------------- drivers page
-function pgDrivers() {
+export function pgDrivers() {
   const hw = S.hw;
   const cards = hw ? [['ti-cpu', t('cpu'), hw.cpu], ['ti-device-desktop', t('gpu'), hw.gpus.join(' · ') || '—'], ['ti-layout-board', t('board'), hw.board], ['ti-cpu-2', t('ram'), hw.ram]] : [];
   const toolRow = d => {
@@ -327,7 +344,7 @@ function pgDrivers() {
      : `<div class="card empty">${t('wuIdle')}</div>`}
    ${dockHTML()}</div>`;
 }
-async function wuScan() {
+export async function wuScan() {
   S.drv.state = 1; render();
   try {
     const r = await call('hw.scan');
@@ -335,65 +352,66 @@ async function wuScan() {
   } catch (e) { S.drv = { state: 2, wu: [], err: e.message }; }
   render();
 }
-function drvInstall(id) {
+export function drvInstall(id) {
   const d = S.tools.find(x => x.id === id);
   if (!d) return;
   if (d.method !== 'web') S.jobs[id] = { key: id, kind: 'winget', label: d.tool, state: 'queued', phase: 'install', p: 0 };
   render();
   act(() => call('drv.install', { id, method: d.method, target: d.target || '', label: d.tool, url: d.url || '' }));
 }
-function wuInstall(id) {
+export function wuInstall(id) {
   const w = S.drv.wu.find(x => x.id === id);
+  if (!w) return;
   S.jobs['wu-' + id] = { key: 'wu-' + id, kind: 'wu', label: w.title, state: 'queued', phase: 'download', p: 0 };
   render();
   act(() => call('drv.install', { id: 'wu-' + id, method: 'wu', target: id, label: w.title, url: '' }));
 }
 
 // ---------------------------------------------------------------- php page
-function pgPhp() {
+export function pgPhp() {
   const head = `<div class="head"><div><div class="eyebrow">${t('phpEy')}</div><h1>${t('phpH')}</h1><p class="lead">${t('phpL')}</p></div>${S.php?.installed?.length ? `<button class="btn sec" onclick="openPhp()"><i class="ti ti-plus"></i>${t('addV')}</button>` : ''}</div>`;
   if (!S.php) return `<div class="fade">${head}${S.phpErr ? errCard(t('phpLoadFail'), S.phpErr, 'retryPhp()') : '<div class="card empty"><span class="spin"></span></div>'}</div>`;
   const ext = S.php.external ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${esc(tf('externalPhp', S.php.external.path, S.php.external.version))}</span></div>` : '';
   const j = S.jobs.php;
-  if (!S.php.installed.length) return `<div class="fade">${head}${ext}<div class="card scan"><div class="radar"><i class="ti ti-brand-php"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('phpEmptyH')}</div><div>${t('phpEmptyL')}</div>
+  if (!S.php!.installed.length) return `<div class="fade">${head}${ext}<div class="card scan"><div class="radar"><i class="ti ti-brand-php"></i></div><div style="font-size:16px;font-weight:600;color:var(--text)">${t('phpEmptyH')}</div><div>${t('phpEmptyL')}</div>
     ${isLive(j) ? (j.state === 'active' ? `<div style="width:340px">${progHTML(j)}</div>` : pill('queued')) : `<button class="btn pri" onclick="openPhp()"><i class="ti ti-versions"></i>${t('chooseV')}</button>`}</div>${dockHTML()}</div>`;
-  const act7 = (S.php.active || '').startsWith('7.');
-  const activeBuild = S.php.installed.find(x => x.branch === S.php.active);
+  const act7 = (S.php!.active || '').startsWith('7.');
+  const activeBuild = S.php!.installed.find(x => x.branch === S.php!.active);
   return `<div class="fade">${head}${ext}
-   <div class="grid" role="radiogroup" aria-label="${t('phpH')}">${S.php.installed.map(x => `<div class="card php ${S.php.active === x.branch ? 'on' : ''}" role="radio" tabindex="0" aria-checked="${S.php.active === x.branch}" aria-label="PHP ${esc(x.version)}" onclick="setPhp('${x.branch}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click()}"><span class="radio"></span><div style="display:flex;align-items:center;gap:10px"><div class="logo"><i class="ti ti-brand-php"></i></div>${S.php.active === x.branch ? `<span class="pill ok">${t('active')}</span>` : ''}${S.busy.php === x.branch ? '<span class="spin"></span>' : ''}</div><div class="v" style="font-size:32px">PHP ${esc(x.branch)}</div><div style="font-size:12px;color:var(--muted);direction:ltr;text-align:start">${esc(x.version)} · ${x.ts ? 'Thread Safe' : 'NTS'} · ${x.arch} <button class="icon-btn tip" data-tip="${esc(x.dir)}" style="height:22px;min-width:22px;padding:0;display:inline-flex;vertical-align:middle" onclick="event.stopPropagation();openFolder(${JSON.stringify(x.dir).replace(/"/g, '&quot;')})"><i class="ti ti-folder" style="font-size:14px"></i></button></div></div>`).join('')}</div>
+   <div class="grid" role="radiogroup" aria-label="${t('phpH')}">${S.php!.installed.map(x => `<div class="card php ${S.php!.active === x.branch ? 'on' : ''}" role="radio" tabindex="0" aria-checked="${S.php!.active === x.branch}" aria-label="PHP ${esc(x.version)}" onclick="setPhp('${x.branch}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click()}"><span class="radio"></span><div style="display:flex;align-items:center;gap:10px"><div class="logo"><i class="ti ti-brand-php"></i></div>${S.php!.active === x.branch ? `<span class="pill ok">${t('active')}</span>` : ''}${S.busy.php === x.branch ? '<span class="spin"></span>' : ''}</div><div class="v" style="font-size:32px">PHP ${esc(x.branch)}</div><div style="font-size:12px;color:var(--muted);direction:ltr;text-align:start">${esc(x.version)} · ${x.ts ? 'Thread Safe' : 'NTS'} · ${x.arch} <button class="icon-btn tip" data-tip="${esc(x.dir)}" style="height:22px;min-width:22px;padding:0;display:inline-flex;vertical-align:middle" onclick="event.stopPropagation();openFolder(${JSON.stringify(x.dir).replace(/"/g, '&quot;')})"><i class="ti ti-folder" style="font-size:14px"></i></button></div></div>`).join('')}</div>
    ${isLive(j) && j.state === 'active' ? `<div class="card" style="padding:14px 16px;margin-top:14px">${progHTML(j)}</div>` : ''}
    ${activeBuild && !activeBuild.ts && S.php.apache ? `<div class="alert" style="margin-top:14px"><i class="ti ti-alert-triangle"></i><span>${t('ntsApache')}</span></div>` : ''}
    <div class="sec-title">${t('pathT')}</div>
-   <div class="path">PATH → <b>C:\\php\\current</b><br>C:\\php\\current ⇢ junction ⇢ <b>C:\\php\\${esc(S.php.active || '—')}</b><br>httpd.conf → LoadModule ${act7 ? 'php7_module' : 'php_module'} "C:/php/current/<b>php${act7 ? 7 : 8}apache2_4.dll</b>"</div>
-   ${S.php.ext.length ? `<div class="sec-title">${t('ext')} · PHP ${esc(S.php.active)}</div><p class="sec-note">${t('extNote')}</p>
+   <div class="path">PATH → <b>C:\\php\\current</b><br>C:\\php\\current ⇢ junction ⇢ <b>C:\\php\\${esc(S.php!.active || '—')}</b><br>httpd.conf → LoadModule ${act7 ? 'php7_module' : 'php_module'} "C:/php/current/<b>php${act7 ? 7 : 8}apache2_4.dll</b>"</div>
+   ${S.php.ext.length ? `<div class="sec-title">${t('ext')} · PHP ${esc(S.php!.active)}</div><p class="sec-note">${t('extNote')}</p>
    <div class="ext">${S.php.ext.map(e => `<label><input type="checkbox" ${e.on ? 'checked' : ''} onchange="phpExt('${e.name}',this.checked)">${e.name}</label>`).join('')}</div>` : ''}
    ${dockHTML()}</div>`;
 }
-async function loadPhp() { try { S.php = await call('php.state'); S.phpErr = null; } catch (e) { S.phpErr = e?.message || String(e); } }
-function retryPhp() { S.phpErr = null; render(); loadPhp().then(() => { renderStatus(); render(); }); }
-async function setPhp(b) {
-  if (S.php.active === b || S.busy.php) return;
+export async function loadPhp() { try { S.php = await call('php.state'); S.phpErr = null; } catch (e) { S.phpErr = e?.message || String(e); } }
+export function retryPhp() { S.phpErr = null; render(); loadPhp().then(() => { renderStatus(); render(); }); }
+export async function setPhp(b) {
+  if (S.php!.active === b || S.busy.php) return;
   S.busy.php = b; render();
   try { S.php = await call('php.setActive', { branch: b }); toast(`PHP ${b} · ${t('active')}`); }
   catch (e) { toast(e.message, true); }
   S.busy.php = null; render(); refreshSvc();
 }
-async function phpExt(name, on) { try { S.php = await call('php.ext', { name, on }); } catch (e) { toast(e.message, true); render(); } }
+export async function phpExt(name, on) { try { S.php = await call('php.ext', { name, on }); } catch (e) { toast(e.message, true); render(); } }
 
 // ---------------------------------------------------------------- activity + settings
-function pgActivity() {
-  const lv = { i: ['INFO', 'i'], s: ['OK', 's'], w: ['WARN', 'w'], e: ['ERROR', 'e'] };
+export function pgActivity() {
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('actEy')}</div><h1>${t('actH')}</h1><p class="lead">${t('actL')}</p></div><button class="btn sec" onclick="act(()=>call('open.logs'))"><i class="ti ti-folder-open"></i>${t('openLogs')}</button></div>
-   <div class="card log" id="log">${[...S.log].reverse().slice(0, 400).map(l => `<div><time>${esc(l.time)}</time><span class="lv ${lv[l.level]?.[1] || 'i'}" style="${l.level === 'e' ? 'color:var(--bad)' : ''}">${lv[l.level]?.[0] || 'INFO'}</span><span style="user-select:text">${esc(l.message)}</span></div>`).join('')}</div></div>`;
+   ${logCard()}</div>`;
 }
-const VS_WL = [['net', '.NET desktop development'], ['cpp', 'Desktop development with C++'], ['web', 'ASP.NET and web development'], ['game', 'Game development with C++'], ['unity', 'Game development with Unity'], ['data', 'Python development']];
-const OFFICE_LANGS = [['en-us', 'English'], ['ar-sa', 'العربية'], ['fr-fr', 'Français'], ['es-es', 'Español'], ['de-de', 'Deutsch'], ['tr-tr', 'Türkçe'], ['ur-pk', 'اردو']];
-function pgSettings() {
-  const st = S.settings || {};
+export const VS_WL = [['net', '.NET desktop development'], ['cpp', 'Desktop development with C++'], ['web', 'ASP.NET and web development'], ['game', 'Game development with C++'], ['unity', 'Game development with Unity'], ['data', 'Python development']];
+export const OFFICE_LANGS = [['en-us', 'English'], ['ar-sa', 'العربية'], ['fr-fr', 'Français'], ['es-es', 'Español'], ['de-de', 'Deutsch'], ['tr-tr', 'Türkçe'], ['ur-pk', 'اردو']];
+export function pgSettings() {
+  const st = S.settings || ({} as Partial<Settings>);
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('setEy')}</div><h1>${t('setH')}</h1><p class="lead">${t('setL')}</p></div></div>
   <div class="card set">
    <div class="set-row"><div class="t"><h4>${t('language')}</h4><p>${t('languageD')}</p></div><div class="seg"><button class="${S.lang === 'en' ? 'on' : ''}" onclick="setLang('en')">English · LTR</button><button class="${S.lang === 'ar' ? 'on' : ''}" onclick="setLang('ar')">العربية · RTL</button></div></div>
    <div class="set-row"><div class="t"><h4>${t('theme')}</h4><p>${t('themeD')}</p></div><div class="seg"><button class="${S.theme === 'light' ? 'on' : ''}" onclick="setTheme('light')"><i class="ti ti-sun"></i>${t('light')}</button><button class="${S.theme === 'dark' ? 'on' : ''}" onclick="setTheme('dark')"><i class="ti ti-moon"></i>${t('dark')}</button></div></div>
+   <div class="set-row"><div class="t"><h4>${t('perfT')}</h4><p>${t('perfD')} ${tf('perfNow', lite())}</p></div><div class="seg">${(['auto', 'on', 'off'] as const).map(m => `<button class="${(st.lite || 'auto') === m ? 'on' : ''}" onclick="setSetting('lite','${m}')">${t('perf_' + m)}</button>`).join('')}</div></div>
    ${LNX() ? '' : `<div class="set-row"><div class="t"><h4>${t('trayT')}</h4><p>${t('trayD')}</p></div><button class="sw ${st.trayOnClose ? 'on' : ''}" onclick="setSetting('trayOnClose',!S.settings.trayOnClose)"></button></div>`}
    ${typeof selfUpdateRow === 'function' ? selfUpdateRow() : ''}
    <div class="set-row"><div class="t"><h4>${t('replay')}</h4><p>${t('replayD')}</p></div><button class="btn sm sec" onclick="boot()"><i class="ti ti-player-play"></i>${t('replayB')}</button></div>
@@ -404,47 +422,48 @@ function pgSettings() {
     <div class="lang-grid">${OFFICE_LANGS.map(l => `<label class="${(st.officeLangs || []).includes(l[0]) ? 'on' : ''}"><input type="checkbox" ${(st.officeLangs || []).includes(l[0]) ? 'checked' : ''} onchange="toggleList('officeLangs','${l[0]}',this.checked)">${l[1]} <span class="mono muted">${l[0]}</span></label>`).join('')}</div></div>`}
   </div></div>`;
 }
-async function setSetting(k, v) {
-  S.settings[k] = v;
+export async function setSetting(k, v) {
+  S.settings![k] = v;
+  if (k === 'lite') applyLite();
   render();
-  try { S.settings = await call('settings.set', S.settings); } catch (e) { toast(e.message, true); }
+  try { S.settings = await call('settings.set', S.settings!); } catch (e) { toast(e.message, true); }
 }
-function toggleList(k, v, on) {
-  const l = new Set(S.settings[k] || []);
+export function toggleList(k, v, on) {
+  const l = new Set(S.settings![k] || []);
   on ? l.add(v) : l.delete(v);
   if (k === 'officeLangs' && l.size === 0) l.add('en-us');
   setSetting(k, [...l]);
 }
-function setLang(l) { S.lang = l; if (S.settings) setSetting('lang', l); else render(); }
-function setTheme(x) { S.theme = x; if (S.settings) setSetting('theme', x); else render(); }
+export function setLang(l) { S.lang = l; if (S.settings) setSetting('lang', l); else render(); }
+export function setTheme(x) { S.theme = x; if (S.settings) setSetting('theme', x); else render(); }
 
 // ---------------------------------------------------------------- modals
-function openModal(k) { S.modal = k; S.mAnim = true; renderModal(); }
-function closeModal() { S.modal = null; renderModal(); }
-function renderModal() {
+export function openModal(k) { S.modal = k; S.mAnim = true; renderModal(); }
+export function closeModal() { S.modal = null; renderModal(); }
+export function renderModal() {
   const m = $('modal');
   if (!S.modal) { m.innerHTML = ''; return; }
   const body = m.querySelector('.m-b'), sc = body ? body.scrollTop : 0;
-  const ta = m.querySelector('#ed-ta'), taSc = ta ? [ta.scrollTop, ta.selectionStart, ta.selectionEnd] : null;
-  const html = { php: phpModal, pkg: pkgModal, ed: edModal, maria: mariaModal, confirm: confirmModal, ...(window.MODALS || {}) }[S.modal]();
+  const ta = m.querySelector<HTMLTextAreaElement>('#ed-ta'), taSc = ta ? [ta.scrollTop, ta.selectionStart, ta.selectionEnd] : null;
+  const html = { php: phpModal, pkg: pkgModal, ed: edModal, maria: mariaModal, confirm: confirmModal, ...MODALS }[S.modal]();
   m.innerHTML = `<div class="overlay ${S.mAnim ? 'anim' : ''}" onmousedown="if(event.target===this)${S.modal === 'ed' ? 'edClose()' : 'closeModal()'}">${html}</div>`;
   S.mAnim = false;
   const nb = m.querySelector('.m-b'); if (nb) nb.scrollTop = sc;
-  const nta = m.querySelector('#ed-ta');
+  const nta = m.querySelector<HTMLTextAreaElement>('#ed-ta');
   if (nta && taSc && S.ed && S.ed.keepCaret) { nta.scrollTop = taSc[0]; nta.setSelectionRange(taSc[1], taSc[2]); $('ed-gut').scrollTop = taSc[0]; }
   if (S.ed) S.ed.keepCaret = true;
 }
 
 // confirm
-function confirmModal() {
-  const c = S.confirm;
+export function confirmModal() {
+  const c = S.confirm!;
   return `<div class="modal" style="width:460px"><div class="m-h"><div class="logo"><i class="ti ti-alert-triangle" style="color:var(--warn)"></i></div><div style="flex:1"><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p></div></div>
    <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="S.confirm.run()">${esc(c.label)}</button></div></div>`;
 }
 
 // maria password
-function openMaria(ids) { S.maria = { ids, pw: '', pw2: '', show: false, err: '' }; openModal('maria'); setTimeout(() => $('pw1')?.focus(), 50); }
-function mariaModal() {
+export function openMaria(ids) { S.maria = { ids, pw: '', pw2: '', show: false, err: '' }; openModal('maria'); setTimeout(() => $('pw1')?.focus(), 50); }
+export function mariaModal() {
   const m = S.maria;
   return `<div class="modal" style="width:500px"><div class="m-h"><div class="logo"><i class="ti ti-database"></i></div><div style="flex:1"><h2>${t('mariaT')}</h2><p>${t('mariaS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b">
@@ -454,7 +473,7 @@ function mariaModal() {
    </div>
    <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="mariaGo()"><i class="ti ti-download"></i>${t('install')}</button></div></div>`;
 }
-function mariaGo() {
+export function mariaGo() {
   const m = S.maria;
   if (m.pw.length < 4) { m.err = t('pwShort'); $('pw-err').textContent = m.err; return; }
   if (m.pw !== m.pw2) { m.err = t('pwMatch'); $('pw-err').textContent = m.err; return; }
@@ -466,31 +485,31 @@ function mariaGo() {
 }
 
 // php versions
-function ensurePm() {
+export function ensurePm() {
   if (S.pm || !S.branches) return;
   const inst = (S.php?.installed || []).map(x => x.branch);
   const sel = {};
   S.branches.filter(b => b.status !== 'eol' && !inst.includes(b.branch)).slice(0, 2).forEach(b => sel[b.branch] = b.patches[0]);
   S.pm = { sel, active: Object.keys(sel)[0] || S.php?.active || '', ts: true, arch: 'x64' };
 }
-async function loadBranches() {
+export async function loadBranches() {
   if (S.branches) return;
   try { S.branches = await call('php.branches'); ensurePm(); } catch (e) { toast(e.message, true); }
 }
-async function openPhp() {
+export async function openPhp() {
   openModal('php');
   if (!S.php) await loadPhp();
   await loadBranches();
   ensurePm();
   if (S.modal === 'php') renderModal();
 }
-function phpModal() {
+export function phpModal() {
   if (!S.branches || !S.pm) return `<div class="modal" style="width:780px"><div class="m-h"><div class="logo"><i class="ti ti-brand-php"></i></div><div style="flex:1"><h2>${t('phpMT')}</h2><p>${t('phpMS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div><div class="m-b"><div class="empty"><span class="spin"></span> ${t('loadingV')}</div></div></div>`;
   const pm = S.pm, inst = S.php?.installed || [], instB = inst.map(x => x.branch);
   const row = v => {
     const isInst = instB.includes(v.branch), on = isInst || !!pm.sel[v.branch];
     const stc = v.status === 'active' ? 'ok' : v.status === 'security' ? 'warn' : 'bad';
-    const cur = isInst ? inst.find(x => x.branch === v.branch).version : (pm.sel[v.branch] || v.patches[0]);
+    const cur = isInst ? inst.find(x => x.branch === v.branch)!.version : (pm.sel[v.branch] || v.patches[0]);
     return `<div class="vrow ${on ? 'on' : ''} ${isInst ? 'inst' : ''}" onclick="pmToggle('${v.branch}')">
      <input type="checkbox" ${on ? 'checked' : ''} ${isInst ? 'disabled' : ''} onclick="event.stopPropagation();pmToggle('${v.branch}')">
      <div><div class="vv">${v.branch}</div>${v.latest ? `<span class="pill gold" style="margin-top:5px">${t('latest')}</span>` : ''}</div>
@@ -511,17 +530,17 @@ function phpModal() {
    <div class="m-f"><span class="sum"><b>${tf('nVer', news.length)}</b> · ~${fmtMb(news.length * 32)} · ${t('makeActive')}: <b>PHP ${esc(pm.active || '—')}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="pmInstall()"><i class="ti ti-download"></i>${tf('installN', news.length)}</button></div>
   </div>`;
 }
-function pmFix() {
+export function pmFix() {
   const pm = S.pm, on = [...(S.php?.installed || []).map(x => x.branch), ...Object.keys(pm.sel)];
   if (!on.includes(pm.active)) pm.active = on.sort((a, b) => parseFloat(b) - parseFloat(a))[0] || '';
 }
-function pmToggle(b) {
+export function pmToggle(b) {
   if ((S.php?.installed || []).some(x => x.branch === b)) return;
   const pm = S.pm;
-  if (pm.sel[b]) delete pm.sel[b]; else pm.sel[b] = S.branches.find(v => v.branch === b).patches[0];
+  if (pm.sel[b]) delete pm.sel[b]; else pm.sel[b] = S.branches!.find(v => v.branch === b)!.patches[0];
   pmFix(); renderModal();
 }
-async function pmInstall() {
+export async function pmInstall() {
   const pm = S.pm, instB = (S.php?.installed || []).map(x => x.branch);
   const picks = Object.entries(pm.sel).filter(([b]) => !instB.includes(b)).map(([branch, version]) => ({ branch, version, ts: pm.ts, arch: pm.arch }));
   closeModal();
@@ -530,7 +549,7 @@ async function pmInstall() {
 }
 
 // editor packages
-async function openPkg(app) {
+export async function openPkg(app) {
   S.em = { app, sel: new Set(), data: null };
   openModal('pkg');
   try {
@@ -539,8 +558,8 @@ async function openPkg(app) {
   } catch (e) { toast(e.message, true); closeModal(); return; }
   if (S.modal === 'pkg') renderModal();
 }
-function pkgModal() {
-  const em = S.em, a = appById(em.app), isP = em.app === 'pulsar';
+export function pkgModal() {
+  const em = S.em, a = appById(em.app)!, isP = em.app === 'pulsar';
   const head = `<div class="m-h"><div class="logo"><i class="ti ${a.icon}"></i></div><div style="flex:1"><h2>${tf('pkgMT', a.name)}</h2><p>${tf('pkgMS', a.name)}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>`;
   if (!em.data) return `<div class="modal" style="width:880px">${head}<div class="m-b"><div class="empty"><span class="spin"></span></div></div></div>`;
   const D = em.data, done = D.installed.map(x => x.toLowerCase());
@@ -565,9 +584,9 @@ function pkgModal() {
    <div class="m-f"><span class="sum"><b>${tf('pkgT', list.length)}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="pkInstall()"><i class="ti ti-download"></i>${a.installed ? tf('installN', list.length) : `${t('install')} ${esc(a.name)}${list.length ? ' + ' + list.length : ''}`}</button></div>
   </div>`;
 }
-function pkToggle(id) { const s = S.em.sel; s.has(id) ? s.delete(id) : s.add(id); renderModal(); }
-function pkInstall() {
-  const em = S.em, a = appById(em.app), isP = em.app === 'pulsar', done = em.data.installed.map(x => x.toLowerCase());
+export function pkToggle(id) { const s = S.em.sel; s.has(id) ? s.delete(id) : s.add(id); renderModal(); }
+export function pkInstall() {
+  const em = S.em, a = appById(em.app)!, isP = em.app === 'pulsar', done = em.data.installed.map(x => x.toLowerCase());
   const pkgs = em.data.all.filter(x => em.sel.has(x.id) && !(isP && x.pulsarCore) && !done.includes(x.package.toLowerCase())).map(x => x.package);
   closeModal();
   if (a.installed) {
@@ -579,14 +598,14 @@ function pkInstall() {
 }
 
 // live config editor
-async function openEd(key, fileName) {
+export async function openEd(key, fileName) {
   const s = svcOf(key);
   if (!s || !s.files.length) return toast(t('editCfg') + ' · —', true);
   S.ed = { key, files: s.files, file: fileName || s.files.find(f => !f.readOnly)?.name || s.files[0].name, orig: {}, buf: {}, banner: null, keepCaret: false };
   openModal('ed');
   await edLoad(S.ed.file);
 }
-async function edLoad(name, force) {
+export async function edLoad(name, force?) {
   const e = S.ed, f = e.files.find(x => x.name === name);
   if (!f) return;
   if (force || e.orig[name] === undefined) {
@@ -595,8 +614,8 @@ async function edLoad(name, force) {
   e.keepCaret = false;
   if (S.modal === 'ed') renderModal();
 }
-const edDirty = n => S.ed.buf[n] !== undefined && S.ed.buf[n] !== S.ed.orig[n];
-function edModal() {
+export const edDirty = n => S.ed.buf[n] !== undefined && S.ed.buf[n] !== S.ed.orig[n];
+export function edModal() {
   const e = S.ed, k = e.key, f = e.files.find(x => x.name === e.file), label = k === 'maria' ? 'MariaDB' : 'Apache', title = k === 'pma' ? 'phpMyAdmin' : label;
   const loaded = e.orig[e.file] !== undefined, txt = e.buf[e.file] ?? e.orig[e.file] ?? '', n = txt.split('\n').length;
   const on = svcOf(k === 'pma' ? 'apache' : k)?.running;
@@ -620,15 +639,15 @@ function edModal() {
    <div class="m-f"><span class="sum mono" id="ed-meta">UTF-8 · CRLF · ${tf('lines', n)}</span><button class="btn sec" ${edDirty(f.name) ? '' : 'disabled'} id="ed-rev" onclick="delete S.ed.buf[S.ed.file];S.ed.keepCaret=false;renderModal()"><i class="ti ti-arrow-back-up"></i>${t('revert')}</button><button class="btn pri" ${edDirty(f.name) ? '' : 'disabled'} id="ed-save" onclick="edSave()"><i class="ti ti-device-floppy"></i>${t('save')} <span class="kbd">Ctrl S</span></button></div>
   </div>`;
 }
-function edSwitch(name) { S.ed.file = name; if (S.ed.banner === 'close') S.ed.banner = null; S.ed.keepCaret = false; edLoad(name); renderModal(); }
-function edKey(ev, ta) {
+export function edSwitch(name) { S.ed.file = name; if (S.ed.banner === 'close') S.ed.banner = null; S.ed.keepCaret = false; edLoad(name); renderModal(); }
+export function edKey(ev, ta) {
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); edSave(); return; }
   if (ev.key === 'Tab' && !ta.readOnly) {
     ev.preventDefault();
     const s = ta.selectionStart; ta.setRangeText('    ', s, ta.selectionEnd, 'end'); edInput(ta);
   }
 }
-function edInput(ta) {
+export function edInput(ta) {
   const e = S.ed, f = e.file;
   e.buf[f] = ta.value;
   const d = edDirty(f), n = ta.value.split('\n').length;
@@ -640,7 +659,7 @@ function edInput(ta) {
   const fb = document.querySelector('.ed-f.on');
   if (fb) { const dot = fb.querySelector('.ed-dot'); if (d && !dot) fb.insertAdjacentHTML('beforeend', '<span class="ed-dot"></span>'); if (!d && dot) dot.remove(); }
 }
-async function edSave() {
+export async function edSave() {
   const e = S.ed, name = e.file, f = e.files.find(x => x.name === name);
   if (!edDirty(name) || f.readOnly) return;
   try {
@@ -651,7 +670,7 @@ async function edSave() {
   } catch (err) { e.banner = 'error'; e.error = err.message; }
   renderModal();
 }
-async function edSaveAll() {
+export async function edSaveAll() {
   const e = S.ed;
   for (const name of Object.keys(e.buf).filter(edDirty)) {
     const f = e.files.find(x => x.name === name);
@@ -660,8 +679,8 @@ async function edSaveAll() {
   }
   e.banner = 'saved'; await refreshSvc(); renderModal();
 }
-function edClose() { if (Object.keys(S.ed.buf).some(edDirty)) { S.ed.banner = 'close'; renderModal(); } else closeModal(); }
-async function edRestart() {
+export function edClose() { if (Object.keys(S.ed.buf).some(edDirty)) { S.ed.banner = 'close'; renderModal(); } else closeModal(); }
+export async function edRestart() {
   const k = S.ed.key === 'pma' ? 'apache' : S.ed.key;
   S.ed.banner = 'testing'; renderModal();
   try { await call('svc.restart', { key: k }); S.ed.banner = null; toast(`${k === 'apache' ? 'Apache' : 'MariaDB'} · ${t('restart')}`); }
@@ -672,12 +691,12 @@ async function edRestart() {
 // ---------------------------------------------------------------- layout
 // Patch the DOM in place instead of replacing it: only what changed is touched, so live refreshes
 // (service status, sites, progress) don't flash the page, replay the fade-in, or lose hover and focus.
-function patch(el, html) {
+export function patch(el, html) {
   const tpl = document.createElement(el.tagName);
   tpl.innerHTML = html;
   patchKids(el, tpl);
 }
-function patchKids(from, to) {
+export function patchKids(from, to) {
   const a = [...from.childNodes], b = [...to.childNodes];
   b.forEach((n, i) => {
     const o = a[i];
@@ -693,7 +712,9 @@ function patchKids(from, to) {
   });
   for (let i = b.length; i < a.length; i++) a[i].remove();
 }
-function render() {
+/** Set full before render() to replace the page instead of patching it (page changes). */
+export const renderNav = { full: false };
+export function render() {
   const h = document.documentElement;
   h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; h.dataset.theme = S.theme;
   $('search').placeholder = t('search');
@@ -710,45 +731,47 @@ function render() {
   const svcIssues = S.svc.filter(s => s.installed && (s.key === 'pma' ? s.autoStart && !s.running : !s.running || s.pending)).length;
   const drvIssues = S.tools.filter(d => !d.installed).length + (S.hw?.missingDrivers?.length || 0);
   const ups = S.apps.filter(a => a.updatable).length;
-  const nav = [['apps', 'ti-layout-grid', miss + ups], ['services', 'ti-server-2', svcIssues], ['sites', 'ti-world-www', 0], ['php', 'ti-brand-php', 0], ['drivers', 'ti-cpu', drvIssues], ['systems', 'ti-device-desktop-analytics', 0], ['tweaks', 'ti-adjustments-horizontal', 0], ['activity', 'ti-history', 0]]
+  const nav = ([['apps', 'ti-layout-grid', miss + ups], ['services', 'ti-server-2', svcIssues], ['sites', 'ti-world-www', 0], ['php', 'ti-brand-php', 0], ['drivers', 'ti-cpu', drvIssues], ['systems', 'ti-device-desktop-analytics', 0], ['tweaks', 'ti-adjustments-horizontal', 0], ['activity', 'ti-history', 0]] as [string, string, number][])
     .filter(x => !LNX() || !['sites', 'php', 'drivers', 'tweaks'].includes(x[0]));
   const n = S.apps.filter(a => a.installed).length, pct = S.apps.length ? Math.round(n / S.apps.length * 100) : 0;
   patch($('side'), `<div class="side-sec">${t('navMain')}</div>` + nav.map(x => `<button class="nav ${S.page === x[0] ? 'on' : ''}" ${S.page === x[0] ? 'aria-current="page"' : ''} onclick="go('${x[0]}')"><i class="ti ${x[1]}"></i>${t(x[0])}${x[2] ? `<span class="count">${x[2]}</span>` : ''}</button>`).join('')
     // The apps page already shows readiness in its ring, so the side card only appears elsewhere.
     + (S.page === 'apps' ? '' : `<div class="ready"><small>${t('ready')}</small><div class="n">${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div></div>`));
-  const pg = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings, ...(window.PAGES || {}) }[S.page];
+  const pages: Record<string, () => string> = { apps: pgApps, services: pgServices, drivers: pgDrivers, php: pgPhp, activity: pgActivity, settings: pgSettings, ...PAGES };
+  const pg = pages[S.page] || pages.apps;
   const m = $('main'), sc = m.scrollTop;
   // The restart banner sits before the page so it stays pinned at the top of every page.
-  const html = `<div id="rbar">${window.rbarInner ? rbarInner() : ''}</div>` + pg();
-  if (render.nav || !m.firstElementChild) m.innerHTML = html; else patch(m, html);
-  if (!render.nav) m.scrollTop = sc;
-  render.nav = false;
+  const html = `<div id="rbar">${rbarInner()}</div>` + pg();
+  if (renderNav.full || !m.firstElementChild) m.innerHTML = html; else patch(m, html);
+  if (!renderNav.full) m.scrollTop = sc;
+  renderNav.full = false;
+  if (S.page === 'activity') updateLog();
   renderStatus();
   if (S.modal) renderModal();
 }
-function renderStatus() {
+export function renderStatus() {
   const ap = svcOf('apache'), ma = svcOf('maria');
   patch($('status'), `<span><i class="ti ${S.admin ? 'ti-shield-check' : 'ti-shield-x'}" style="color:${S.admin ? 'var(--ok)' : 'var(--bad)'}"></i>${t(LNX() ? (S.admin ? 'rootOk' : 'rootNo') : S.admin ? 'admin' : 'notAdmin')}</span><span><i class="ti ${S.online ? 'ti-wifi' : 'ti-wifi-off'}"></i>${t(S.online ? 'online' : 'offline')}</span>${S.hw ? `<span><i class="ti ${osIcon(S.hw.os)}"></i>${esc(S.hw.os)}</span>` : ''}<span class="r"></span>`
     + (ap?.installed ? `<span><span class="dot ${ap.running ? '' : 'off'}"></span>Apache</span>` : '')
     + (ma?.installed ? `<span><span class="dot ${ma.running ? '' : 'off'}"></span>MariaDB</span>` : '')
-    + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php.active)}</span>` : '') + `<span>D7M v${esc(S.version)}</span>`);
-  if (window.renderRbar) renderRbar();
+    + (S.php?.active ? `<span style="direction:ltr">PHP ${esc(S.php!.active)}</span>` : '') + `<span>D7M v${esc(S.version)}</span>`);
+  renderRbar();
 }
-function osIcon(os) {
+export function osIcon(os) {
   const o = (os || '').toLowerCase();
   return o.includes('windows') ? 'ti-brand-windows' : o.includes('ubuntu') || o.includes('mint') || o.includes('pop') ? 'ti-brand-ubuntu'
     : o.includes('debian') ? 'ti-brand-debian' : o.includes('fedora') || o.includes('red hat') || o.includes('centos') || o.includes('rocky') ? 'ti-brand-redhat' : 'ti-terminal-2';
 }
-function go(p) {
-  S.page = p; render.nav = true; render();
+export function go(p) {
+  S.page = p; renderNav.full = true; render();
   if (p === 'php') loadPhp().then(() => S.page === 'php' && render());
   if (p === 'services') refreshSvc();
-  if (window.PAGE_LOAD && PAGE_LOAD[p]) PAGE_LOAD[p]();
+  PAGE_LOAD[p]?.();
   if (p === 'activity') call('log').then(l => { S.log = l; if (S.page === 'activity') render(); }).catch(() => { });
 }
 
 // ---------------------------------------------------------------- live events
-function onEvent(evt, d) {
+export function onEvent(evt, d) {
   switch (evt) {
     case 'boot': return onBoot(d);
     case 'job': {
@@ -788,10 +811,10 @@ function onEvent(evt, d) {
     case 'log':
       S.log.push(d);
       if (S.log.length > 2000) S.log.shift();
-      if (S.page === 'activity') render();
+      queueLogUpdate();
       return;
     default:
-      if (window.EVENTS && EVENTS[evt]) EVENTS[evt](d);
+      EVENTS[evt]?.(d);
       return;
     case 'cfgChanged':
       toast(tf('extChanged', d.file));
@@ -802,7 +825,7 @@ function onEvent(evt, d) {
       return;
   }
 }
-function afterJob(j) {
+export function afterJob(j) {
   if (j.kind === 'winget') { const d = S.tools.find(x => x.id === j.key); if (d) d.installed = true; }
   if (j.kind === 'wu') S.drv.wu = S.drv.wu.filter(w => 'wu-' + w.id !== j.key);
   if (j.key === 'php' || j.key === 'apache') { S.pm = null; loadPhp().then(() => { ensurePm(); render(); }); }
@@ -810,7 +833,7 @@ function afterJob(j) {
 }
 
 // A load that failed says so, shows why, and offers a retry, instead of an empty list or an endless spinner.
-function errCard(title, detail, retry) {
+export function errCard(title, detail, retry) {
   return `<div class="card scan" role="alert"><div class="radar" style="border-color:var(--bad-soft)"><i class="ti ti-alert-triangle" style="color:var(--bad)"></i></div>
    <div style="font-size:16px;font-weight:600;color:var(--text)">${esc(title)}</div>${detail ? `<div class="mono" style="max-width:560px;user-select:text;white-space:pre-wrap">${esc(detail)}</div>` : ''}
    <button class="btn pri" onclick="${retry}"><i class="ti ti-refresh"></i>${t('retry')}</button></div>`;
@@ -819,17 +842,17 @@ function errCard(title, detail, retry) {
 // ---------------------------------------------------------------- accessible names
 // Icon buttons keep their name in data-tip and switches keep their state in the .on class.
 // a11y() copies both into ARIA. It only writes when a value differs, so the observer settles.
-function setAttr(e, k, v) { if (v == null || v === '') return; if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
-const textOf = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
-function swLabel(e) {
+export function setAttr(e, k, v) { if (v == null || v === '') return; if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
+export const textOf = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+export function swLabel(e) {
   const row = e.closest('.sec-row'), set = e.closest('.set-row'), tog = e.closest('.toggle'), li = e.closest('.li');
   if (row) return textOf(row.querySelector('.sec-t b'));
   if (set) return textOf(set.querySelector('.t h4'));
   if (tog) return [textOf(e.closest('.svc')?.querySelector('h3')), textOf(tog.querySelector(':scope > span'))].filter(Boolean).join(' · ');
   return [li && textOf(li.querySelector('h4')), textOf(e.parentElement)].filter(Boolean).join(' · ');
 }
-function a11y() {
-  document.querySelectorAll('button[data-tip]').forEach(e => { if (!textOf(e)) setAttr(e, 'aria-label', e.dataset.tip); });
+export function a11y() {
+  document.querySelectorAll<HTMLElement>('button[data-tip]').forEach(e => { if (!textOf(e)) setAttr(e, 'aria-label', e.dataset.tip); });
   document.querySelectorAll('button.icon-btn:not([data-tip])').forEach(e => {
     if (!textOf(e) && !e.hasAttribute('aria-label') && e.querySelector('.ti-x')) setAttr(e, 'aria-label', t('close'));
   });
@@ -841,12 +864,12 @@ function a11y() {
     setAttr(e, 'aria-hidden', 'true');
     const b = e.closest('button'); if (b) setAttr(b, 'aria-pressed', String(e.classList.contains('on')));
   });
-  document.querySelectorAll('input[placeholder]').forEach(e => { if (!e.labels?.length) setAttr(e, 'aria-label', e.placeholder); });
+  document.querySelectorAll<HTMLInputElement>('input[placeholder]').forEach(e => { if (!e.labels?.length) setAttr(e, 'aria-label', e.placeholder); });
 }
 
 // ---------------------------------------------------------------- startup
 let bootRun = 0;
-function onBoot(d) {
+export function onBoot(d) {
   if (!$('sp-st')) return;
   for (let i = 0; i < 8; i++) { const r = $('sp-' + i); if (r) r.className = i < d.i ? 'ok' : i === d.i ? 'now' : r.className === 'ok' ? 'ok' : ''; }
   $('sp-st').textContent = (T[S.lang].b[d.i] || '') + '…';
@@ -854,7 +877,7 @@ function onBoot(d) {
   $('sp-b').style.width = d.p + '%';
   $('sp-p').textContent = Math.round(d.p) + '%';
 }
-async function boot() {
+export async function boot() {
   const id = ++bootRun, w = $('win'), sp = $('splash');
   S.modal = null; renderModal();
   w.classList.add('booting'); sp.classList.remove('out', 'gone');
@@ -876,13 +899,13 @@ async function boot() {
     $('sp-d').textContent = '> ' + t('bootFail') + ' ' + S.bootErr;
     await sleep(1600);
   }
-  await sleep(Math.max(500, 1800 - (Date.now() - started)));
+  await sleep(Math.max(lite() ? 200 : 500, (lite() ? 600 : 1800) - (Date.now() - started)));
   if (id !== bootRun) return;
   loadPhp().then(() => { renderStatus(); if (S.page === 'php' || S.page === 'apps') render(); });
   call('log').then(l => S.log = l).catch(() => { });
   render();
   sp.classList.add('out'); w.classList.remove('booting');
-  await sleep(700);
+  await sleep(lite() ? 0 : 700);
   if (id === bootRun) sp.classList.add('gone');
   loadBranches().then(() => S.page === 'apps' && render());
   const want = location.hash.slice(1);
@@ -890,7 +913,7 @@ async function boot() {
 }
 
 // ---------------------------------------------------------------- wiring
-function wire() {
+export function wire() {
   $('lang-btn').onclick = () => setLang(S.lang === 'en' ? 'ar' : 'en');
   $('theme-btn').onclick = () => setTheme(S.theme === 'light' ? 'dark' : 'light');
   $('set-btn').onclick = () => go('settings');
@@ -908,12 +931,13 @@ function wire() {
     }
     call('win.close');
   };
-  $('search').addEventListener('input', e => { S.q = e.target.value; if (S.page !== 'apps') { S.page = 'apps'; render.nav = true; } render(); $('search').focus(); });
+  $('search').addEventListener('input', e => { S.q = (e.target as HTMLInputElement).value; if (S.page !== 'apps') { S.page = 'apps'; renderNav.full = true; } render(); $('search').focus(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && S.modal) { S.modal === 'ed' ? edClose() : closeModal(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('search').focus(); }
   });
-  document.addEventListener('contextmenu', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
+  $('main').addEventListener('scroll', queueLogUpdate, { passive: true });
+  document.addEventListener('contextmenu', e => { if (!(e.target as Element).closest('textarea,input')) e.preventDefault(); });
   // Screen-reader names and switch states follow whatever render() writes.
   let a11yQueued = false;
   new MutationObserver(() => { if (!a11yQueued) { a11yQueued = true; queueMicrotask(() => { a11yQueued = false; a11y(); }); } })
@@ -923,22 +947,26 @@ function wire() {
   setInterval(() => {
     ['apache', 'maria'].forEach(k => {
       const el = $('up-' + k);
-      if (el && el.dataset.up !== '') el.textContent = upt(+el.dataset.up + Math.floor((Date.now() - S.svcAt) / 1000));
+      if (el && el.dataset.up !== '') el.textContent = upt(+el.dataset.up! + Math.floor((Date.now() - S.svcAt) / 1000));
     });
   }, 1000);
-  setInterval(() => { if (S.page === 'services' && !document.hidden && !S.busy.apache && !S.busy.maria && S.modal !== 'ed') refreshSvc(); }, 4000);
+  // The services page refreshes every 4 s, or every 10 s in light mode.
+  let polled = Date.now();
+  setInterval(() => {
+    if (Date.now() - polled < (lite() ? 10000 : 4000)) return;
+    polled = Date.now();
+    if (S.page === 'services' && !document.hidden && !S.busy.apache && !S.busy.maria && S.modal !== 'ed') refreshSvc();
+  }, 1000);
 }
 
-async function start() {
+export async function start() {
   wire();
   try {
     S.settings = await call('settings.get');
-    S.lang = S.settings.lang || 'en'; S.theme = S.settings.theme || 'light'; setPlatform(S.settings.platform);
+    S.lang = S.settings!.lang || 'en'; S.theme = S.settings!.theme || 'light'; setPlatform(S.settings!.platform);
   } catch { }
   const h = document.documentElement;
   h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr'; h.dataset.theme = S.theme;
+  applyLite();
   boot();
 }
-
-if (hasHost) start();
-else { const s = document.createElement('script'); s.src = 'mock.js'; s.onload = start; s.onerror = start; document.head.appendChild(s); }

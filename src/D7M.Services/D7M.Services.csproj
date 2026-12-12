@@ -69,6 +69,8 @@
     <Compile Include="..\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <Import Project="ui-src\ui.targets" />
+
   <!-- Development only: dotnet build -p:D7MAsInvoker=true runs the app without the admin prompt, to try the window and UI.
        Installs, services and system changes need admin and fail in this build. -->
   <PropertyGroup Condition="'$(D7MAsInvoker)' == 'true'">

@@ -34,4 +34,6 @@
     <EmbeddedResource Include="..\D7M.Services\Assets\d7m-256.png" LogicalName="d7m.png" />
   </ItemGroup>
 
+  <Import Project="..\D7M.Services\ui-src\ui.targets" />
+
 </Project>

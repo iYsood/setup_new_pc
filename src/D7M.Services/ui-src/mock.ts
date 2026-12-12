@@ -1,5 +1,7 @@
-// Stand-in backend used only when index.html is opened outside the app (design previews).
-window.Mock = (() => {
+// @ts-nocheck: test fixture that mirrors the host loosely; the host types live in types.ts.
+// Stand-in backend, bundled apart as mock.js: the page loads it only outside the app (design previews, UI tests).
+declare const onEvent: (evt: string, data: any) => void;
+(window as any).Mock = (() => {
   const emit = (evt, data) => setTimeout(() => onEvent(evt, data), 0);
   const apps = [
     ['rt', 'All-in-One Runtimes', 'ti-packages', 'ZIP', 755, false], ['py', 'Python + pip', 'ti-brand-python', 'EXE', 36, true, '3.14.7', '3.15.2'],
@@ -13,7 +15,7 @@ window.Mock = (() => {
   ].map(a => ({ id: a[0], name: a[1], icon: a[2], kind: a[3], sizeMb: a[4], installed: a[5], version: a[6] || null, latest: a[7] || null, legacy: !!a[8], canOpen: a[5], src: '', updatable: ['py', 'node'].includes(a[0]) }));
   let sites = [{ name: 'myapp.test', root: 'C:\sites\myapp', docRoot: 'C:\sites\myapp\public', https: true, rootExists: true, url: 'https://myapp.test/' }, { name: 'shop.test', root: 'C:\sites\shop', docRoot: 'C:\sites\shop', https: false, rootExists: true, url: 'http://shop.test/' }];
   let tw = ['extensions:explorer', 'hidden:explorer', 'classicMenu:explorer', 'taskbarLeft:explorer', 'noWebSearch:explorer', 'darkMode:look', 'gameMode:gaming', 'mouseAccel:gaming', 'highPerf:gaming', 'longPaths:dev', 'devMode:dev'].map((x, i) => ({ id: x.split(':')[0], group: x.split(':')[1], on: i % 3 === 0, needsExplorer: i < 5, needsSignOut: x.startsWith('mouse') }));
-  const settings = { version: '1.1.0', hasToken: false, lang: 'en', theme: 'light', trayOnClose: false, vsWorkloads: ['net', 'cpp'], officeLangs: ['en-us', 'ar-sa'], showSplash: true };
+  const settings = { version: '1.1.0', hasToken: false, lang: 'en', theme: 'light', trayOnClose: false, vsWorkloads: ['net', 'cpp'], officeLangs: ['en-us', 'ar-sa'], showSplash: true, lite: 'auto' };
   const hw = { cpu: 'Intel(R) Core(TM) i9-14900K', cpuVendor: 'GenuineIntel', gpus: ['NVIDIA GeForce RTX 5080'], board: 'MSI MAG Z790 TOMAHAWK MAX WIFI', boardVendor: 'Micro-Star', ram: '64 GB DDR5-4000', os: 'Windows 11 Pro 26H2', osBuild: '26300.10075', missingDrivers: [] };
   const tools = [{ id: 'gpu-nvidia', kind: 'gpu', device: 'NVIDIA GeForce RTX 5080', tool: 'NVIDIA App', icon: 'ti-device-desktop', method: 'winget', target: 'XP8CLZL93F5Z4P', installed: true },
     { id: 'board-msi', kind: 'board', device: 'MSI MAG Z790 TOMAHAWK MAX WIFI', tool: 'MSI Center', icon: 'ti-layout-board', method: 'winget', target: 'MSI.MSICenter', installed: false }];

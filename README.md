@@ -91,13 +91,21 @@ cd d7m-services-<version>-linux-x64 && ./install.sh
 
 ## Build
 
-Requirements: .NET 10 SDK (or newer), Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+Requirements: .NET 10 SDK (or newer), Node.js 20 or newer (builds the UI), Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
 ```
 
 Output in `dist/`: `D7M-Services-Setup-<version>.exe`, portable exes for x64 and ARM64, and `d7m-services-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` (binary, `install.sh`, desktop entry, icon). The Linux build is cross-published from Windows; build only it with `-LinuxOnly`, or skip it with `-NoLinux`. On Linux: `dotnet publish src/D7M.Services.Linux -c Release`.
+
+### UI
+The UI is TypeScript in `src/D7M.Services/ui-src`, bundled by esbuild into one `ui/app.js`. Building either app builds it (the first build runs `npm ci`). While working on the UI:
+```powershell
+cd src/D7M.Services/ui-src; npm run watch   # rebuilds on save, with source maps
+npm run check                              # type-check only
+```
+Open `src/D7M.Services/ui/index.html` through `node tests/ui/serve.mjs` to see it in a browser with the mock backend.
 
 ### Tests
 ```powershell
@@ -118,7 +126,8 @@ Checks detection, hardware, services, the OS-check probe, every download source 
 ```
 src/D7M.Services/      Windows: Win32 window (Host/) hosting WebView2, bridge, tray
   Core/                catalog, installers, PHP, services, hardware, OS probe, self-test
-  ui/                  shared UI: index.html, app.js, systems.js, security.js, i18n.js, app.css, fonts, icons
+  ui-src/              shared UI source in TypeScript; `dotnet build` type-checks it and bundles it with esbuild into ui/app.js
+  ui/                  what the hosts serve: index.html, app.css, fonts, icons, and the built app.js
 src/D7M.Services.Linux/  Linux: Photino host, apt/dnf/pacman/zypper + Flathub, systemd, OS probe
 src/D7M.Shared/        probe model used by both hosts
 tools/IconGen/         renders the logo into .ico and installer artwork

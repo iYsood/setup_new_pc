@@ -1,0 +1,18 @@
+<Project DefaultTargets="Build">
+  <!-- Builds the TypeScript UI into ../ui/app.js. Called through ui.targets by the Windows and Linux projects: MSBuild
+       runs a project once per build, so a solution build that compiles both apps builds the UI once.
+       Needs Node.js 20 or later; npm ci runs when node_modules is missing. -->
+  <ItemGroup>
+    <UiInput Include="*.ts;build.mjs;package-lock.json;tsconfig.json" />
+  </ItemGroup>
+
+  <Target Name="NpmCi" Condition="!Exists('node_modules\.package-lock.json')">
+    <Exec Command="npm ci --no-audit --no-fund" />
+  </Target>
+
+  <Target Name="Build" DependsOnTargets="NpmCi" Inputs="@(UiInput)" Outputs="..\ui\app.js">
+    <Exec Command="npx --no-install tsc --noEmit" />
+    <Exec Command="node build.mjs" />
+    <Touch Files="..\ui\app.js" />
+  </Target>
+</Project>

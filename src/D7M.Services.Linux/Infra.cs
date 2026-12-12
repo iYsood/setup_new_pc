@@ -63,6 +63,8 @@ public class SettingsData
     public string Lang { get; set; } = "en";
     public string Theme { get; set; } = "light";
     public bool ShowSplash { get; set; } = true;
+    /// <summary>Light mode: "auto" (on for weak PCs), "on" or "off". The UI applies it.</summary>
+    public string Lite { get; set; } = "auto";
     public List<CustomApp> CustomApps { get; set; } = new();
     public string UpdateRepo { get; set; } = "iYsood/setup_new_pc";
 }
