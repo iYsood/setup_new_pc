@@ -67,7 +67,7 @@ declare const onEvent: (evt: string, data: any) => void;
     running = false;
   }
   async function bootSeq() {
-    const lines = [[0, 'D7M Services ' + (new URLSearchParams(location.search).get('v') || '1.2.1')], [1, 'Administrator · yes'], [2, 'Windows 11 Pro 26H2'], [3, 'CPU · ' + hw.cpu], [3, 'GPU · ' + hw.gpus[0]], [4, 'github.com · 18 ms'], ...apps.map(a => [5, (a.installed ? 'found  ' : 'missing') + ' · ' + a.name]), [6, 'Apache · running'], [7, 'windows.php.net · 12 branches']];
+    const lines = [[0, 'D7M Services ' + (new URLSearchParams(location.search).get('v') || '1.4.0')], [1, 'Administrator · yes'], [2, 'Windows 11 Pro 26H2'], [3, 'CPU · ' + hw.cpu], [3, 'GPU · ' + hw.gpus[0]], [4, 'github.com · 18 ms'], ...apps.map(a => [5, (a.installed ? 'found  ' : 'missing') + ' · ' + a.name]), [6, 'Apache · running'], [7, 'windows.php.net · 12 branches']];
     for (let i = 0; i < lines.length; i++) { emit('boot', { i: lines[i][0], line: lines[i][1], p: (i + 1) / lines.length * 100 }); await new Promise(r => setTimeout(r, 140)); }
     return { apps, hw: LX ? { ...hw, os: probe.os } : hw, tools, drvTool: new URLSearchParams(location.search).get('drv'), mbps: 94, online: true, admin: true, svc, settings, version: new URLSearchParams(location.search).get('v') || '1.2.1', platform: LX ? 'linux' : 'windows' };
   }
