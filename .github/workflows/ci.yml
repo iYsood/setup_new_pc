@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  windows:
+    name: Windows app + engine tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/D7M.Services/ui-src/package-lock.json
+      - name: Build
+        run: dotnet build D7M.slnx -c Release
+      - name: Unit tests
+        run: dotnet test --solution D7M.slnx -c Release --no-build
+      - name: Probe this PC (headless smoke test)
+        shell: pwsh
+        run: |
+          $exe = "src/D7M.Services/bin/Release/net10.0-windows/win-x64/D7MServices.exe"
+          $out = Join-Path $env:RUNNER_TEMP "probe.json"
+          $p = Start-Process $exe -ArgumentList "--probe", $out -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "--probe exited with $($p.ExitCode)" }
+          $j = Get-Content $out -Raw | ConvertFrom-Json
+          if (-not $j.platform) { throw "probe.json has no platform" }
+          Get-Content $out -Raw
+      - name: Trimmed build behaves like the untrimmed one
+        shell: pwsh
+        run: ./tests/trim-check.ps1
+      - name: ARM64 build
+        run: dotnet publish src/D7M.Services -c Release -r win-arm64 -o publish/arm64
+
+  linux:
+    name: Linux app + shared tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/D7M.Services/ui-src/package-lock.json
+      - name: Build
+        run: dotnet build src/D7M.Services.Linux -c Release
+      - name: Shared tests
+        run: dotnet test --project tests/D7M.Shared.Tests -c Release
+      - name: ARM64 build
+        run: dotnet publish src/D7M.Services.Linux -c Release -r linux-arm64 -o publish/arm64
+      - name: Probe this PC (headless smoke test)
+        run: |
+          src/D7M.Services.Linux/bin/Release/net10.0/linux-x64/d7m-services --probe "$RUNNER_TEMP/probe.json"
+          grep -q '"platform"' "$RUNNER_TEMP/probe.json"
+          cat "$RUNNER_TEMP/probe.json"
+
+  ui:
+    name: UI tests (Chromium + WebKit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            tests/ui/package-lock.json
+            src/D7M.Services/ui-src/package-lock.json
+      - name: Type-check and build the UI
+        working-directory: src/D7M.Services/ui-src
+        run: |
+          npm ci
+          npm run check
+          npm run build
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/ui/playwright-report
+          retention-days: 14

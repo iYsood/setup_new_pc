@@ -1,0 +1,15 @@
+{
+  "name": "d7m-ui",
+  "private": true,
+  "type": "module",
+  "description": "D7M Services UI source (TypeScript). build.mjs bundles it into ../ui/app.js and ../ui/mock.js.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

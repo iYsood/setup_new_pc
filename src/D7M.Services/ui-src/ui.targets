@@ -1,0 +1,21 @@
+<Project>
+  <!-- Imported by the Windows and Linux projects: builds the TypeScript UI (ui.proj), then embeds the result. -->
+  <PropertyGroup>
+    <D7MUiOut>$(MSBuildThisFileDirectory)..\ui\</D7MUiOut>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The built app.js is added in D7MBuildUi: a glob here would miss it on a clean checkout. The mock backend and
+         source maps are for design previews and tests only, so they stay out of the exe. -->
+    <EmbeddedResource Remove="$(D7MUiOut)app.js;$(D7MUiOut)mock.js;$(D7MUiOut)*.map;$(D7MUiOut).gitignore" />
+  </ItemGroup>
+
+  <Target Name="D7MBuildUi" BeforeTargets="PrepareForBuild">
+    <!-- Removing the app-specific properties lets both apps share one ui.proj run. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)ui.proj" Targets="Build"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishTrimmed;PublishSingleFile;D7MAsInvoker;TargetFramework;_IsPublishing" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(D7MUiOut)app.js" LogicalName="ui/app.js" />
+    </ItemGroup>
+  </Target>
+</Project>

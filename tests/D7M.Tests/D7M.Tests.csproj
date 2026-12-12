@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unit tests for the Windows engine: config builders and parsers that must never corrupt a user's files. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>D7M.Tests</RootNamespace>
+    <!-- The app is a self-contained single-file exe; the tests only call into its assembly. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\D7M.Services\D7M.Services.csproj" />
+  </ItemGroup>
+
+</Project>

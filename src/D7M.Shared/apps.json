@@ -1,0 +1,75 @@
+{
+  "//": "Apps offered in Add app, grouped by category. winget is the Windows package id, flathub the Linux app id; leave one out where the app isn't there (or is already built in). Category names are translated in ui-src/locales (cat.<id>). AppCatalogTests checks this file.",
+  "categories": ["browsers", "dev", "chat", "media", "creative", "games", "office", "utils", "hardware", "security"],
+  "apps": [
+    { "name": "Google Chrome", "icon": "ti-brand-chrome", "cat": "browsers", "winget": "Google.Chrome", "flathub": "com.google.Chrome" },
+    { "name": "Firefox", "icon": "ti-brand-firefox", "cat": "browsers", "winget": "Mozilla.Firefox" },
+    { "name": "Brave", "icon": "ti-world", "cat": "browsers", "winget": "Brave.Brave", "flathub": "com.brave.Browser" },
+    { "name": "Opera", "icon": "ti-brand-opera", "cat": "browsers", "winget": "Opera.Opera", "flathub": "com.opera.Opera" },
+    { "name": "Vivaldi", "icon": "ti-brand-vivaldi", "cat": "browsers", "winget": "Vivaldi.Vivaldi", "flathub": "com.vivaldi.Vivaldi" },
+
+    { "name": "Visual Studio Code", "icon": "ti-brand-vscode", "cat": "dev", "winget": "Microsoft.VisualStudioCode" },
+    { "name": "Notepad++", "icon": "ti-file-text", "cat": "dev", "winget": "Notepad++.Notepad++" },
+    { "name": "Windows Terminal", "icon": "ti-terminal-2", "cat": "dev", "winget": "Microsoft.WindowsTerminal" },
+    { "name": "PowerShell 7", "icon": "ti-brand-powershell", "cat": "dev", "winget": "Microsoft.PowerShell" },
+    { "name": "GitHub Desktop", "icon": "ti-brand-github", "cat": "dev", "winget": "GitHub.GitHubDesktop", "flathub": "io.github.shiftey.Desktop" },
+    { "name": "Docker Desktop", "icon": "ti-brand-docker", "cat": "dev", "winget": "Docker.DockerDesktop" },
+    { "name": "Podman Desktop", "icon": "ti-brand-docker", "cat": "dev", "flathub": "io.podman_desktop.PodmanDesktop" },
+    { "name": "JetBrains Toolbox", "icon": "ti-tools", "cat": "dev", "winget": "JetBrains.Toolbox" },
+    { "name": "IntelliJ IDEA Community", "icon": "ti-tools", "cat": "dev", "flathub": "com.jetbrains.IntelliJ-IDEA-Community" },
+    { "name": "Postman", "icon": "ti-api", "cat": "dev", "winget": "Postman.Postman", "flathub": "com.getpostman.Postman" },
+    { "name": "Insomnia", "icon": "ti-api", "cat": "dev", "winget": "Insomnia.Insomnia", "flathub": "rest.insomnia.Insomnia" },
+    { "name": "DBeaver", "icon": "ti-database", "cat": "dev", "winget": "DBeaver.DBeaver.Community", "flathub": "io.dbeaver.DBeaverCommunity" },
+    { "name": "WinSCP", "icon": "ti-server-2", "cat": "dev", "winget": "WinSCP.WinSCP" },
+    { "name": "FileZilla", "icon": "ti-server-2", "cat": "dev", "flathub": "org.filezillaproject.Filezilla" },
+    { "name": "PuTTY", "icon": "ti-terminal", "cat": "dev", "winget": "PuTTY.PuTTY" },
+
+    { "name": "Discord", "icon": "ti-brand-discord", "cat": "chat", "winget": "Discord.Discord", "flathub": "com.discordapp.Discord" },
+    { "name": "Telegram", "icon": "ti-brand-telegram", "cat": "chat", "winget": "Telegram.TelegramDesktop", "flathub": "org.telegram.desktop" },
+    { "name": "Zoom", "icon": "ti-brand-zoom", "cat": "chat", "winget": "Zoom.Zoom", "flathub": "us.zoom.Zoom" },
+    { "name": "Slack", "icon": "ti-brand-slack", "cat": "chat", "winget": "SlackTechnologies.Slack", "flathub": "com.slack.Slack" },
+    { "name": "Microsoft Teams", "icon": "ti-brand-teams", "cat": "chat", "winget": "Microsoft.Teams" },
+
+    { "name": "VLC media player", "icon": "ti-brand-vlc", "cat": "media", "winget": "VideoLAN.VLC", "flathub": "org.videolan.VLC" },
+    { "name": "Spotify", "icon": "ti-brand-spotify", "cat": "media", "winget": "Spotify.Spotify", "flathub": "com.spotify.Client" },
+    { "name": "OBS Studio", "icon": "ti-camera", "cat": "media", "winget": "OBSProject.OBSStudio", "flathub": "com.obsproject.Studio" },
+    { "name": "Audacity", "icon": "ti-microphone", "cat": "media", "winget": "Audacity.Audacity", "flathub": "org.audacityteam.Audacity" },
+    { "name": "HandBrake", "icon": "ti-movie", "cat": "media", "winget": "HandBrake.HandBrake", "flathub": "fr.handbrake.ghb" },
+
+    { "name": "GIMP", "icon": "ti-photo", "cat": "creative", "winget": "GIMP.GIMP.3", "flathub": "org.gimp.GIMP" },
+    { "name": "Krita", "icon": "ti-brush", "cat": "creative", "winget": "KDE.Krita", "flathub": "org.kde.krita" },
+    { "name": "Inkscape", "icon": "ti-vector", "cat": "creative", "winget": "Inkscape.Inkscape", "flathub": "org.inkscape.Inkscape" },
+    { "name": "Blender", "icon": "ti-brand-blender", "cat": "creative", "winget": "BlenderFoundation.Blender", "flathub": "org.blender.Blender" },
+
+    { "name": "Epic Games Launcher", "icon": "ti-device-gamepad-2", "cat": "games", "winget": "EpicGames.EpicGamesLauncher" },
+    { "name": "EA app", "icon": "ti-device-gamepad-2", "cat": "games", "winget": "ElectronicArts.EADesktop" },
+    { "name": "Ubisoft Connect", "icon": "ti-device-gamepad-2", "cat": "games", "winget": "Ubisoft.Connect" },
+    { "name": "GOG GALAXY", "icon": "ti-device-gamepad-2", "cat": "games", "winget": "GOG.Galaxy" },
+    { "name": "Heroic Games Launcher", "icon": "ti-device-gamepad-2", "cat": "games", "winget": "HeroicGamesLauncher.HeroicGamesLauncher", "flathub": "com.heroicgameslauncher.hgl" },
+    { "name": "Lutris", "icon": "ti-device-gamepad-2", "cat": "games", "flathub": "net.lutris.Lutris" },
+
+    { "name": "LibreOffice", "icon": "ti-file-description", "cat": "office", "winget": "TheDocumentFoundation.LibreOffice", "flathub": "org.libreoffice.LibreOffice" },
+    { "name": "Obsidian", "icon": "ti-notebook", "cat": "office", "winget": "Obsidian.Obsidian", "flathub": "md.obsidian.Obsidian" },
+    { "name": "Notion", "icon": "ti-brand-notion", "cat": "office", "winget": "Notion.Notion" },
+
+    { "name": "7-Zip", "icon": "ti-file-zip", "cat": "utils", "winget": "7zip.7zip" },
+    { "name": "WinRAR", "icon": "ti-archive", "cat": "utils", "winget": "RARLab.WinRAR" },
+    { "name": "PowerToys", "icon": "ti-bolt", "cat": "utils", "winget": "Microsoft.PowerToys" },
+    { "name": "Everything", "icon": "ti-search", "cat": "utils", "winget": "voidtools.Everything" },
+    { "name": "ShareX", "icon": "ti-camera", "cat": "utils", "winget": "ShareX.ShareX" },
+    { "name": "qBittorrent", "icon": "ti-download", "cat": "utils", "winget": "qBittorrent.qBittorrent", "flathub": "org.qbittorrent.qBittorrent" },
+    { "name": "AnyDesk", "icon": "ti-device-desktop-share", "cat": "utils", "winget": "AnyDesk.AnyDesk", "flathub": "com.anydesk.Anydesk" },
+    { "name": "TeamViewer", "icon": "ti-device-desktop-share", "cat": "utils", "winget": "TeamViewer.TeamViewer" },
+    { "name": "Flatseal", "icon": "ti-shield-check", "cat": "utils", "flathub": "com.github.tchx84.Flatseal" },
+
+    { "name": "CPU-Z", "icon": "ti-cpu", "cat": "hardware", "winget": "CPUID.CPU-Z" },
+    { "name": "GPU-Z", "icon": "ti-device-desktop-analytics", "cat": "hardware", "winget": "TechPowerUp.GPU-Z" },
+    { "name": "HWiNFO", "icon": "ti-chart-dots", "cat": "hardware", "winget": "REALiX.HWiNFO" },
+    { "name": "CrystalDiskInfo", "icon": "ti-layout-dashboard", "cat": "hardware", "winget": "CrystalDewWorld.CrystalDiskInfo" },
+    { "name": "Mission Center", "icon": "ti-chart-dots", "cat": "hardware", "flathub": "io.missioncenter.MissionCenter" },
+
+    { "name": "Bitwarden", "icon": "ti-shield-lock", "cat": "security", "winget": "Bitwarden.Bitwarden", "flathub": "com.bitwarden.desktop" },
+    { "name": "KeePassXC", "icon": "ti-key", "cat": "security", "winget": "KeePassXCTeam.KeePassXC", "flathub": "org.keepassxc.KeePassXC" },
+    { "name": "Malwarebytes", "icon": "ti-shield-check", "cat": "security", "winget": "Malwarebytes.Malwarebytes" }
+  ]
+}
