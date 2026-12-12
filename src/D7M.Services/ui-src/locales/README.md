@@ -3,6 +3,18 @@
 One JSON file per language, named by its code (`fr.json`, `ur.json`). `build.mjs` bundles every file in this folder, so a
 new file is a new choice in the language menu.
 
+| File | Language | Direction | Status |
+|---|---|---|---|
+| `en.json` | English | LTR | Source text; every other file is checked against it |
+| `ar.json` | العربية | RTL | Complete |
+| `fr.json` | Français | LTR | Machine translated, native review welcome |
+| `es.json` | Español | LTR | Machine translated, native review welcome |
+| `tr.json` | Türkçe | LTR | Machine translated, native review welcome |
+| `ur.json` | اردو | RTL | Machine translated, native review welcome |
+
+To correct a translation, edit the value in the language's file and open a pull request. Keep the key, the
+placeholders (`{0}`, `{1}`…) and any HTML tags.
+
 ## Adding a language
 
 1. Copy `en.json` to `<code>.json`, where `<code>` is a BCP 47 language code (`de`, `pt-BR`).
@@ -11,7 +23,7 @@ new file is a new choice in the language menu.
 3. Translate the values. Keep the keys, and keep `{0}`, `{1}`… and any HTML tags such as `<b>` in each string.
    Don't translate product names, paths or commands (Apache, winget, `httpd.conf`, `C:\php\current`).
 4. Run the UI tests (`cd tests/ui; npx playwright test`). They fail on a missing or empty string, a lost placeholder,
-   or text that makes a page scroll sideways at the smallest window size.
+   a character the UI font (IBM Plex) can't draw, or text that makes a page scroll sideways at the smallest window size.
 
 ## Plurals
 

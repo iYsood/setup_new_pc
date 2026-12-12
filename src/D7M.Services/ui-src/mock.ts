@@ -15,7 +15,7 @@ declare const onEvent: (evt: string, data: any) => void;
   ].map(a => ({ id: a[0], name: a[1], icon: a[2], kind: a[3], sizeMb: a[4], installed: a[5], version: a[6] || null, latest: a[7] || null, legacy: !!a[8], canOpen: a[5], src: '', updatable: ['py', 'node'].includes(a[0]) }));
   let sites = [{ name: 'myapp.test', root: 'C:\sites\myapp', docRoot: 'C:\sites\myapp\public', https: true, rootExists: true, url: 'https://myapp.test/' }, { name: 'shop.test', root: 'C:\sites\shop', docRoot: 'C:\sites\shop', https: false, rootExists: true, url: 'http://shop.test/' }];
   let tw = ['extensions:explorer', 'hidden:explorer', 'classicMenu:explorer', 'taskbarLeft:explorer', 'noWebSearch:explorer', 'darkMode:look', 'gameMode:gaming', 'mouseAccel:gaming', 'highPerf:gaming', 'longPaths:dev', 'devMode:dev'].map((x, i) => ({ id: x.split(':')[0], group: x.split(':')[1], on: i % 3 === 0, needsExplorer: i < 5, needsSignOut: x.startsWith('mouse') }));
-  const settings = { version: '1.1.0', hasToken: false, lang: 'en', theme: 'light', trayOnClose: false, vsWorkloads: ['net', 'cpp'], officeLangs: ['en-us', 'ar-sa'], showSplash: true, lite: 'auto' };
+  const settings = { version: '1.4.0', hasToken: false, lang: 'en', theme: 'light', trayOnClose: false, vsWorkloads: ['net', 'cpp'], officeLangs: ['en-us', 'ar-sa'], showSplash: true, lite: 'auto' };
   const hw = { cpu: 'Intel(R) Core(TM) i9-14900K', cpuVendor: 'GenuineIntel', gpus: ['NVIDIA GeForce RTX 5080'], board: 'MSI MAG Z790 TOMAHAWK MAX WIFI', boardVendor: 'Micro-Star', ram: '64 GB DDR5-4000', os: 'Windows 11 Pro 26H2', osBuild: '26300.10075', missingDrivers: [] };
   const tools = [{ id: 'gpu-nvidia', kind: 'gpu', device: 'NVIDIA GeForce RTX 5080', tool: 'NVIDIA App', icon: 'ti-device-desktop', method: 'winget', target: 'XP8CLZL93F5Z4P', installed: true },
     { id: 'board-msi', kind: 'board', device: 'MSI MAG Z790 TOMAHAWK MAX WIFI', tool: 'MSI Center', icon: 'ti-layout-board', method: 'winget', target: 'MSI.MSICenter', installed: false }];
@@ -69,7 +69,7 @@ declare const onEvent: (evt: string, data: any) => void;
   async function bootSeq() {
     const lines = [[0, 'D7M Services ' + (new URLSearchParams(location.search).get('v') || '1.4.0')], [1, 'Administrator · yes'], [2, 'Windows 11 Pro 26H2'], [3, 'CPU · ' + hw.cpu], [3, 'GPU · ' + hw.gpus[0]], [4, 'github.com · 18 ms'], ...apps.map(a => [5, (a.installed ? 'found  ' : 'missing') + ' · ' + a.name]), [6, 'Apache · running'], [7, 'windows.php.net · 12 branches']];
     for (let i = 0; i < lines.length; i++) { emit('boot', { i: lines[i][0], line: lines[i][1], p: (i + 1) / lines.length * 100 }); await new Promise(r => setTimeout(r, 140)); }
-    return { apps, hw: LX ? { ...hw, os: probe.os } : hw, tools, drvTool: new URLSearchParams(location.search).get('drv'), mbps: 94, online: true, admin: true, svc, settings, version: new URLSearchParams(location.search).get('v') || '1.2.1', platform: LX ? 'linux' : 'windows' };
+    return { apps, hw: LX ? { ...hw, os: probe.os } : hw, tools, drvTool: new URLSearchParams(location.search).get('drv'), mbps: 94, online: true, admin: true, svc, settings, version: new URLSearchParams(location.search).get('v') || '1.4.0', platform: LX ? 'linux' : 'windows' };
   }
   return {
     async call(cmd, a) {
@@ -110,7 +110,7 @@ declare const onEvent: (evt: string, data: any) => void;
         case 'custom.add': { const d = { id: 'w:' + a.id, name: a.name, icon: a.icon || 'ti-package', kind: 'winget', src: a.id, sizeMb: 80, installed: false, custom: true }; apps.push(d); return d; }
         case 'os.probe': await new Promise(r => setTimeout(r, 700)); return probe;
         case 'self.state': return { current: '1.4.0', latest: null, available: false };
-        case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.1.0', latest: null, available: false, error: 'private' };
+        case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.4.0', latest: null, available: false, error: 'private' };
         default: return null;
       }
     }

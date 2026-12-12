@@ -1,144 +1,296 @@
-<p align="center"><img src="src/D7M.Services/Assets/d7m-256.png" width="120" alt="D7M"></p>
-<h1 align="center">D7M Services</h1>
-<p align="center"><b>Fresh install. Fully loaded.</b><br>Set up a freshly formatted PC in one go: apps, dev stack, drivers. Runs on Windows and Linux, and tells you which OS fits your hardware.</p>
+<p align="center"><img src="src/D7M.Services/Assets/d7m-256.png" width="112" alt="D7M logo"></p>
 
-<p align="center"><a href="design/brand.html">Brand</a> · <a href="design/app-mockup.html">Interactive mockup</a> · <a href="../../releases/latest">Download</a></p>
+<h1 align="center">D7M Services</h1>
+
+<p align="center">
+  <b>Fresh install. Fully loaded.</b><br>
+  Set up a freshly formatted PC in one go: apps, a local web stack, drivers and Windows tweaks.<br>
+  It runs on Windows and Linux, and tells you which OS fits your hardware.
+</p>
+
+<p align="center">
+  <a href="https://github.com/iYsood/setup_new_pc/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iYsood/setup_new_pc?label=release&color=6d4aff"></a>
+  <a href="https://github.com/iYsood/setup_new_pc/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iYsood/setup_new_pc/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-6d4aff">
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512bd4">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-6%20languages-2ea44f">
+</p>
+
+<p align="center">
+  <a href="https://github.com/iYsood/setup_new_pc/releases/latest"><b>Download</b></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center"><img src="docs/images/apps-light.png" width="860" alt="The Apps page: PC readiness, download size and estimated time above a grid of apps with install and update buttons"></p>
 
 ---
 
-## What it does
+## Contents
 
-- **Detects** what's already on the PC, then **downloads and installs** the rest silently from each vendor's official source, with live download and install progress.
-- **Needs nothing else installed.** One self-contained, trimmed `.exe` of about 15 MB (.NET 10 bundled, no WPF or WinForms: a plain Win32 window hosts WebView2). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing. x64 and ARM64.
-- **Six languages**: English, Arabic (RTL), French, Spanish, Turkish and Urdu (RTL), picked from the title bar. Light and dark themes, and a light mode for older PCs.
-- **One typeface** (IBM Plex) for every language and for numbers.
-- **Automatic updates** from this repo's GitHub releases: D7M checks every 6 hours, downloads the new version, checks it against GitHub's SHA-256, and installs it when you close the app (or on *Restart and update*). An installed copy runs the new setup; a portable copy swaps its own exe; Linux swaps its binary. Settings has *Automatic*, *Notify only* and *Off*. While the repo is private, a copy needs a GitHub token to see new versions.
+- [Why D7M](#why-d7m)
+- [Install](#install)
+- [Features](#features)
+- [Linux](#linux)
+- [Languages](#languages)
+- [Command line](#command-line)
+- [Build from source](#build-from-source)
+- [Tests](#tests)
+- [Project layout](#project-layout)
+- [Credits](#credits)
 
-| App | Source | How |
+## Why D7M
+
+After a format you reinstall the same things every time, in the same order, from a dozen websites. D7M does it in one window:
+
+- **It sees what's already installed** and installs the rest silently, from each vendor's official source, showing live download and install progress.
+- **It needs nothing installed first.** The Windows app is one self-contained `.exe` of about 15 MB: .NET 10 is built in, and a plain Win32 window hosts WebView2. If the WebView2 runtime is missing, D7M installs it. Builds for x64 and ARM64.
+- **It works without you.** In hands-free mode it installs drivers first, then every app, restarts Windows when an installer needs it, picks up again after you sign in, and ends with a report.
+- **It's light on older PCs.** Light mode turns off animations and effects. It turns on by itself on weak hardware, and while the window is hidden, D7M gives back memory.
+
+## Install
+
+Download from the [latest release](https://github.com/iYsood/setup_new_pc/releases/latest):
+
+| File | For |
+|---|---|
+| `D7M-Services-Setup-<version>.exe` | Windows 10 1809+ or 11, x64: installer with Start menu entry and uninstaller |
+| `D7M-Services-<version>-portable.exe` | Windows x64: one file, no install |
+| `D7M-Services-<version>-arm64-portable.exe` | Windows on ARM64 |
+| `d7m-services-<version>-linux-x64.tar.gz` | Linux x64 (see [Linux](#linux)) |
+| `d7m-services-<version>-linux-arm64.tar.gz` | Linux ARM64 |
+
+D7M runs as administrator on Windows, because it installs software and services. Every release lists the SHA-256 of each file.
+
+> [!NOTE]
+> The files aren't code-signed yet, so Windows SmartScreen may warn on the first run. Choose **More info → Run anyway**.
+
+### Staying up to date
+
+D7M updates itself from this repository's releases. It checks 20 seconds after it starts and then every 6 hours. It downloads the new version and checks it against the SHA-256 GitHub lists for the file; if the digest is missing or doesn't match, nothing is installed. The update installs when you close D7M, or right away with **Restart and update** in the status bar.
+
+- **Installed copy:** runs the new setup silently.
+- **Portable copy:** swaps its own `.exe`, taking the ARM64 build on ARM64.
+- **Linux:** swaps its binary.
+
+**Settings → Automatic updates** offers *Automatic* (the default), *Notify only* and *Off*.
+
+## Features
+
+### Apps
+
+| App | Source | Notes |
 |---|---|---|
-| All-in-One Runtimes (VC++ 2005–2022, .NET, DirectX, OpenAL, XNA) | GitHub · BloopSmasher | Runs the package's four parts directly (its main script asks questions and reboots) |
-| Python + pip | python.org | `PrependPath=1`, all users |
+| All-in-One Runtimes (VC++ 2005–2022, .NET, DirectX, OpenAL, XNA) | GitHub · BloopSmasher | Runs the package's four parts directly, with no questions and no reboot |
+| Python + pip | python.org | Added to PATH for all users |
 | Node.js + npm | nodejs.org (LTS) | MSI with real Windows Installer progress |
 | Git | git-scm.com | Silent |
-| MariaDB + HeidiSQL | mariadb.org (latest LTS) | MSI, `MariaDB` service, asks for the root password |
-| Apache Lounge | apachelounge.com | `C:\Apache24`, `Apache2.4` service, mod_rewrite, `.htaccess` allowed |
-| PHP 7.0 → latest | windows.php.net (live list) | Side by side in `C:\php\<version>`, pick the active one |
-| Steam | Official | Silent |
+| MariaDB + HeidiSQL | mariadb.org (latest LTS) | `MariaDB` service; asks for the root password |
+| Apache Lounge | apachelounge.com | `C:\Apache24`, `Apache2.4` service, `mod_rewrite`, `.htaccess` allowed |
+| PHP 7.0 → latest | windows.php.net (live list) | Side by side in `C:\php\<version>`; you pick the active one |
 | Atom (archived) · Pulsar | GitHub | Plus language packages (Lua, Rust, Kotlin, Vue, Blade, PowerShell…) |
 | Visual Studio Community | visualstudio.microsoft.com | Workloads from Settings (default: .NET desktop + C++) |
 | Microsoft 365 Apps | Office Deployment Tool | 64-bit, languages from Settings |
+| Steam | Official | Silent |
 
-Plus **Composer** (`C:\composer`, on PATH, uses the active PHP) and **phpMyAdmin** (`C:\phpmyadmin`, served at `/phpmyadmin`). **Add app** offers about 55 more apps in 10 categories (browsers, developer tools, chat, media, design, game stores, office, utilities, hardware info, security), and can put any other winget package on the list. On Linux the same catalog comes from Flathub. The catalog is `src/D7M.Shared/apps.json`.
+Also **Composer** (`C:\composer`, on PATH, runs on the active PHP) and **phpMyAdmin** (`C:\phpmyadmin`, served at `/phpmyadmin`).
 
-### OS install check (Systems)
-Reads the firmware (UEFI or Legacy BIOS, GPT or MBR), Secure Boot, TPM, CPU, memory, disks and graphics, then checks every option against it: **Windows 11, Windows 10, Ubuntu LTS, Linux Mint, Fedora Workstation, Pop!_OS and Xubuntu**. Each gets a pass / note / fail line per requirement (for example *TPM 2.0*, *supported CPU*, *Secure Boot with an NVIDIA driver*, *kernel new enough for this GPU*) and a score. Pick what the PC is for (everyday, gaming, development, older PC) and D7M shows the best overall pick, the best Windows and the best Linux, why, an official download link, and what to do before installing (USB stick, backup, dual-boot layout, switching to UEFI, turning on TPM or virtualization). It works the same on both hosts. Try it headless with `D7MServices.exe --probe probe.json` or `d7m-services --probe`.
+**Add app** offers about 55 more apps in 10 categories: browsers, developer tools, chat, media, design, game stores, office, utilities, hardware info and security. It can also add any other winget package, and on Linux the same catalog comes from Flathub. The catalog is one file, [`src/D7M.Shared/apps.json`](src/D7M.Shared/apps.json).
 
-### Updates
-Installed apps with newer versions show **Update available**; **Update all** upgrades them in place (Apache keeps `conf`, `htdocs` and `logs` and rolls back if the new build rejects your config; MariaDB upgrades within its series). D7M checks its own GitHub releases from Settings; for a private repo, add a read-only GitHub token (stored encrypted with Windows DPAPI).
+Installed apps with a newer version show **Update available**, and **Update all** upgrades them in place:
 
-### Hands-free mode
-Installs everything (and optional updates) in one go, keeps the PC awake, restarts Windows when an installer needs it, continues after sign-in (a one-time logon task with the queue saved encrypted), and ends with a report (also saved under logs).
+- **Apache** keeps `conf`, `htdocs` and `logs`, and rolls back if the new build rejects your config.
+- **MariaDB** upgrades within its series.
 
-**Drivers first** (on by default): on a Dell, Lenovo or HP PC it installs the maker's tool and runs it with no window (Dell Command | Update `dcu-cli`, Lenovo System Update `tvsu /CM`, HP Image Assistant for HP business models), then installs every driver Windows Update offers, before any app. Driver packages only: BIOS and firmware are left to you. Other PCs get the Windows Update drivers.
+### Which OS fits this PC
 
-### Local sites
-Create `myapp.test`-style sites: Apache virtual host, `hosts` entries, Laravel/Symfony `public` folder detection, and optional HTTPS with a trusted local certificate from mkcert. Every change is checked with `httpd -t` and rolled back if Apache rejects it.
+<img src="docs/images/systems-dark.png" width="860" alt="The Systems page in dark mode: best pick, best Windows and best Linux with scores, and the PC's processor, memory, storage, graphics, firmware, Secure Boot, TPM and virtualization">
 
-### Windows tweaks
-Reversible switches: file extensions, hidden files, classic context menu, taskbar left, no web results in Start, dark mode, Game Mode, raw mouse input, High performance power plan, long paths, Developer Mode. Plus optional removal of preinstalled Microsoft apps.
+D7M reads the PC first: firmware (UEFI or Legacy BIOS, GPT or MBR), Secure Boot, TPM, CPU, memory, disks and graphics.
 
-### PHP versions
-`C:\php\current` is a junction to the active version and sits first in the system PATH. Switching repoints the junction and rewrites Apache's `LoadModule` (`php7_module` / `php_module`), then restarts Apache. Extensions can be toggled per version.
+It then checks **Windows 11, Windows 10, Ubuntu LTS, Linux Mint, Fedora Workstation, Pop!_OS and Xubuntu** against them. Each OS gets a score and a pass, note or fail line per requirement, for example *TPM 2.0*, *supported CPU* or *kernel new enough for this GPU*.
 
-### Services
-Start, stop and restart Apache and MariaDB, toggle start-with-Windows, see ports, uptime and port conflicts. **phpMyAdmin** has its own card when installed: open it, turn its `/phpmyadmin` alias on or off (Apache is tested and rolled back if it rejects the change), and edit `config.inc.php` and its Apache alias in the same editor. Status refreshes update only the values that changed, so the page never flashes. The **live config editor** opens `httpd.conf`, `httpd-vhosts.conf`, `php.ini`, `my.ini` and the logs. Saving asks whether to restart now or later, Apache configs are tested with `httpd -t` first, and changes made by other editors trigger the same prompt. Tray icon included.
+Pick what the PC is for (everyday, gaming, development or an older PC). D7M then shows:
 
-**Restart banner.** Any change that only applies after a restart (a PHP extension, a saved config file, a security option, an edit by another program) pins a banner to the top of every page: it names the service, lists what changed, and has a **Restart now** button. It goes away once the service restarts.
+- the best overall pick, the best Windows and the best Linux, and why
+- an official download link
+- what to do before installing: USB stick, backup, dual-boot layout, switching to UEFI, turning on TPM or virtualization
 
-**Security & firewall.** One switch per option, each tested before it is kept (Apache changes are rolled back if `httpd -t` fails):
+### Local web stack
 
-| Apache | MariaDB |
-|---|---|
-| Block other devices in Windows Firewall (inbound rule for `httpd.exe`) | Block other devices in Windows Firewall |
-| Listen on `127.0.0.1` only (`httpd.conf`, `httpd-ssl.conf`, local sites) | `bind-address=127.0.0.1` |
-| Hide versions: `ServerTokens Prod`, no signature, no `X-Powered-By`, `expose_php = Off` | `local_infile=0` (no `LOAD DATA LOCAL`) |
-| Safe headers (`nosniff`, `SAMEORIGIN`, referrer policy) and `TraceEnable Off` | |
-| No folder listings in `htdocs` | |
+<img src="docs/images/services-dark.png" width="860" alt="The Services page in dark mode: Apache, MariaDB and phpMyAdmin cards with port, uptime and process, start and stop buttons, and config files">
 
-Apache options live in `conf/extra/d7m-security.conf`. Firewall rules leave `localhost` working, because Windows never filters loopback traffic. **Turn all on** applies every option in one go.
+- **Services.** Start, stop and restart Apache and MariaDB, choose whether they start with Windows, and see ports, uptime and port conflicts. phpMyAdmin has its own card: turn its `/phpmyadmin` alias on or off, and edit `config.inc.php`.
+- **Live config editor.** Opens `httpd.conf`, `httpd-vhosts.conf`, `php.ini`, `my.ini` and the logs.
+  - Apache configs are tested with `httpd -t` before a restart.
+  - Edits made by other programs are picked up too.
+  - When a change needs a restart, a banner on every page names the service, lists what changed, and has **Restart now**.
+- **PHP versions.** `C:\php\current` is a junction to the active version and sits first in the system PATH. Switching versions:
+  - repoints the junction
+  - rewrites Apache's `LoadModule` line
+  - restarts Apache
 
-**MariaDB root password.** Change it from the MariaDB card or the security card: D7M checks the current password, then changes every `root` account. Neither password appears in a command line or the log.
+  Extensions can be turned on or off per version.
+- **Local sites.** Create `myapp.test` sites with an Apache virtual host and a `hosts` entry. D7M detects the Laravel/Symfony `public` folder, and can add HTTPS with a locally trusted certificate (mkcert). If Apache rejects a change, it is rolled back.
+- **Security and firewall.** One switch per option, each tested before it's kept:
+
+  | Apache | MariaDB |
+  |---|---|
+  | Block other devices in Windows Firewall | Block other devices in Windows Firewall |
+  | Listen on `127.0.0.1` only | `bind-address=127.0.0.1` |
+  | Hide versions (`ServerTokens Prod`, no `X-Powered-By`, `expose_php = Off`) | `local_infile=0` |
+  | Safe headers (`nosniff`, `SAMEORIGIN`, referrer policy), `TraceEnable Off` | |
+  | No folder listings in `htdocs` | |
+
+  Firewall rules leave `localhost` working, because Windows never filters loopback traffic.
+- **MariaDB root password.** D7M checks the current password, then changes every `root` account. Neither password appears in a command line or the log.
 
 ### Drivers
-Reads the CPU, GPU and motherboard and offers the official tools: NVIDIA App, Intel Driver & Support Assistant, MSI Center, ASUS Armoury Crate, and for laptops and prebuilt PCs Dell Command | Update, Lenovo System Update and HP Support Assistant (through winget), or the AMD / Gigabyte / ASRock / Acer download pages. It also lists and installs missing driver updates from Windows Update.
+
+D7M reads the CPU, GPU and motherboard and offers the official tools:
+
+- NVIDIA App, Intel Driver & Support Assistant, MSI Center and ASUS Armoury Crate.
+- On laptops and prebuilt PCs: Dell Command | Update, Lenovo System Update and HP Support Assistant.
+- For other makers, the AMD, Gigabyte, ASRock or Acer download page.
+
+It also lists missing drivers from Windows Update and installs them.
+
+### Hands-free mode
+
+One button installs everything:
+
+1. Drivers first (on by default). On a Dell, Lenovo or HP PC, D7M installs the maker's tool and runs it silently. Then it installs every driver Windows Update offers. BIOS and firmware updates are left to you.
+2. Then every app, plus optional updates.
+
+Meanwhile D7M keeps the PC awake and restarts it when an installer asks. It continues after you sign in, through a one-time logon task with the queue saved encrypted. At the end it shows a report, which is also saved with the logs.
+
+### Windows tweaks
+
+Reversible switches:
+
+- file extensions and hidden files
+- classic context menu and taskbar on the left
+- no web results in Start
+- dark mode, Game Mode, raw mouse input
+- High performance power plan
+- long paths and Developer Mode
+
+D7M can also remove preinstalled Microsoft apps.
 
 ## Linux
-The same app and UI run on Linux in a native window (Photino on WebKitGTK). D7M picks the distribution's package manager (**apt, dnf, pacman or zypper**) and installs:
+
+The same app and UI run in a native window (Photino on WebKitGTK). D7M uses the distribution's package manager (**apt, dnf, pacman or zypper**):
 
 | App | Linux source |
 |---|---|
-| Python + pip, Node.js + npm, Git, Composer | distribution packages |
-| Apache, MariaDB | distribution packages, enabled and started with systemd |
-| PHP | distribution packages with the Apache module and common extensions |
-| Visual Studio Code, Pulsar, Steam | Flathub (per-user) |
+| Python + pip, Node.js + npm, Git, Composer | Distribution packages |
+| Apache, MariaDB | Distribution packages, enabled and started with systemd |
+| PHP | Distribution packages, with the Apache module and common extensions |
+| Visual Studio Code, Pulsar, Steam | Flathub (per user) |
 
-**Add app** searches Flathub. Root steps go through `pkexec`, so your desktop asks for the password once per install. The Services page controls Apache and MariaDB through `systemctl` and edits their config files (`apache2.conf` / `httpd.conf`, `php.ini`, the MariaDB `.cnf`), testing Apache with `apachectl -t` before a restart. The OS check page works as on Windows. PHP version switching, local sites, drivers and Windows tweaks are Windows-only.
+- **Password:** steps that need root go through `pkexec`, so your desktop asks for the password once per install.
+- **Services:** Apache and MariaDB are controlled with `systemctl`, and Apache is tested with `apachectl -t` before a restart.
+- **OS check:** works as on Windows.
+- **Windows only:** PHP version switching, local sites, drivers and Windows tweaks.
 
-Needs: x64 or ARM64, WebKitGTK 4.1 and GTK 3 (Ubuntu 22.04+, Debian 12+, Fedora, Arch, openSUSE), polkit. `install.sh` installs these and adds D7M to the app menu:
+**Requirements:** x64 or ARM64, with WebKitGTK 4.1, GTK 3 and polkit. That means Ubuntu 22.04+, Debian 12+, Fedora, Arch or openSUSE. `install.sh` installs these and adds D7M to the app menu:
 
 ```sh
 tar -xzf d7m-services-<version>-linux-x64.tar.gz
 cd d7m-services-<version>-linux-x64 && ./install.sh
 ```
 
-## Build
+## Languages
 
-Requirements: .NET 10 SDK (or newer), Node.js 20 or newer (builds the UI), Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+<img src="docs/images/apps-arabic.png" width="860" alt="The Apps page in Arabic, laid out right to left">
+
+The UI comes in **English, Arabic, French, Spanish, Turkish and Urdu**, with Arabic and Urdu laid out right to left. One typeface, IBM Plex, draws every language and every number. Pick a language from the title bar.
+
+The French, Spanish, Turkish and Urdu translations are new, so corrections from native speakers are welcome. To add a language, see [`locales/README.md`](src/D7M.Services/ui-src/locales/README.md).
+
+## Command line
+
+| Command | What it does |
+|---|---|
+| `D7MServices.exe --probe probe.json` | Writes the OS-check facts as JSON (`d7m-services --probe` on Linux) |
+| `D7MServices.exe --selftest report.json` | Read-only check of detection, hardware, services, the probe and every download source |
+| `D7MServices.exe --selftest report.json --install-test` | Also downloads PHP and Apache to a temp folder and validates D7M's config with `httpd -t` |
+| `D7MServices.exe --page systems` | Opens on a page |
+
+## Build from source
+
+**Requirements:** .NET 10 SDK, Node.js 20+ (builds the UI), and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.4.0
 ```
 
-Output in `dist/`: `D7M-Services-Setup-<version>.exe`, portable exes for x64 and ARM64, and `d7m-services-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` (binary, `install.sh`, desktop entry, icon). The Linux build is cross-published from Windows; build only it with `-LinuxOnly`, or skip it with `-NoLinux`. On Linux: `dotnet publish src/D7M.Services.Linux -c Release`.
+`build.ps1` runs the unit tests, then puts the installer, the x64 and ARM64 portable exes, and both Linux tarballs in `dist/`. Options:
 
-### UI
-The UI is TypeScript in `src/D7M.Services/ui-src`, bundled by esbuild into one `ui/app.js`. Building either app builds it (the first build runs `npm ci`). While working on the UI:
+- `-LinuxOnly` builds only Linux. The Linux build is cross-published from Windows; on Linux itself, run `dotnet publish src/D7M.Services.Linux -c Release`.
+- `-NoLinux` skips Linux.
+- `-SkipTests` skips the unit tests.
+
+### Working on the UI
+
+The UI is TypeScript in `src/D7M.Services/ui-src`, bundled by esbuild into `ui/app.js`. Building either app builds it; the first build runs `npm ci`.
+
 ```powershell
-cd src/D7M.Services/ui-src; npm run watch   # rebuilds on save, with source maps
-npm run check                              # type-check only
+cd src/D7M.Services/ui-src
+npm run watch    # rebuild on save, with source maps
+npm run check    # type-check only
 ```
-Open `src/D7M.Services/ui/index.html` through `node tests/ui/serve.mjs` to see it in a browser with the mock backend.
 
-### Languages
-UI strings live in `src/D7M.Services/ui-src/locales`, one JSON file per language; English is complete and fills any gap in the others. To add a language, copy `en.json` to `<code>.json`, set its `_meta` and translate the values (see `locales/README.md`). The next build includes it, and the UI tests check it has every string with the same placeholders.
+`node tests/ui/serve.mjs` serves the UI with a mock backend, so you can work on it in a browser.
 
-### Tests
+To try the real window without the admin prompt, build with `dotnet build src/D7M.Services -p:D7MAsInvoker=true`. The UI works, but installs and system changes fail without admin.
+
+## Tests
+
 ```powershell
-dotnet test --solution D7M.slnx            # engine + shared unit tests (xUnit)
+dotnet test --solution D7M.slnx          # unit tests (xUnit)
 cd tests/ui; npm ci; npx playwright install chromium webkit; npx playwright test
 ```
-The unit tests cover the code that edits config files: Apache `httpd.conf` PHP wiring, local-site vhosts, security options, port detection, `php.ini` defaults and `my.ini` reading. The UI tests open every page in every language against the mock backend in Chromium (WebView2) and WebKit (WebKitGTK), and fail on any script error, missing translation, sideways scrolling at the smallest window size, or unlabeled control. GitHub Actions runs both on every push and pull request. `build.ps1` runs the unit tests before it publishes (skip with `-SkipTests`).
 
-The Windows exe is trimmed. `tests/trim-check.ps1` publishes it trimmed and untrimmed, runs `--selftest` with both and fails if their reports differ (CI runs it too). To try the real window without the admin prompt, build with `dotnet build src/D7M.Services -p:D7MAsInvoker=true`: the UI works, while installs and system changes fail without admin.
+- **Unit tests** cover the code that edits config files (Apache, vhosts, security options, `php.ini`, `my.ini`), the app catalog, and self-update: file choice, the SHA-256 check and the exe swap.
+- **UI tests** run every page in every language against the mock backend, in Chromium (as in WebView2) and WebKit (as in WebKitGTK). They fail on:
+  - a script error
+  - a missing translation or placeholder
+  - a character the font can't draw
+  - sideways scrolling at the smallest window size
+  - an unlabeled control
+- **Trim check:** `tests/trim-check.ps1` publishes the Windows exe trimmed and untrimmed, runs `--selftest` with both, and fails if the reports differ.
 
-### Self-test
-```powershell
-D7MServices.exe --selftest report.json [--install-test]
-```
-Checks detection, hardware, services, the OS-check probe, every download source and that every Atom/Pulsar package still exists in the registry, without changing the PC. On Linux, `d7m-services --selftest report.json` reports the distribution, package manager, detected apps, services and probe. `--install-test` also downloads PHP (newest, 8.4, 7.0) and Apache into a temp folder, runs them, and validates D7M's Apache + PHP config with `httpd -t`.
+GitHub Actions runs all three on every push and pull request.
 
-## Layout
+## Project layout
+
 ```
-src/D7M.Services/      Windows: Win32 window (Host/) hosting WebView2, bridge, tray
-  Core/                catalog, installers, PHP, services, hardware, OS probe, self-test
-  ui-src/              shared UI source in TypeScript; `dotnet build` type-checks it and bundles it with esbuild into ui/app.js
-  ui/                  what the hosts serve: index.html, app.css, fonts, icons, and the built app.js
-src/D7M.Services.Linux/  Linux: Photino host, apt/dnf/pacman/zypper + Flathub, systemd, OS probe
-src/D7M.Shared/        probe model used by both hosts
-tools/IconGen/         renders the logo into .ico and installer artwork
-tests/D7M.Tests/        unit tests for the Windows engine
-tests/D7M.Shared.Tests/ unit tests for the shared code (runs on Windows and Linux)
-tests/ui/               Playwright tests for the UI against the mock backend
-installer/             Inno Setup script and artwork; linux/ has install.sh and the desktop entry
-design/                brand board and interactive mockup
+src/D7M.Services/         Windows app: Win32 window (Host/) hosting WebView2, bridge, tray
+  Core/                   catalog, installers, PHP, services, hardware, OS probe, self-update, self-test
+  ui-src/                 the UI in TypeScript; locales/ has one JSON file per language
+  ui/                     what the apps serve: index.html, app.css, fonts, icons and the built app.js
+src/D7M.Services.Linux/   Linux app: Photino window, apt/dnf/pacman/zypper and Flathub, systemd
+src/D7M.Shared/           code both apps share: OS probe model, app catalog (apps.json), update logic
+tools/IconGen/            renders the logo into .ico and installer artwork
+tests/D7M.Tests/          unit tests for the Windows engine
+tests/D7M.Shared.Tests/   unit tests for the shared code (Windows and Linux)
+tests/ui/                 Playwright tests for the UI
+installer/                Inno Setup script and artwork; linux/ has install.sh and the desktop entry
+design/                   brand board and interactive mockup
+docs/images/              screenshots for this README
 ```
+
+## Contributing
+
+Bug reports, translations and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
+
+## Credits
+
+- [IBM Plex](https://github.com/IBM/plex) by IBM ([SIL Open Font License 1.1](src/D7M.Services/ui/assets/fonts/OFL.txt))
+- [Tabler Icons](https://tabler.io/icons) (MIT)
+- [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) on Windows, [Photino](https://www.tryphotino.io/) on Linux
+- [esbuild](https://esbuild.github.io/), [xUnit](https://xunit.net/), [Playwright](https://playwright.dev/), [Inno Setup](https://jrsoftware.org/isinfo.php)
