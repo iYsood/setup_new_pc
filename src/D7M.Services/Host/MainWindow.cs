@@ -88,6 +88,16 @@ internal sealed class MainWindow
         Invalidate(Handle, true);
     }
 
+    /// <summary>A minimized or hidden window's web view stops drawing, which saves CPU and battery, and asks WebView2
+    /// to give back memory it can spare, which helps PCs with little RAM.</summary>
+    private void SetWebVisible(bool on)
+    {
+        if (_web == null || _web.IsVisible == on) return;   // WM_SIZE repeats this while the window is resized
+        _web.IsVisible = on;
+        try { _web.CoreWebView2.MemoryUsageTargetLevel = on ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low; }
+        catch { }   // older WebView2 runtimes don't have it
+    }
+
     public void BringToFront()
     {
         if (!IsWindowVisible(Handle)) ShowWindow(Handle, SW_SHOW);
@@ -95,7 +105,7 @@ internal sealed class MainWindow
         SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
         SetWindowPos(Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
         SetForegroundWindow(Handle);
-        if (_web != null) { _web.IsVisible = _webShown; if (_webShown) _web.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); }
+        if (_web != null) { SetWebVisible(_webShown); if (_webShown) _web.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); }
     }
 
     public string? PickFolder(string title, string? start) => FolderPicker.Show(Handle, title, start);
@@ -153,7 +163,7 @@ internal sealed class MainWindow
                 if (_webShown) return;
                 _webShown = true;
                 KillTimer(Handle, ProgressTimer);
-                _web.IsVisible = !IsIconic(Handle) && IsWindowVisible(Handle);
+                SetWebVisible(!IsIconic(Handle) && IsWindowVisible(Handle));
                 _web.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
                 Invalidate(Handle, true);
             };
@@ -344,15 +354,14 @@ internal sealed class MainWindow
             case WM_SIZE:
                 if (_web != null)
                 {
-                    // A minimized or hidden window's web view stops drawing, which saves CPU and battery.
-                    _web.IsVisible = _webShown && (int)w != SIZE_MINIMIZED;
+                    SetWebVisible(_webShown && (int)w != SIZE_MINIMIZED);
                     if ((int)w != SIZE_MINIMIZED) Layout();
                 }
                 else Layout();
                 Invalidate(Handle, true);
                 return 0;
             case WM_SHOWWINDOW:
-                if (_web != null) _web.IsVisible = _webShown && w != 0 && !IsIconic(Handle);
+                SetWebVisible(_webShown && w != 0 && !IsIconic(Handle));
                 return null;
             case WM_MOVE:
                 _web?.NotifyParentWindowPositionChanged();

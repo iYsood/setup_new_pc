@@ -1,5 +1,5 @@
 // D7M Services · UI strings. English is the default (LTR); Arabic is fully RTL.
-const T = {
+export const T: Record<'en' | 'ar', Record<string, any>> = {
 en: {
   search: 'Search apps…', langSwitch: 'العربية', navMain: 'Workspace',
   apps: 'Apps', services: 'Services', drivers: 'Drivers', php: 'PHP environment', activity: 'Activity', settings: 'Settings', ready: 'PC readiness',

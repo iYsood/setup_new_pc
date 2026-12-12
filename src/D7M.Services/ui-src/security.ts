@@ -1,10 +1,12 @@
-'use strict';
+import { T } from './i18n';
+import { $, LNX, S, call, closeModal, esc, openModal, patch, refreshSvc, render, renderModal, svcOf, t, tf, toast } from './app';
+import { MODALS, PAGE_LOAD } from './features';
 /* D7M Services · restart banner, Apache/MariaDB security options (Windows Firewall, local-only, hardening)
    and the MariaDB root password. */
 
 // ---------------------------------------------------------------- restart banner
 // Pinned at the top of every page while a running service has changes that only apply after a restart.
-function whyText(w) {
+export function whyText(w) {
   const [k, a, b] = String(w).split('|');
   if (k === 'ext') return tf('whyExt', a, b === 'on');
   if (k === 'file') return tf('whyFile', a);
@@ -12,7 +14,7 @@ function whyText(w) {
   if (k === 'sec') return t('sec_' + a.replace('.', '_'));
   return w;
 }
-function rbarInner() {
+export function rbarInner() {
   const list = (S.svc || []).filter(s => s.installed && s.pending && s.running && s.key !== 'pma');
   return list.map(s => {
     const label = s.key === 'apache' ? 'Apache' : 'MariaDB', busy = S.busy[s.key];
@@ -22,25 +24,25 @@ function rbarInner() {
       <button class="btn sm pri" ${busy ? 'disabled' : ''} onclick="svcDo('${s.key}','restart')">${busy === 'restart' ? '<span class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span>' : '<i class="ti ti-refresh"></i>'}${t('restartNow')}</button></div>`;
   }).join('');
 }
-function renderRbar() { const r = $('rbar'); if (r) patch(r, rbarInner()); }
+export function renderRbar() { const r = $('rbar'); if (r) patch(r, rbarInner()); }
 
 // ---------------------------------------------------------------- security card
-const SEC = {
+export const SEC = {
   apache: [['ap.fw', 'ti-wall'], ['ap.local', 'ti-home-shield'], ['ap.hide', 'ti-eye-off'], ['ap.headers', 'ti-shield-lock'], ['ap.index', 'ti-folder-off']],
   maria: [['ma.fw', 'ti-wall'], ['ma.local', 'ti-home-shield'], ['ma.infile', 'ti-file-off']],
 };
-async function loadSec() {
+export async function loadSec() {
   if (LNX()) return;
   try { S.sec = await call('sec.status'); } catch (e) { S.sec = []; }
   if (S.page === 'services' && S.modal !== 'ed') render();
 }
-async function secSet(id, on) {
+export async function secSet(id, on) {
   S.secBusy = id; render();
   try { S.sec = await call('sec.set', { id, on }); toast(t('sec_' + id.replace('.', '_')) + ' · ' + t(on ? 'secOn' : 'secOff')); }
   catch (e) { toast(e.message, true); }
   S.secBusy = null; await refreshSvc();
 }
-function secCol(key) {
+export function secCol(key) {
   const label = key === 'apache' ? 'Apache' : 'MariaDB';
   const opts = (S.sec || []).filter(o => o.key === key);
   const s = svcOf(key);
@@ -57,7 +59,7 @@ function secCol(key) {
       <button class="btn sm sec" ${s.running ? '' : 'disabled'} onclick="openMpw()">${t('mpwBtn')}</button></div>` : '';
   return `<div class="sec-col"><h4><i class="ti ${key === 'apache' ? 'ti-feather' : 'ti-database'}"></i>${label}<span class="pill ${on === opts.length ? 'ok' : ''}">${on}/${opts.length}</span></h4>${rows}${pw}</div>`;
 }
-function secCard() {
+export function secCard() {
   if (LNX()) return '';
   return `<div class="card svc sec-card" style="margin-top:14px">
     <div class="svc-h"><div class="logo"><i class="ti ti-shield-half"></i></div><div style="flex:1;min-width:0"><h3>${t('secH')}</h3><p>${t('secL')}</p></div>
@@ -67,7 +69,7 @@ function secCard() {
   </div>`;
 }
 // Turns on every option that is off, one at a time (each one is tested before the next).
-async function secAll() {
+export async function secAll() {
   for (const o of (S.sec || []).filter(o => !o.on)) {
     S.secBusy = o.id; render();
     try { S.sec = await call('sec.set', { id: o.id, on: true }); }
@@ -78,10 +80,10 @@ async function secAll() {
 }
 
 // ---------------------------------------------------------------- MariaDB root password
-function openMpw() { S.mpw = { cur: '', pw: '', pw2: '', show: false, err: '', busy: false }; openModal('mpw'); setTimeout(() => $('mpw0')?.focus(), 50); }
+export function openMpw() { S.mpw = { cur: '', pw: '', pw2: '', show: false, err: '', busy: false }; openModal('mpw'); setTimeout(() => $('mpw0')?.focus(), 50); }
 MODALS.mpw = () => {
   const m = S.mpw, ty = m.show ? 'text' : 'password';
-  const field = (id, label, ic, key, enter) => `<div class="field"><label for="${id}">${label}</label><div class="in"><i class="ti ${ic}" style="color:var(--faint)"></i><input id="${id}" type="${ty}" value="${esc(m[key])}" autocomplete="off" oninput="S.mpw.${key}=this.value;S.mpw.err='';$('mpw-err').textContent=''" ${enter ? `onkeydown="if(event.key==='Enter')mpwGo()"` : ''}>${id === 'mpw0' ? `<button class="icon-btn" style="height:26px" onclick="S.mpw.show=!S.mpw.show;renderModal()"><i class="ti ${m.show ? 'ti-eye-off' : 'ti-eye'}"></i></button>` : ''}</div></div>`;
+  const field = (id, label, ic, key, enter?) => `<div class="field"><label for="${id}">${label}</label><div class="in"><i class="ti ${ic}" style="color:var(--faint)"></i><input id="${id}" type="${ty}" value="${esc(m[key])}" autocomplete="off" oninput="S.mpw.${key}=this.value;S.mpw.err='';$('mpw-err').textContent=''" ${enter ? `onkeydown="if(event.key==='Enter')mpwGo()"` : ''}>${id === 'mpw0' ? `<button class="icon-btn" style="height:26px" onclick="S.mpw.show=!S.mpw.show;renderModal()"><i class="ti ${m.show ? 'ti-eye-off' : 'ti-eye'}"></i></button>` : ''}</div></div>`;
   return `<div class="modal" style="width:500px"><div class="m-h"><div class="logo"><i class="ti ti-key"></i></div><div style="flex:1"><h2>${t('mpwT')}</h2><p>${t('mpwS')}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
    <div class="m-b">
     ${field('mpw0', t('mpwCur'), 'ti-lock-open', 'cur')}
@@ -92,7 +94,7 @@ MODALS.mpw = () => {
    </div>
    <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" ${m.busy ? 'disabled' : ''} onclick="mpwGo()">${m.busy ? '<span class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span>' : '<i class="ti ti-check"></i>'}${t('mpwBtn')}</button></div></div>`;
 };
-async function mpwGo() {
+export async function mpwGo() {
   const m = S.mpw;
   const fail = msg => { m.err = msg; $('mpw-err').textContent = msg; };
   if (m.pw.length < 4) return fail(t('pwShort'));
@@ -105,7 +107,6 @@ async function mpwGo() {
   } catch (e) { m.busy = false; m.err = e.message; renderModal(); }
 }
 
-window.PAGE_LOAD = window.PAGE_LOAD || {};
 PAGE_LOAD.services = loadSec;
 
 // ---------------------------------------------------------------- strings

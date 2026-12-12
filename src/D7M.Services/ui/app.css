@@ -189,9 +189,12 @@ h1{font-family:Rajdhani,'Segoe UI',sans-serif;font-weight:700;font-size:30px;let
 .ext input{accent-color:var(--primary)}
 .path{font-family:Consolas,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;direction:ltr;color:var(--muted);line-height:1.8}
 .path b{color:var(--primary);font-weight:600}
-.log{font-family:Consolas,monospace;font-size:12.5px;padding:8px 0}
-.log div{display:flex;gap:12px;padding:8px 18px;border-top:1px solid var(--border);direction:ltr}
-.log div:first-child{border-top:0}
+.log{font-family:Consolas,monospace;font-size:12.5px;position:relative;overflow:hidden;contain:strict}
+/* Virtual list (vlog.ts): rows are a fixed 33px, so the card's height and the rows' offset come from the line count. */
+.log #log-rows{position:absolute;inset:0 0 auto 0}
+.log .lr{display:flex;align-items:center;gap:12px;height:33px;padding:0 18px;border-top:1px solid var(--border);direction:ltr}
+.log .lr:first-child{border-top:0}
+.log .msg{user-select:text;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .log time{color:var(--faint);flex-shrink:0}
 .log .lv{width:52px;flex-shrink:0;font-weight:700}
 .lv.i{color:var(--cyan)}.lv.s{color:var(--ok)}.lv.w{color:var(--warn)}
@@ -442,3 +445,10 @@ input,textarea,select{user-select:text}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .spin,.radar.busy::after{animation-duration:1.6s!important;animation-iteration-count:infinite!important}
 }
+
+/* Light mode (Settings > Performance, or Auto on a PC with 4 cores or 4 GB or less): no transitions, decorative
+   motion or blur, so older PCs stay smooth. Spinners keep turning so busy states still show. */
+[data-lite] *,[data-lite] *::before,[data-lite] *::after{transition:none!important}
+[data-lite] *{animation:none!important;backdrop-filter:none!important}
+[data-lite] .spin,[data-lite] .now .mk{animation:sp 1s linear infinite!important}
+[data-lite] .win.booting>*{filter:none!important}

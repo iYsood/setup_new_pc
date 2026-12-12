@@ -72,9 +72,13 @@ public class SettingsData
     public List<string> VsWorkloads { get; set; } = new() { "net", "cpp" };
     public List<string> OfficeLangs { get; set; } = new() { "en-us", "ar-sa" };
     public bool ShowSplash { get; set; } = true;
+    /// <summary>Light mode: "auto" (on for weak PCs), "on" or "off". The UI applies it.</summary>
+    public string Lite { get; set; } = "auto";
     public List<CustomApp> CustomApps { get; set; } = new();
     public string UpdateRepo { get; set; } = "iYsood/setup_new_pc";
     public string GitHubToken { get; set; } = "";   // DPAPI-protected
+
+    public static string LiteMode(string? v) => v is "on" or "off" ? v : "auto";
 }
 
 public static class Settings

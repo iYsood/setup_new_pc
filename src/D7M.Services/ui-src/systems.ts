@@ -1,9 +1,11 @@
-'use strict';
+import { T } from './i18n';
+import { $, S, call, esc, render, t, tf } from './app';
+import { PAGES, PAGE_LOAD } from './features';
 /* D7M Services · OS install check: which Windows and Linux this PC can run, and which fits it best.
    The host sends raw facts (os.probe); every judgement below is made here so both hosts agree. */
 
 // ---------------------------------------------------------------- hardware judgements
-const OSX = {
+export const OSX = {
   // Windows 11's CPU list, approximated from the model name: Intel 8th gen+, AMD Ryzen 2000+ (Zen+), Snapdragon.
   cpuWin11(p) {
     const c = p.cpu || '';
@@ -31,15 +33,15 @@ const OSX = {
 };
 
 // One check line: s is pass | warn | fail | unk.
-const chk = (k, s, v, note) => ({ k, s, v, note });
-function ramChk(p, min, rec) { return chk('ram', p.ramGb >= rec ? 'pass' : p.ramGb >= min ? 'warn' : 'fail', `${p.ramGb} GB`, tf('osNeedRam', min, rec)); }
-function diskChk(p, min) {
+export const chk = (k, s, v, note) => ({ k, s, v, note });
+export function ramChk(p, min, rec) { return chk('ram', p.ramGb >= rec ? 'pass' : p.ramGb >= min ? 'warn' : 'fail', `${p.ramGb} GB`, tf('osNeedRam', min, rec)); }
+export function diskChk(p, min) {
   const sz = OSX.maxDisk(p), d = OSX.sysDisk(p);
   return chk('disk', sz >= min * 2 ? 'pass' : sz >= min ? 'warn' : sz ? 'fail' : 'unk', sz ? `${fmtGb(sz)}${d && d.ssd === false ? ' · HDD' : ''}` : '—', tf('osNeedDisk', min));
 }
-const fmtGb = g => g >= 1000 ? (g / 1000).toFixed(g % 1000 ? 1 : 0) + ' TB' : Math.round(g) + ' GB';
+export const fmtGb = g => g >= 1000 ? (g / 1000).toFixed(g % 1000 ? 1 : 0) + ' TB' : Math.round(g) + ' GB';
 
-const OS_LIST = [
+export const OS_LIST = [
   { id: 'win11', fam: 'windows', icon: 'ti-brand-windows', name: 'Windows 11', url: 'https://www.microsoft.com/software-download/windows11',
     base: 90, use: { gaming: 12, dev: 4, everyday: 6, old: -25 },
     checks(p) {
@@ -75,7 +77,7 @@ const OS_LIST = [
     checks(p) { return linuxChecks(p, { ram: [1, 2], disk: 9, nv: 'pass', sb: true, newHw: 'warn' }); } },
 ];
 
-function linuxChecks(p, o) {
+export function linuxChecks(p, o) {
   const nv = OSX.nvidia(p), list = [
     chk('arch', p.arch === 'x64' ? 'pass' : p.arch === 'arm64' ? 'warn' : 'fail', p.arch, t('osNeedLx64')),
     ramChk(p, o.ram[0], o.ram[1]), diskChk(p, o.disk),
@@ -88,7 +90,7 @@ function linuxChecks(p, o) {
   return list;
 }
 
-function osEval(p, use) {
+export function osEval(p, use) {
   const old = OSX.old(p), nv = OSX.nvidia(p), nh = OSX.newHw(p);
   return OS_LIST.map(o => {
     const checks = o.checks(p);
@@ -105,8 +107,8 @@ function osEval(p, use) {
 }
 
 // Plain-language reasons for the top pick.
-function osWhy(r, p, use) {
-  const w = [];
+export function osWhy(r, p, use) {
+  const w: string[] = [];
   const nv = OSX.nvidia(p), nh = OSX.newHw(p), old = OSX.old(p);
   if (r.id === 'win11') { w.push(t('whyWin11')); if (use === 'gaming') w.push(t('whyGames')); }
   if (r.id === 'win10') w.push(t('whyWin10'));
@@ -145,7 +147,7 @@ PAGES.systems = () => {
   const uses = ['everyday', 'gaming', 'dev', 'old'];
   const toolbar = `<div class="toolbar">${uses.map(u => `<button class="chip ${use === u ? 'on' : ''}" onclick="S.osUse=S.os.use='${u}';render()"><i class="ti ${{ everyday: 'ti-home', gaming: 'ti-device-gamepad-2', dev: 'ti-code', old: 'ti-hourglass' }[u]}" style="margin-inline-end:5px"></i>${t('use_' + u)}</button>`).join('')}</div>`;
 
-  const pick = (r, lbl, big) => r ? `<div class="card os-pick ${big ? 'big' : ''}">
+  const pick = (r, lbl, big?) => r ? `<div class="card os-pick ${big ? 'big' : ''}">
       <small>${lbl}</small>
       <div class="os-pick-h"><div class="logo"><i class="ti ${r.icon}"></i></div><div style="flex:1;min-width:0"><h3>${esc(r.name)}</h3>${statusPill(r)}</div><div class="os-score">${r.score}<span>/100</span></div></div>
       ${big ? `<ul class="os-why">${osWhy(r, p, use).map(x => `<li><i class="ti ti-check"></i>${x}</li>`).join('')}</ul>` : ''}
@@ -156,7 +158,7 @@ PAGES.systems = () => {
     ['ti-cpu', t('cpu'), `${p.cpu}`, `${p.cores} ${t('osCores')} · ${p.threads} ${t('osThreads')}${p.ghz ? ' · ' + p.ghz + ' GHz' : ''}`],
     ['ti-cpu-2', t('ram'), `${p.ramGb} GB`, p.ramGb >= 16 ? t('osPlenty') : p.ramGb >= 8 ? t('osGood') : t('osLow')],
     ['ti-device-sd-card', t('osStorage'), d ? `${fmtGb(d.sizeGb)} ${d.nvme ? 'NVMe' : d.ssd ? 'SSD' : d.ssd === false ? 'HDD' : ''}` : '—', d ? `${esc(d.name)}${p.disks.length > 1 ? ' · +' + (p.disks.length - 1) : ''}` : ''],
-    ['ti-device-desktop', t('gpu'), [...(p.gpus || [])].sort((x, y) => (x.vendor === 'intel') - (y.vendor === 'intel')).map(g => g.name).join(' · ') || '—', ''],
+    ['ti-device-desktop', t('gpu'), [...(p.gpus || [])].sort((x, y) => +(x.vendor === 'intel') - +(y.vendor === 'intel')).map(g => g.name).join(' · ') || '—', ''],
     ['ti-chip', t('osFirmware'), p.firmware === 'uefi' ? 'UEFI' : p.firmware === 'bios' ? 'Legacy BIOS' : '—', d?.partStyle ? d.partStyle.toUpperCase() : ''],
     ['ti-shield-lock', 'Secure Boot', p.secureBoot === true ? t('on') : p.secureBoot === false ? t('off') : '—', ''],
     ['ti-lock-square', 'TPM', p.tpm ? p.tpm : t('osNoTpm'), ''],
@@ -189,7 +191,7 @@ PAGES.systems = () => {
    <div class="card" style="padding:6px 18px">${notes.map(n => `<div class="note" style="padding:9px 0"><i class="ti ti-point-filled" style="color:var(--primary)"></i><span>${n}</span></div>`).join('')}</div>
   </div>`;
 };
-function statusPill(r) { return `<span class="pill ${r.status === 'ok' ? 'ok' : r.status === 'warn' ? 'warn' : 'bad'}">${t(r.status === 'ok' ? 'osOk' : r.status === 'warn' ? 'osWarn' : 'osNo')}</span>`; }
+export function statusPill(r) { return `<span class="pill ${r.status === 'ok' ? 'ok' : r.status === 'warn' ? 'warn' : 'bad'}">${t(r.status === 'ok' ? 'osOk' : r.status === 'warn' ? 'osWarn' : 'osNo')}</span>`; }
 
 // ---------------------------------------------------------------- strings
 // Linux host wording for shared screens.

@@ -26,6 +26,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/D7M.Services/ui-src/package-lock.json
       - name: Build
         run: dotnet build D7M.slnx -c Release
       - name: Unit tests
@@ -54,6 +59,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/D7M.Services/ui-src/package-lock.json
       - name: Build
         run: dotnet build src/D7M.Services.Linux -c Release
       - name: Shared tests
@@ -78,7 +88,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: tests/ui/package-lock.json
+          cache-dependency-path: |
+            tests/ui/package-lock.json
+            src/D7M.Services/ui-src/package-lock.json
+      - name: Type-check and build the UI
+        working-directory: src/D7M.Services/ui-src
+        run: |
+          npm ci
+          npm run check
+          npm run build
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test

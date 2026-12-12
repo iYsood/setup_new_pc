@@ -19,5 +19,6 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },
   ],
-  webServer: { command: 'node serve.mjs', url: `http://127.0.0.1:${port}/`, reuseExistingServer: !process.env.CI, env: { PORT: String(port) } },
+  // Rebuilds the TypeScript UI first, so the tests always run what ui-src says.
+  webServer: { command: 'npm --prefix ../../src/D7M.Services/ui-src run build && node serve.mjs', url: `http://127.0.0.1:${port}/`, reuseExistingServer: !process.env.CI, env: { PORT: String(port) } },
 });
