@@ -182,7 +182,9 @@ Meanwhile D7M keeps the PC awake and restarts it when an installer asks. It cont
 
 ### Windows tweaks
 
-38 reversible switches in seven groups, with a find box:
+<img src="docs/images/tweaks-light.png" width="860" alt="The Windows tweaks page: a find box, a button per group, and the groups as cards in two columns with a switch per setting">
+
+38 reversible switches in seven groups. The groups sit side by side as cards, each showing how many of its settings are on. Find a setting by name, or pick a group at the top to see only that one:
 
 | Group | Examples |
 |---|---|
