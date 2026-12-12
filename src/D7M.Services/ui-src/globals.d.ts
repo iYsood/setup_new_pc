@@ -4,3 +4,6 @@ interface Window {
   Mock?: { call(cmd: string, args: object): Promise<any> };
 }
 interface External { sendMessage?(msg: string): void; receiveMessage?(fn: (msg: string) => void): void }
+
+// Built by build.mjs from locales/*.json.
+declare module 'd7m:locales' { export const LOCALES: Record<string, Record<string, any>> }

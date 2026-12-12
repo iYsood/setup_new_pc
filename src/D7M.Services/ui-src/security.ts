@@ -1,4 +1,3 @@
-import { T } from './i18n';
 import { $, LNX, S, call, closeModal, esc, openModal, patch, refreshSvc, render, renderModal, svcOf, t, tf, toast } from './app';
 import { MODALS, PAGE_LOAD } from './features';
 /* D7M Services · restart banner, Apache/MariaDB security options (Windows Firewall, local-only, hardening)
@@ -8,7 +7,7 @@ import { MODALS, PAGE_LOAD } from './features';
 // Pinned at the top of every page while a running service has changes that only apply after a restart.
 export function whyText(w) {
   const [k, a, b] = String(w).split('|');
-  if (k === 'ext') return tf('whyExt', a, b === 'on');
+  if (k === 'ext') return tf(b === 'on' ? 'whyExtOn' : 'whyExtOff', a);
   if (k === 'file') return tf('whyFile', a);
   if (k === 'extfile') return tf('whyExtFile', a);
   if (k === 'sec') return t('sec_' + a.replace('.', '_'));
@@ -109,46 +108,3 @@ export async function mpwGo() {
 
 PAGE_LOAD.services = loadSec;
 
-// ---------------------------------------------------------------- strings
-Object.assign(T.en, {
-  rbarT: n => `Restart ${n} to apply your changes`,
-  whyExt: (x, on) => `PHP extension ${x} ${on ? 'turned on' : 'turned off'}`,
-  whyFile: f => `${f} saved`, whyExtFile: f => `${f} changed outside D7M`,
-  secH: 'Security & firewall', secL: 'Lock Apache and MariaDB down to this PC. Each option is tested before it is applied.',
-  secAll: 'Turn all on', secAllDone: 'Security options applied', secOn: 'on', secOff: 'off',
-  secRestart: 'restart', secMissing: n => `${n} isn't installed.`,
-  secNote: 'Firewall rules block other devices only: localhost on this PC keeps working. Turn them off when you want to test from a phone or another PC.',
-  sec_ap_fw: 'Block from other devices (Windows Firewall)', secD_ap_fw: 'An inbound block rule for httpd.exe.',
-  sec_ap_local: 'Listen on 127.0.0.1 only', secD_ap_local: 'Apache answers on this PC only, even with the firewall off.',
-  sec_ap_hide: 'Hide Apache and PHP versions', secD_ap_hide: 'ServerTokens Prod, no signature, no X-Powered-By.',
-  sec_ap_headers: 'Safe headers, no TRACE', secD_ap_headers: 'nosniff, SAMEORIGIN frames, a referrer policy, TraceEnable Off.',
-  sec_ap_index: 'No folder listings', secD_ap_index: "htdocs folders without index files aren't listed.",
-  sec_ma_fw: 'Block from other devices (Windows Firewall)', secD_ma_fw: 'An inbound block rule for the MariaDB server.',
-  sec_ma_local: 'Listen on 127.0.0.1 only', secD_ma_local: 'bind-address=127.0.0.1 in my.ini.',
-  sec_ma_infile: 'Block LOAD DATA LOCAL', secD_ma_infile: "local_infile=0: SQL can't read files from the client PC.",
-  mpwT: 'Root password', mpwD: 'Change the password of the root account.', mpwBtn: 'Change password',
-  mpwS: 'Changes the password of every root account in MariaDB.', mpwCur: 'Current password', mpwNew: 'New password',
-  mpwSame: 'The new password is the same as the current one.', mpwDone: 'MariaDB root password changed',
-  mpwNote: 'Use the new password in phpMyAdmin, HeidiSQL and your projects (.env, config files).',
-});
-Object.assign(T.ar, {
-  rbarT: n => `أعد تشغيل ${n} عشان تتطبق تعديلاتك`,
-  whyExt: (x, on) => `${on ? 'تفعيل' : 'إيقاف'} إضافة PHP ${x}`,
-  whyFile: f => `حفظ ${f}`, whyExtFile: f => `تعديل ${f} من برنامج ثاني`,
-  secH: 'الحماية وجدار الحماية', secL: 'اقفل Apache و MariaDB على هالجهاز بس. كل خيار ينفحص قبل ما يتطبق.',
-  secAll: 'فعّل الكل', secAllDone: 'تم تطبيق خيارات الحماية', secOn: 'مفعّل', secOff: 'موقف',
-  secRestart: 'يحتاج إعادة تشغيل', secMissing: n => `${n} مو مثبت.`,
-  secNote: 'قواعد جدار الحماية تمنع الأجهزة الثانية بس، و localhost على هالجهاز يشتغل عادي. وقفها إذا تبي تجرب من الجوال أو جهاز ثاني.',
-  sec_ap_fw: 'امنع الأجهزة الثانية (جدار حماية ويندوز)', secD_ap_fw: 'قاعدة منع للاتصالات الداخلة إلى httpd.exe.',
-  sec_ap_local: 'استمع على 127.0.0.1 بس', secD_ap_local: 'Apache يرد على هالجهاز بس، حتى لو جدار الحماية موقف.',
-  sec_ap_hide: 'إخفاء إصدار Apache و PHP', secD_ap_hide: 'ServerTokens Prod، بدون توقيع، وبدون X-Powered-By.',
-  sec_ap_headers: 'هيدرات آمنة وإيقاف TRACE', secD_ap_headers: 'nosniff، والإطارات من نفس الموقع بس، وسياسة referrer، و TraceEnable Off.',
-  sec_ap_index: 'إخفاء محتوى المجلدات', secD_ap_index: 'مجلدات htdocs اللي ما فيها ملف index ما تنعرض محتوياتها.',
-  sec_ma_fw: 'امنع الأجهزة الثانية (جدار حماية ويندوز)', secD_ma_fw: 'قاعدة منع للاتصالات الداخلة إلى خادم MariaDB.',
-  sec_ma_local: 'استمع على 127.0.0.1 بس', secD_ma_local: 'bind-address=127.0.0.1 في my.ini.',
-  sec_ma_infile: 'منع LOAD DATA LOCAL', secD_ma_infile: 'local_infile=0: أوامر SQL ما تقدر تقرا ملفات من جهاز العميل.',
-  mpwT: 'كلمة مرور root', mpwD: 'غيّر كلمة مرور حساب root.', mpwBtn: 'غيّر كلمة المرور',
-  mpwS: 'يغيّر كلمة المرور لكل حسابات root في MariaDB.', mpwCur: 'كلمة المرور الحالية', mpwNew: 'كلمة المرور الجديدة',
-  mpwSame: 'كلمة المرور الجديدة نفس الحالية.', mpwDone: 'تم تغيير كلمة مرور root في MariaDB',
-  mpwNote: 'استخدم كلمة المرور الجديدة في phpMyAdmin و HeidiSQL ومشاريعك (.env وملفات الإعدادات).',
-});

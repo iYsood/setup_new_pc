@@ -1,6 +1,7 @@
 /* Shapes of what the C# host (Bridge.cs) sends, and the UI state. Kept loose where the host adds fields freely. */
 
-export type Lang = 'en' | 'ar';
+/** A language code: the name of a file in ui-src/locales. */
+export type Lang = string;
 export type Theme = 'light' | 'dark';
 
 export interface App {

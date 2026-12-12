@@ -105,9 +105,9 @@ declare const onEvent: (evt: string, data: any) => void;
         case 'tweaks.list': return tw;
         case 'tweaks.set': tw.find(x => x.id === a.id).on = a.on; return tw;
         case 'bloat.list': await new Promise(r => setTimeout(r, 600)); return [{ id: 'Microsoft.BingNews', name: 'News', installed: true }, { id: 'Clipchamp.Clipchamp', name: 'Clipchamp', installed: true }, { id: 'Microsoft.GetHelp', name: 'Get Help', installed: true }];
-        case 'winget.suggested': return [['Google.Chrome', 'Google Chrome'], ['Microsoft.VisualStudioCode', 'Visual Studio Code'], ['7zip.7zip', '7-Zip'], ['VideoLAN.VLC', 'VLC media player']].map(x => ({ id: x[0], name: x[1] }));
+        case 'winget.suggested': return [['Google.Chrome', 'Google Chrome', 'ti-brand-chrome', 'browsers'], ['Mozilla.Firefox', 'Firefox', 'ti-brand-firefox', 'browsers'], ['Microsoft.VisualStudioCode', 'Visual Studio Code', 'ti-brand-vscode', 'dev'], ['Postman.Postman', 'Postman', 'ti-api', 'dev'], ['VideoLAN.VLC', 'VLC media player', 'ti-brand-vlc', 'media'], ['7zip.7zip', '7-Zip', 'ti-file-zip', 'utils']].map(x => ({ id: x[0], name: x[1], icon: x[2], cat: x[3] }));
         case 'winget.search': await new Promise(r => setTimeout(r, 800)); return [{ name: 'Mozilla Firefox', id: 'Mozilla.Firefox', version: '140.0' }, { name: 'Firefox Developer Edition', id: 'Mozilla.Firefox.DeveloperEdition', version: '141.0b2' }];
-        case 'custom.add': { const d = { id: 'w:' + a.id, name: a.name, icon: 'ti-package', kind: 'winget', src: a.id, sizeMb: 80, installed: false, custom: true }; apps.push(d); return d; }
+        case 'custom.add': { const d = { id: 'w:' + a.id, name: a.name, icon: a.icon || 'ti-package', kind: 'winget', src: a.id, sizeMb: 80, installed: false, custom: true }; apps.push(d); return d; }
         case 'os.probe': await new Promise(r => setTimeout(r, 700)); return probe;
         case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.1.0', latest: null, available: false, error: 'private' };
         default: return null;

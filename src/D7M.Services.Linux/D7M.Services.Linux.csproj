@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Compile Include="..\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\D7M.Shared\apps.json" LogicalName="apps.json" />
     <EmbeddedResource Include="..\D7M.Services\ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\D7M.Services\Assets\d7m-256.png" LogicalName="d7m.png" />
   </ItemGroup>

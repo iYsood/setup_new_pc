@@ -84,6 +84,8 @@ public sealed class Bridge : IDisposable
     }
 
     private static string Str(JsonElement a, string n) => a.GetProperty(n).GetString()!;
+    /// <summary>The Tabler icon name sent with custom.add, if it looks like one.</summary>
+    private static string? Icon(JsonElement a) => a.TryGetProperty("icon", out var i) && i.GetString() is { } s && System.Text.RegularExpressions.Regex.IsMatch(s, "^ti-[a-z0-9-]+$") ? s : null;
     private static bool Bool(JsonElement a, string n) => a.GetProperty(n).GetBoolean();
 
     private async Task<object?> HandleAsync(string cmd, JsonElement a)
@@ -209,11 +211,11 @@ public sealed class Bridge : IDisposable
             case "reboot.now": Reboot.Now(); return null;
 
             // ---------- extra apps (winget) ----------
-            case "winget.suggested": return Winget.Suggested.Where(c => !Settings.Current.CustomApps.Any(x => x.Id == c.Id));
+            case "winget.suggested": return AppCatalog.For(linux: false).Where(x => !Settings.Current.CustomApps.Any(c => c.Id.Equals(x.Id, StringComparison.OrdinalIgnoreCase))).Select(x => AppCatalog.Dto(x.Id, x.App));
             case "winget.search": return await Winget.SearchAsync(Str(a, "q"));
             case "custom.add":
                 {
-                    var c = new CustomApp(Str(a, "id"), Str(a, "name"));
+                    var c = new CustomApp(Str(a, "id"), Str(a, "name"), Icon: Icon(a));
                     if (!Settings.Current.CustomApps.Any(x => x.Id.Equals(c.Id, StringComparison.OrdinalIgnoreCase))) Settings.Current.CustomApps.Add(c);
                     Settings.Save();
                     Log.Info($"Added {c.Name} ({c.Id}) to the app list");

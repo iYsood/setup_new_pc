@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { open, goTo, brokenText, PAGES } from './helpers.js';
+import { open, goTo, brokenText, PAGES, LANGS } from './helpers.js';
 
-for (const lang of ['en', 'ar']) {
-  test.describe(`${lang === 'en' ? 'English' : 'Arabic'}`, () => {
+for (const { code: lang, name, dir } of LANGS) {
+  test.describe(`${name} (${lang})`, () => {
     test('boots without errors', async ({ page }) => {
       const errors = await open(page, { lang });
-      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.locator('html')).toHaveAttribute('dir', dir);
       await expect(page.locator('#side .nav').first()).toBeVisible();
       expect(errors).toEqual([]);
     });
@@ -48,12 +48,18 @@ test('the side menu opens every page', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('language button switches to Arabic and back', async ({ page }) => {
+test('language menu switches to Arabic and back, and closes with Escape', async ({ page }) => {
   await open(page);
   await page.locator('#lang-btn').click();
+  await page.locator('#lang-menu button[lang="ar"]').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#side')).toContainText('البرامج');
   await page.locator('#lang-btn').click();
+  await expect(page.locator('#lang-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lang-menu')).toHaveCount(0);
+  await page.locator('#lang-btn').click();
+  await page.locator('#lang-menu button[lang="en"]').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.locator('#side')).toContainText('Apps');
 });
@@ -93,4 +99,33 @@ test('every control has an accessible name', async ({ page }) => {
       .map(el => el.outerHTML.slice(0, 120)));
     expect(unnamed, `unnamed controls on ${p}`).toEqual([]);
   }
+});
+
+test('Add app shows the catalog by category and adds an app with its icon', async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => openAddApp());
+  const chips = page.locator('.chips button');
+  await expect(chips.first()).toHaveText('All');
+  await expect(page.locator('.modal .grp')).toHaveCount(await chips.count() - 1);   // one group per category under All
+  await chips.filter({ hasText: 'Browsers' }).click();
+  await expect(page.locator('.modal .grp')).toHaveText(['Browsers']);
+  const firefox = page.locator('.modal .li', { hasText: 'Firefox' });
+  await expect(firefox.locator('.ti-brand-firefox')).toBeVisible();
+  await firefox.getByRole('button').click();
+  await expect(firefox.locator('.pill.ok')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.app', { hasText: 'Firefox' }).locator('.ti-brand-firefox')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('app names keep their own direction in Arabic (Notepad++ stays "Notepad++")', async ({ page }) => {
+  await open(page, { lang: 'ar' });
+  await page.evaluate(() => { S.aa = { q: '', results: null, busy: false, cat: 'all', added: new Set(), suggested: [{ id: 'Notepad++.Notepad++', name: 'Notepad++', icon: 'ti-file-text', cat: 'dev' }] }; openModal('aa'); });
+  const name = page.locator('.modal .li h4 bdi');
+  // Without <bdi>, right-to-left text moves "++" to the left of "Notepad".
+  const plusOffset = await name.evaluate(e => {
+    const r = document.createRange(); r.setStart(e.firstChild, 7); r.setEnd(e.firstChild, 9);
+    return r.getBoundingClientRect().left - e.getBoundingClientRect().left;
+  });
+  expect(plusOffset).toBeGreaterThan(20);
 });

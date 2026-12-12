@@ -67,6 +67,7 @@
   <ItemGroup>
     <EmbeddedResource Include="ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\D7M.Shared\apps.json" LogicalName="apps.json" />
   </ItemGroup>
 
   <Import Project="ui-src\ui.targets" />

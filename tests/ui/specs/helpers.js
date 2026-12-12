@@ -1,4 +1,11 @@
 import { expect } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const localeDir = fileURLToPath(new URL('../../../src/D7M.Services/ui-src/locales/', import.meta.url));
+/** Every UI language: code, name and text direction, read from ui-src/locales. */
+export const LANGS = readdirSync(localeDir).filter(f => f.endsWith('.json')).sort()
+  .map(f => ({ code: f.slice(0, -5), ...JSON.parse(readFileSync(localeDir + f, 'utf8'))._meta }));
 
 export const PAGES = ['apps', 'services', 'sites', 'php', 'drivers', 'systems', 'tweaks', 'activity', 'settings'];
 
@@ -12,7 +19,7 @@ export async function open(page, { lang } = {}) {
   await page.goto('/');
   await expect(page.locator('#win')).not.toHaveClass(/booting/, { timeout: 15_000 });
   if (lang && lang !== await page.evaluate(() => S.lang)) {
-    await page.locator('#lang-btn').click();
+    await page.evaluate(l => setLang(l), lang);
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
   }
   return errors;

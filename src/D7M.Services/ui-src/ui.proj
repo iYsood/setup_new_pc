@@ -3,7 +3,7 @@
        runs a project once per build, so a solution build that compiles both apps builds the UI once.
        Needs Node.js 20 or later; npm ci runs when node_modules is missing. -->
   <ItemGroup>
-    <UiInput Include="*.ts;build.mjs;package-lock.json;tsconfig.json" />
+    <UiInput Include="*.ts;locales\*.json;build.mjs;package-lock.json;tsconfig.json" />
   </ItemGroup>
 
   <Target Name="NpmCi" Condition="!Exists('node_modules\.package-lock.json')">

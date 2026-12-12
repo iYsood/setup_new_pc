@@ -83,7 +83,7 @@ public static class LxApps
 
     public static IEnumerable<LxApp> All() => Builtin.Where(a => a.Available).Concat(Settings.Current.CustomApps.Select(ToApp));
     public static LxApp Find(string id) => All().FirstOrDefault(a => a.Id == id) ?? throw new Exception("Unknown app " + id);
-    public static LxApp ToApp(CustomApp c) => new() { Id = "f:" + c.Id, Name = c.Name, Icon = "ti-package", Source = "Flathub · " + c.Id, EstimateMb = 200, Flatpak = c.Id, Custom = true };
+    public static LxApp ToApp(CustomApp c) => new() { Id = "f:" + c.Id, Name = c.Name, Icon = c.Icon ?? "ti-package", Source = "Flathub · " + c.Id, EstimateMb = 200, Flatpak = c.Id, Custom = true };
 
     // ---------------------------------------------------------------- Flathub
     private static Dictionary<string, string>? _flatpaks;
@@ -99,13 +99,6 @@ public static class LxApps
         _flatpaks = d;
     }
     public static string? FlatpakInstalled(string id) => _flatpaks != null && _flatpaks.TryGetValue(id, out var v) ? v : null;
-
-    public static readonly (string Id, string Name)[] Suggested =
-    {
-        ("org.mozilla.firefox", "Firefox"), ("com.google.Chrome", "Google Chrome"), ("org.videolan.VLC", "VLC"), ("com.obsproject.Studio", "OBS Studio"),
-        ("org.gimp.GIMP", "GIMP"), ("org.libreoffice.LibreOffice", "LibreOffice"), ("com.spotify.Client", "Spotify"), ("org.telegram.desktop", "Telegram"),
-        ("com.heidisql.HeidiSQL", "HeidiSQL"), ("io.dbeaver.DBeaverCommunity", "DBeaver"), ("com.getpostman.Postman", "Postman"), ("org.blender.Blender", "Blender"),
-    };
 
     public static async Task<List<object>> SearchFlathubAsync(string q)
     {
