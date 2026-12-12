@@ -1,0 +1,13 @@
+{
+  "name": "d7m-ui-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests for the D7M Services UI, run against the mock backend (ui/mock.js).",
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node serve.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

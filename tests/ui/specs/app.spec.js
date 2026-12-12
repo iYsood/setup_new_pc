@@ -1,0 +1,93 @@
+import { test, expect } from '@playwright/test';
+import { open, goTo, brokenText, PAGES } from './helpers.js';
+
+for (const lang of ['en', 'ar']) {
+  test.describe(`${lang === 'en' ? 'English' : 'Arabic'}`, () => {
+    test('boots without errors', async ({ page }) => {
+      const errors = await open(page, { lang });
+      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.locator('#side .nav').first()).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+
+    for (const p of PAGES) {
+      test(`${p} page renders cleanly`, async ({ page }) => {
+        const errors = await open(page, { lang });
+        await goTo(page, p);
+        // Let the page's own data load (services refresh, PHP list, log) settle.
+        await page.waitForTimeout(400);
+        expect(await brokenText(page)).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    }
+
+    test('no page scrolls sideways at the smallest window size', async ({ page }) => {
+      await page.setViewportSize({ width: 1080, height: 680 });
+      await open(page, { lang });
+      for (const p of PAGES) {
+        await goTo(page, p);
+        const overflow = await page.evaluate(() => {
+          const root = document.scrollingElement, main = document.getElementById('main');
+          return { page: root.scrollWidth - root.clientWidth, main: main.scrollWidth - main.clientWidth };
+        });
+        expect(overflow, `${p} overflows sideways`).toEqual({ page: 0, main: 0 });
+      }
+    });
+  });
+}
+
+test('the side menu opens every page', async ({ page }) => {
+  const errors = await open(page);
+  const items = page.locator('#side .nav');
+  const n = await items.count();
+  expect(n).toBeGreaterThan(5);
+  for (let i = 0; i < n; i++) {
+    await items.nth(i).click();
+    await expect(items.nth(i)).toHaveAttribute('aria-current', 'page');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('language button switches to Arabic and back', async ({ page }) => {
+  await open(page);
+  await page.locator('#lang-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('#side')).toContainText('البرامج');
+  await page.locator('#lang-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.locator('#side')).toContainText('Apps');
+});
+
+test('theme button switches to dark and back', async ({ page }) => {
+  await open(page);
+  const before = await page.locator('html').getAttribute('data-theme');
+  await page.locator('#theme-btn').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);
+  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('win')).backgroundColor);
+  await page.locator('#theme-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', before);
+  expect(bg).not.toBe(await page.evaluate(() => getComputedStyle(document.getElementById('win')).backgroundColor));
+});
+
+test('search narrows the app list', async ({ page }) => {
+  await open(page);
+  await goTo(page, 'apps');
+  const all = await page.locator('#main').innerText();
+  await page.locator('#search').fill('python');
+  await expect(page.locator('#main')).toContainText('Python');
+  const filtered = await page.locator('#main').innerText();
+  expect(filtered).not.toContain('Steam');
+  expect(filtered.length).toBeLessThan(all.length);
+});
+
+test('every control has an accessible name', async ({ page }) => {
+  await open(page);
+  for (const p of PAGES) {
+    await goTo(page, p);
+    const unnamed = await page.evaluate(() => [...document.querySelectorAll('button, [role=button], input, select, textarea')]
+      .filter(el => el.offsetParent !== null)
+      .filter(el => !(el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText.trim() || el.labels?.length || el.getAttribute('placeholder')))
+      .map(el => el.outerHTML.slice(0, 120)));
+    expect(unnamed, `unnamed controls on ${p}`).toEqual([]);
+  }
+});

@@ -270,6 +270,7 @@ public static class Msi
     {
         0 => "OK",
         3010 => "OK (restart needed later)",
+        1641 => "OK (Windows is restarting to finish)",
         1602 => "cancelled",
         1603 => "fatal error during installation",
         1618 => "another installation is already running",

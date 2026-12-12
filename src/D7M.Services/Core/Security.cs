@@ -136,7 +136,7 @@ public static class Security
         Log.Ok($"Apache security: {name} {(on ? "on" : "off")} (applies after a restart)");
     }
 
-    private static string BuildSecConf(string a, HashSet<string> set)
+    internal static string BuildSecConf(string a, HashSet<string> set)
     {
         var sb = new StringBuilder("# Security options · managed by D7M Services (Services > Security). Changes here are overwritten.\r\n");
         if (set.Contains("hide"))
@@ -180,7 +180,7 @@ public static class Security
     }
 
     // ---------- MariaDB my.ini ----------
-    private static string? IniValue(string ini, string section, string keyPattern)
+    internal static string? IniValue(string ini, string section, string keyPattern)
     {
         string? cur = null, val = null;
         foreach (var raw in File.ReadLines(ini))

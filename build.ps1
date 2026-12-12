@@ -1,8 +1,14 @@
 # Builds D7M Services: icon + wizard art, single-file exe, installer, and the Linux build.
-# Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-Version 1.0.0] [-LinuxOnly] [-NoLinux]
-param([string]$Version = "1.0.0", [switch]$LinuxOnly, [switch]$NoLinux)
+# Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-Version 1.0.0] [-LinuxOnly] [-NoLinux] [-SkipTests]
+param([string]$Version = "1.0.0", [switch]$LinuxOnly, [switch]$NoLinux, [switch]$SkipTests)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
+
+if (-not $SkipTests) {
+    Write-Host "Running the unit tests…"
+    dotnet test --solution D7M.slnx -c Release
+    if ($LASTEXITCODE -ne 0) { throw "Unit tests failed, so nothing was published" }
+}
 
 function Build-Linux {
     Write-Host "Publishing the Linux build (linux-x64)…"

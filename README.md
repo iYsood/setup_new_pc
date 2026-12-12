@@ -9,7 +9,7 @@
 ## What it does
 
 - **Detects** what's already on the PC, then **downloads and installs** the rest silently from each vendor's official source, with live download and install progress.
-- **Needs nothing else installed.** One self-contained `.exe` (.NET 8 bundled). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing.
+- **Needs nothing else installed.** One self-contained `.exe` (.NET 10 bundled). It uses the WebView2 runtime that ships with Windows 11, and installs it itself if it's missing.
 - **English (LTR) and Arabic (RTL)**, light and dark themes.
 
 | App | Source | How |
@@ -91,13 +91,20 @@ cd d7m-services-<version>-linux-x64 && ./install.sh
 
 ## Build
 
-Requirements: .NET 8 SDK, Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
+Requirements: .NET 10 SDK (or newer), Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
 ```
 
 Output in `dist/`: `D7M-Services-Setup-<version>.exe`, a portable exe, and `d7m-services-<version>-linux-x64.tar.gz` (binary, `install.sh`, desktop entry, icon). The Linux build is cross-published from Windows; build only it with `-LinuxOnly`, or skip it with `-NoLinux`. On Linux: `dotnet publish src/D7M.Services.Linux -c Release`.
+
+### Tests
+```powershell
+dotnet test --solution D7M.slnx            # engine + shared unit tests (xUnit)
+cd tests/ui; npm ci; npx playwright install chromium webkit; npx playwright test
+```
+The unit tests cover the code that edits config files: Apache `httpd.conf` PHP wiring, local-site vhosts, security options, port detection, `php.ini` defaults and `my.ini` reading. The UI tests open every page in English and Arabic against the mock backend in Chromium (WebView2) and WebKit (WebKitGTK), and fail on any script error, missing translation, sideways scrolling at the smallest window size, or unlabeled control. GitHub Actions runs both on every push and pull request. `build.ps1` runs the unit tests before it publishes (skip with `-SkipTests`).
 
 ### Self-test
 ```powershell
@@ -113,6 +120,9 @@ src/D7M.Services/      Windows: WPF host + WebView2
 src/D7M.Services.Linux/  Linux: Photino host, apt/dnf/pacman/zypper + Flathub, systemd, OS probe
 src/D7M.Shared/        probe model used by both hosts
 tools/IconGen/         renders the logo into .ico and installer artwork
+tests/D7M.Tests/        unit tests for the Windows engine
+tests/D7M.Shared.Tests/ unit tests for the shared code (runs on Windows and Linux)
+tests/ui/               Playwright tests for the UI against the mock backend
 installer/             Inno Setup script and artwork; linux/ has install.sh and the desktop entry
 design/                brand board and interactive mockup
 ```
