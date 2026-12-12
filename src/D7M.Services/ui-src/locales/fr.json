@@ -66,7 +66,6 @@
   "apache": "Version Win64, configurée en service",
   "php": "Toute version de 7.0 à la plus récente",
   "atom": "Ancien, archivé par GitHub",
-  "pulsar": "Fork d’Atom maintenu par la communauté",
   "vs": "Charges de travail dans Paramètres",
   "steam": "Lanceur de jeux",
   "office": "Word, Excel, PowerPoint, Outlook",
@@ -176,7 +175,6 @@
  "langs": "Langages",
  "tools": "Outils",
  "atomNote": "Le registre de paquets d’Atom a fermé en 2022 : D7M télécharge donc les paquets Atom directement depuis leurs sources GitHub.",
- "pulsarNote": "Les paquets proviennent du registre de paquets Pulsar.",
  "pkgRow": "{0} · {1} sur {2}",
  "drvEy": "Matériel",
  "drvH": "Pilotes",
@@ -316,10 +314,13 @@
  "https": "HTTPS",
  "twEy": "Configuration de Windows",
  "twH": "Réglages Windows",
- "twL": "Des paramètres à changer après une nouvelle installation. Chaque option peut être annulée.",
+ "twL": "Les réglages les plus souvent modifiés après une installation. Chaque option peut être annulée.",
  "grp": {
-  "explorer": "Explorateur de fichiers et barre des tâches",
+  "explorer": "Explorateur de fichiers",
+  "taskbar": "Barre des tâches et Démarrer",
   "look": "Apparence",
+  "privacy": "Confidentialité",
+  "system": "Système",
   "gaming": "Jeux",
   "dev": "Développement"
  },
@@ -367,6 +368,114 @@
   "devMode": [
    "Mode développeur",
    "Liens symboliques sans droits d’administrateur et installation d’applis hors Store"
+  ],
+  "openThisPc": [
+   "Ouvrir l’Explorateur sur Ce PC",
+   "Affiche vos lecteurs au lieu de l’Accueil"
+  ],
+  "noRecent": [
+   "Masquer les fichiers récents dans Accueil",
+   "N’affiche plus les fichiers récents ni les dossiers fréquents"
+  ],
+  "fullPath": [
+   "Chemin complet dans la barre de titre",
+   "Affiche le chemin complet du dossier"
+  ],
+  "compact": [
+   "Affichage compact",
+   "Moins d’espace entre les fichiers"
+  ],
+  "hideSearch": [
+   "Masquer la recherche dans la barre des tâches",
+   "Retire la zone de recherche ; appuyez sur Win et tapez"
+  ],
+  "hideTaskView": [
+   "Masquer le bouton Vue des tâches",
+   "Win+Tab l’ouvre toujours"
+  ],
+  "noWidgets": [
+   "Désactiver les widgets",
+   "Retire le panneau météo et actualités"
+  ],
+  "endTask": [
+   "Fin de tâche depuis la barre des tâches",
+   "Clic droit sur une app pour la forcer à se fermer"
+  ],
+  "clockSeconds": [
+   "Secondes dans l’horloge",
+   "Affiche les secondes dans l’horloge"
+  ],
+  "noStartRecs": [
+   "Masquer les recommandations dans Démarrer",
+   "Ni fichiers récents ni apps suggérées"
+  ],
+  "noTransparency": [
+   "Désactiver la transparence",
+   "Couleurs pleines, un peu plus rapide sur un vieux PC"
+  ],
+  "accentTitle": [
+   "Couleur d’accent sur les barres de titre",
+   "Colore les barres de titre et bordures"
+  ],
+  "noAds": [
+   "Désactiver publicités et suggestions",
+   "Plus d’astuces ni d’apps suggérées dans Démarrer, Paramètres et l’écran de verrouillage"
+  ],
+  "noAdId": [
+   "Désactiver l’identifiant de publicité",
+   "Les apps ne peuvent plus l’utiliser pour cibler les pubs"
+  ],
+  "minTelemetry": [
+   "N’envoyer que les données de diagnostic requises",
+   "Règle le niveau le plus bas permis par cette édition"
+  ],
+  "noCopilot": [
+   "Masquer Copilot",
+   "Désactive la stratégie Copilot et son bouton"
+  ],
+  "noRecall": [
+   "Désactiver les captures Recall",
+   "Windows n’enregistre plus de captures d’écran (PC Copilot+)"
+  ],
+  "clipHistory": [
+   "Historique du presse-papiers",
+   "Win+V pour coller ce que vous avez copié avant"
+  ],
+  "storageSense": [
+   "Assistant de stockage",
+   "Nettoie automatiquement les fichiers temporaires et la corbeille"
+  ],
+  "noFastStartup": [
+   "Désactiver le démarrage rapide",
+   "Arrêt complet à chaque fois ; nécessaire en double démarrage avec Linux"
+  ],
+  "noHibernate": [
+   "Désactiver la mise en veille prolongée",
+   "Libère l’espace de hiberfil.sys (souvent plusieurs Go)"
+  ],
+  "noAutoReboot": [
+   "Pas de redémarrage automatique pour les mises à jour",
+   "Windows Update ne redémarre pas pendant votre session"
+  ],
+  "numLock": [
+   "Verr Num activé au démarrage",
+   "Le pavé numérique marche dès l’écran de connexion"
+  ],
+  "noGameDvr": [
+   "Désactiver l’enregistrement en arrière-plan",
+   "La Game Bar n’enregistre plus en arrière-plan"
+  ],
+  "hags": [
+   "Planification GPU à accélération matérielle",
+   "La carte graphique gère sa mémoire ; peut réduire la latence"
+  ],
+  "noStickyKeys": [
+   "Pas de touches rémanentes",
+   "Appuyer 5 fois sur Maj n’affiche plus les touches rémanentes"
+  ],
+  "psScripts": [
+   "Autoriser les scripts PowerShell",
+   "Règle RemoteSigned pour npm, yarn et les scripts .ps1 locaux"
   ]
  },
  "restartExplorer": "Redémarrer l’Explorateur",
@@ -431,8 +540,6 @@
  "use_everyday": "Quotidien",
  "use_gaming": "Jeux",
  "use_dev": "Développement",
- "use_old": "PC ancien",
- "osBestFor": "Idéal pour ce PC",
  "osBestWin": "Meilleur Windows",
  "osBestLx": "Meilleur Linux",
  "osBest": "Meilleur choix",
@@ -441,7 +548,6 @@
  "osWarn": "Fonctionne, avec réserves",
  "osNo": "Non pris en charge",
  "osThisPc": "Ce PC",
- "osAll": "Toutes les options vérifiées",
  "osPrep": "Avant d’installer",
  "osCores": "cœurs",
  "osThreads": "threads",
@@ -474,27 +580,59 @@
  "osNeedSb": "Windows 11 nécessite un PC compatible Secure Boot. Activez-le dans les paramètres du firmware",
  "osNeedTpm": "Windows 11 nécessite le TPM 2.0. Sur la plupart des cartes, c’est Intel PTT ou AMD fTPM dans les paramètres du firmware",
  "osEolV": "Terminé",
- "osEolN": "Les mises à jour de sécurité gratuites ont pris fin le 14 octobre 2025. Seules les mises à jour de sécurité étendues (ESU) payantes restent",
+ "osEolN": "Le support standard a pris fin le 14 octobre 2025. Les mises à jour de sécurité continuent via les mises à jour de sécurité étendues jusqu’au 12 octobre 2027",
  "osSbOk": "S’installe avec Secure Boot activé",
  "osSbMok": "Avec Secure Boot activé, le pilote NVIDIA vous demande d’enregistrer une clé (MOK) au prochain démarrage",
  "osSbOff": "Pop!_OS ne prend pas en charge Secure Boot : désactivez-le dans les paramètres du firmware avant l’installation",
  "osNvEasy": "Le pilote NVIDIA s’installe en un clic (ou est préinstallé)",
  "osNvRpm": "Le pilote NVIDIA vient de RPM Fusion après l’installation",
+ "osFits": "{0} sur {1} compatibles",
+ "osAllWin": "Toutes les versions de Windows, vérifiées",
+ "osAllLx": "Toutes les distributions Linux, vérifiées",
+ "osSupNow": "Pris en charge, avec une mise à jour de fonctionnalités par an",
+ "osSupTo": "Mises à jour de sécurité jusqu’en {0}",
+ "osSupEsu": "Mises à jour de sécurité étendues jusqu’en {0}",
+ "osSupEnded": "Support terminé en {0}",
+ "osGetEval": "Télécharger la version d’évaluation",
+ "osCycUbuntu": "5 ans de mises à jour pour chaque version LTS",
+ "osCycDebian": "Environ 5 ans de mises à jour par version",
+ "osCycFedora": "Nouvelle version tous les 6 mois, mise à niveau sur place",
+ "osNvDeb": "Le pilote NVIDIA vient du dépôt non-free de Debian après l’installation",
+ "ck_feat": "Fonctions du processeur",
+ "ck_drv": "Pilotes",
+ "ck_lic": "Licence",
+ "osFeatN": "Nécessite PAE, NX et SSE2. Si NX manque, activez Execute Disable (XD/NX) dans le BIOS",
+ "osFeat32N": "Ce processeur n’a pas CX16 ou LAHF/SAHF : seule l’édition 32 bits s’installe",
+ "osFeat11N": "Windows 11 24H2 et suivants nécessitent SSE4.2 et POPCNT",
+ "osNeedX86": "Nécessite un processeur Intel ou AMD",
+ "osTpmOpt": "TPM 2.0 et Secure Boot sont facultatifs dans cette édition",
+ "osLicV": "Entreprise",
+ "osLicN": "Vendu en licences en volume et par les fabricants. Le téléchargement gratuit est une évaluation de 90 jours",
+ "osLtsc24N": "Mises à jour de sécurité jusqu’au 10 octobre 2034, sans nouvelles fonctionnalités ni Microsoft Store",
+ "osLtsc21N": "Mises à jour de sécurité jusqu’au 13 janvier 2032, sans nouvelles fonctionnalités ni Microsoft Store",
+ "osEol7N": "Support terminé le 14 janvier 2020. Plus de mises à jour de sécurité, et les navigateurs actuels ne le prennent plus en charge",
+ "osDrvNoV": "Aucun",
+ "osDrv7N": "Le matériel aussi récent n’a pas de pilotes Windows 7 (USB 3, NVMe, graphique)",
+ "osSb7N": "Windows 7 ne démarre pas avec Secure Boot actif. Désactivez-le d’abord dans le firmware",
+ "whyWin11Ltsc": "Windows 11 sans exigence de TPM 2.0 ni de Secure Boot, avec des mises à jour de sécurité jusqu’en 2034",
+ "whyWin10Ltsc": "Un Windows 10 plus léger, sans applications préinstallées, avec des mises à jour de sécurité jusqu’en 2032",
+ "whyWin7": "Fonctionne sur le matériel le plus ancien : processeurs sans NX et 1 Go de mémoire",
+ "whyOffline": "Il ne reçoit plus de nouvelles mises à jour de sécurité. D7M installe les dernières sorties, mais gardez-le hors ligne ou réservez-le aux anciens programmes",
+ "whyDebian": "Très stable et sans superflu : il change peu d’une version à l’autre, donc il continue de fonctionner",
+ "whyDebianOld": "Choisissez le bureau Xfce à l’installation : il reste rapide sur un PC ancien",
+ "whyNvUbuntu": "Le pilote NVIDIA s’installe en un clic depuis Pilotes additionnels",
+ "prepOldWin": "Microsoft ne propose plus Windows 7 lui-même. Utilisez le disque d’origine ou le support de restauration du fabricant, avec une clé dont vous disposez. D7M prépare ses dernières mises à jour",
  "osGpuOpen": "Le pilote open source fonctionne d’emblée",
  "osNewHwV": "Très récent",
  "osNewHwOk": "Livré avec un noyau récent qui reconnaît ce matériel",
  "osNewHwOld": "Son noyau peut être plus ancien que ce matériel : utilisez la dernière version intermédiaire ou le noyau HWE",
  "whyWin11": "Remplit toutes les exigences de Windows 11 : TPM 2.0, Secure Boot, UEFI et un processeur pris en charge",
  "whyGames": "Tous les jeux et anti-triche fonctionnent sous Windows, et vos pilotes et outils sont là",
- "whyWin10": "Fonctionne ici, mais ne reçoit plus de mises à jour de sécurité gratuites",
+ "whyWin10": "Fonctionne ici et reçoit encore des mises à jour de sécurité jusqu’en octobre 2027 via les mises à jour étendues",
  "whyUbuntu": "Le Linux le mieux pris en charge : support à long terme, immense communauté, Snap et apt",
  "whyDev": "Docker, Node, Python, PHP et la plupart des outils de dev ciblent Ubuntu en priorité",
- "whyMint": "Familier quand on vient de Windows, stable, avec un gestionnaire de pilotes et une logithèque conviviale",
  "whyFedora": "Noyau et bureau les plus récents, nouvelle version tous les six mois",
  "whyNewHw": "Votre processeur ou carte graphique est très récent, et les noyaux récents le prennent mieux en charge",
- "whyPop": "Optimisé pour le jeu et la création, avec un bureau en mosaïque",
- "whyNvidia": "Propose un ISO dédié avec le pilote NVIDIA déjà installé",
- "whyLite": "Bureau léger qui reste rapide avec peu de mémoire et des disques anciens",
  "whyOldLx": "Linux garde ce PC rapide et sécurisé là où les Windows récents ne le peuvent pas",
  "whyProton": "Steam avec Proton fait tourner la plupart des jeux Windows, mais pas certains titres avec anti-triche",
  "prepBackup": "Sauvegardez d’abord vos fichiers. Une installation propre efface le disque choisi.",
@@ -566,5 +704,31 @@
  "au_off": "Désactivé",
  "updReady": "La version {0} est téléchargée et s’installe quand vous fermez D7M.",
  "restartUpd": "Redémarrer et mettre à jour",
- "updBar": "Mise à jour {0}"
+ "updBar": "Mise à jour {0}",
+ "twFind": "Rechercher un réglage (ex. widgets, Copilot, Verr Num)",
+ "twCount": "{0} sur {1} activés",
+ "twNone": "Aucun réglage ne correspond.",
+ "restartPcNote": "S’applique après le redémarrage du PC",
+ "w7Get": "Obtenir les dernières mises à jour",
+ "w7T": "Dernières mises à jour de Windows 7",
+ "w7S": "D7M enregistre toutes les mises à jour publiées par Microsoft pour Windows 7, jusqu’à la dernière de janvier 2020, avec un script qui les installe sur le PC Windows 7 dans le bon ordre et le redémarre si besoin.",
+ "w7Arch": "Édition de Windows 7",
+ "w7Sp1": "Inclure le Service Pack 1. Utile seulement si votre disque Windows 7 n’a pas déjà le SP1 ; sinon le script le saute",
+ "w7Dir": "Enregistrer dans (une clé USB convient)",
+ "w7DirDef": "Téléchargements",
+ "w7SaveLx": "Enregistré dans votre dossier Téléchargements. Copiez-le ensuite sur une clé USB.",
+ "w7Go": "Télécharger",
+ "w7Open": "Ouvrir le dossier",
+ "w7Saved": "Mises à jour de Windows 7 enregistrées",
+ "w7Step": "Téléchargement de {0} · {1} sur {2}",
+ "w7Prep": "Vérification des fichiers…",
+ "w7Size": "Total {0}",
+ "w7Done": "Enregistré dans {0}. Copiez ce dossier sur le PC Windows 7 ou une clé USB, puis double-cliquez sur {1}. Le PC redémarre plusieurs fois et continue tout seul.",
+ "w7_KB976932": "Service Pack 1",
+ "w7_KB3020369": "Mise à jour de la pile de maintenance, avril 2015",
+ "w7_KB3125574": "Cumul de commodité : toutes les mises à jour du SP1 à avril 2016",
+ "w7_KB4490628": "Mise à jour de la pile de maintenance, mars 2019",
+ "w7_KB4474419": "Prise en charge de SHA-2, requise pour les mises à jour suivantes",
+ "w7_KB4536952": "Mise à jour de la pile de maintenance, janvier 2020",
+ "w7_KB4534310": "Dernier cumul mensuel, janvier 2020"
 }

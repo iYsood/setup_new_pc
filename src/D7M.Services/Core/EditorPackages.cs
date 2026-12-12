@@ -2,17 +2,17 @@ using System.Text.Json;
 
 namespace D7M.Core;
 
-/// <summary>Language packages for Atom and Pulsar.</summary>
+/// <summary>Language packages for Atom (fetched from GitHub; the Pulsar registry only supplies each package's source URL).</summary>
 public static class EditorPackages
 {
-    public record Pkg(string Id, string Name, string Package, bool PulsarCore = false, string Group = "langs");
+    public record Pkg(string Id, string Name, string Package, string Group = "langs");
 
     public static readonly string[] Core =
         { "JavaScript", "TypeScript", "Python", "PHP", "HTML", "CSS", "C / C++", "C#", "Java", "Go", "Ruby", "SQL", "Shell", "JSON", "YAML", "Markdown" };
 
     public static readonly List<Pkg> All = new()
     {
-        new("lua", "Lua", "language-lua"), new("rust", "Rust", "language-rust", true), new("kotlin", "Kotlin", "language-kotlin"),
+        new("lua", "Lua", "language-lua"), new("rust", "Rust", "language-rust"), new("kotlin", "Kotlin", "language-kotlin"),
         new("dart", "Dart", "language-dart"), new("swift", "Swift", "language-swift-89"), new("vue", "Vue", "language-vue"),
         new("svelte", "Svelte", "language-svelte"), new("blade", "Laravel Blade", "language-blade"), new("ps", "PowerShell", "language-powershell"),
         new("bat", "Batch / CMD", "language-batch"), new("docker", "Dockerfile", "language-docker"), new("gql", "GraphQL", "language-graphql"),
@@ -33,25 +33,7 @@ public static class EditorPackages
     };
 
     private static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    public static string PackagesDir(string app) => Path.Combine(Home, app == "atom" ? ".atom" : ".pulsar", "packages");
-
-    public static string? PulsarExe()
-    {
-        var c = new[]
-        {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Pulsar\Pulsar.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Pulsar\Pulsar.exe"),
-        };
-        return c.FirstOrDefault(File.Exists);
-    }
-
-    private static string? Ppm()
-    {
-        var exe = PulsarExe();
-        if (exe == null) return null;
-        var p = Path.Combine(Path.GetDirectoryName(exe)!, @"resources\app\ppm\bin\ppm.cmd");
-        return File.Exists(p) ? p : null;
-    }
+    public static string PackagesDir(string app) => Path.Combine(Home, ".atom", "packages");
 
     private static string? Apm()
     {
@@ -74,7 +56,7 @@ public static class EditorPackages
         if (ctx.Options.ValueKind == JsonValueKind.Object && ctx.Options.TryGetProperty("pkgs", out var arr))
             names.AddRange(arr.EnumerateArray().Select(e => e.GetString()!).Where(n => All.Any(p => p.Package == n)));
         else
-            names.AddRange(All.Where(p => Presets["popular"].Contains(p.Id) && !(app == "pulsar" && p.PulsarCore)).Select(p => p.Package));
+            names.AddRange(All.Where(p => Presets["popular"].Contains(p.Id)).Select(p => p.Package));
         var have = Installed(app);
         names = names.Where(n => !have.Contains(n, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
         if (names.Count == 0) return;
@@ -86,9 +68,8 @@ public static class EditorPackages
             ctx.Pkg(i * 100.0 / names.Count, $"{n}|{i + 1}|{names.Count}");
             try
             {
-                if (app == "pulsar") await PulsarInstall(n, ctx.Ct);
-                else await AtomInstall(n, ctx.Ct);
-                Log.Ok($"{(app == "pulsar" ? "Pulsar" : "Atom")}: {n} installed");
+                await AtomInstall(n, ctx.Ct);
+                Log.Ok($"Atom: {n} installed");
             }
             catch (Exception ex)
             {
@@ -98,13 +79,6 @@ public static class EditorPackages
         }
         ctx.Pkg(100, null);
         if (failed.Count == names.Count) throw new Exception("None of the packages installed. Check the Activity log.");
-    }
-
-    private static async Task PulsarInstall(string name, CancellationToken ct)
-    {
-        var ppm = Ppm() ?? throw new Exception("ppm wasn't found next to Pulsar");
-        var (code, output) = await Shell.RunAsync("cmd.exe", $"/c \"\"{ppm}\" install {name} --no-color\"", ct: ct, timeoutMs: 300_000);
-        if (code != 0) throw new Exception(Last(output));
     }
 
     /// <summary>Atom's registry is gone, so fetch the package source from GitHub (via Pulsar's registry metadata).</summary>

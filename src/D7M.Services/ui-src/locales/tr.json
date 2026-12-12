@@ -63,7 +63,6 @@
   "apache": "Win64 derlemesi, hizmet olarak kurulur",
   "php": "7.0'dan en yeniye kadar her sürüm",
   "atom": "Eski, GitHub tarafından arşivlendi",
-  "pulsar": "Atom'un topluluk tarafından sürdürülen çatalı",
   "vs": "İş yükleri Ayarlar'dan seçilir",
   "steam": "Oyun başlatıcı",
   "office": "Word, Excel, PowerPoint, Outlook",
@@ -164,7 +163,6 @@
  "langs": "Diller",
  "tools": "Araçlar",
  "atomNote": "Atom'un paket deposu 2022'de kapandı, bu yüzden D7M Atom paketlerini doğrudan GitHub kaynaklarından indirir.",
- "pulsarNote": "Paketler Pulsar paket deposundan gelir.",
  "pkgRow": "{0} · {1} / {2}",
  "drvEy": "Donanım",
  "drvH": "Sürücüler",
@@ -292,10 +290,13 @@
  "https": "HTTPS",
  "twEy": "Windows kurulumu",
  "twH": "Windows ince ayarları",
- "twL": "Temiz kurulumdan sonra değiştirmeye değer ayarlar. Her anahtar geri alınabilir.",
+ "twL": "Temiz kurulumdan sonra en çok değiştirilen ayarlar. Her anahtar geri alınabilir.",
  "grp": {
-  "explorer": "Dosya Gezgini ve görev çubuğu",
+  "explorer": "Dosya Gezgini",
+  "taskbar": "Görev çubuğu ve Başlat",
   "look": "Görünüm",
+  "privacy": "Gizlilik",
+  "system": "Sistem",
   "gaming": "Oyun",
   "dev": "Geliştirme"
  },
@@ -343,6 +344,114 @@
   "devMode": [
    "Geliştirici Modu",
    "Yönetici olmadan sembolik bağlantılar ve uygulama dışarıdan yükleme"
+  ],
+  "openThisPc": [
+   "Dosya Gezgini Bu bilgisayar’da açılsın",
+   "Giriş yerine sürücülerinizi gösterir"
+  ],
+  "noRecent": [
+   "Giriş’te son dosyaları gizle",
+   "Son dosyaları ve sık klasörleri listelemez"
+  ],
+  "fullPath": [
+   "Başlık çubuğunda tam yol",
+   "Klasörün tam yolunu gösterir"
+  ],
+  "compact": [
+   "Sıkışık görünüm",
+   "Dosyalar arasında daha az boşluk"
+  ],
+  "hideSearch": [
+   "Görev çubuğunda aramayı gizle",
+   "Arama kutusunu kaldırır; Win’e basıp yazın"
+  ],
+  "hideTaskView": [
+   "Görev Görünümü düğmesini gizle",
+   "Win+Tab ile yine açılır"
+  ],
+  "noWidgets": [
+   "Pencere öğelerini kapat",
+   "Hava durumu ve haber panelini kaldırır"
+  ],
+  "endTask": [
+   "Görev çubuğundan görevi sonlandır",
+   "Uygulamaya sağ tıklayıp zorla kapatın"
+  ],
+  "clockSeconds": [
+   "Saatte saniyeler",
+   "Görev çubuğu saatinde saniyeleri gösterir"
+  ],
+  "noStartRecs": [
+   "Başlat’ta önerileri gizle",
+   "Son dosya veya önerilen uygulama yok"
+  ],
+  "noTransparency": [
+   "Saydamlığı kapat",
+   "Düz renkler; eski bilgisayarlarda biraz daha hızlı"
+  ],
+  "accentTitle": [
+   "Başlık çubuklarında vurgu rengi",
+   "Pencere başlıklarını ve kenarlıklarını renklendirir"
+  ],
+  "noAds": [
+   "Reklamları ve önerileri kapat",
+   "Başlat, Ayarlar ve kilit ekranında ipucu ya da önerilen uygulama yok"
+  ],
+  "noAdId": [
+   "Reklam kimliğini kapat",
+   "Uygulamalar kişiselleştirilmiş reklam için kullanamaz"
+  ],
+  "minTelemetry": [
+   "Yalnızca gerekli tanılama verilerini gönder",
+   "Bu sürümün izin verdiği en düşük düzey"
+  ],
+  "noCopilot": [
+   "Copilot’u gizle",
+   "Copilot ilkesini ve düğmesini kapatır"
+  ],
+  "noRecall": [
+   "Recall anlık görüntülerini kapat",
+   "Windows ekran görüntüsü kaydetmez (Copilot+ PC’ler)"
+  ],
+  "clipHistory": [
+   "Pano geçmişi",
+   "Önceden kopyaladıklarınızı Win+V ile yapıştırın"
+  ],
+  "storageSense": [
+   "Depolama Algısı",
+   "Geçici dosyaları ve Geri Dönüşüm Kutusu’nu otomatik temizler"
+  ],
+  "noFastStartup": [
+   "Hızlı Başlatma’yı kapat",
+   "Her seferinde tam kapanış; Linux ile çift önyüklemede gerekir"
+  ],
+  "noHibernate": [
+   "Hazırda bekletmeyi kapat",
+   "hiberfil.sys’in kapladığı alanı boşaltır (genelde birkaç GB)"
+  ],
+  "noAutoReboot": [
+   "Güncellemeler için otomatik yeniden başlatma yok",
+   "Oturum açıkken Windows Update yeniden başlatmaz"
+  ],
+  "numLock": [
+   "Başlangıçta Num Lock açık",
+   "Sayı tuşları oturum açma ekranında çalışır"
+  ],
+  "noGameDvr": [
+   "Arka planda kaydı kapat",
+   "Game Bar arka planda oyun kaydetmez"
+  ],
+  "hags": [
+   "Donanım hızlandırmalı GPU zamanlaması",
+   "Ekran kartı kendi belleğini yönetir; gecikmeyi azaltabilir"
+  ],
+  "noStickyKeys": [
+   "Yapışkan Tuşlar uyarısı yok",
+   "Shift’e beş kez basınca Yapışkan Tuşlar açılmaz"
+  ],
+  "psScripts": [
+   "PowerShell betiklerine izin ver",
+   "npm, yarn ve yerel .ps1 betikleri için RemoteSigned yapar"
   ]
  },
  "restartExplorer": "Dosya Gezgini'ni yeniden başlat",
@@ -404,8 +513,6 @@
  "use_everyday": "Günlük",
  "use_gaming": "Oyun",
  "use_dev": "Geliştirme",
- "use_old": "Eski bilgisayar",
- "osBestFor": "Bu bilgisayar için en iyisi",
  "osBestWin": "En iyi Windows",
  "osBestLx": "En iyi Linux",
  "osBest": "En iyi seçim",
@@ -414,7 +521,6 @@
  "osWarn": "Çalışır, notlarla",
  "osNo": "Desteklenmiyor",
  "osThisPc": "Bu bilgisayar",
- "osAll": "Tüm seçenekler denetlendi",
  "osPrep": "Kurmadan önce",
  "osCores": "çekirdek",
  "osThreads": "iş parçacığı",
@@ -447,27 +553,59 @@
  "osNeedSb": "Windows 11 için Secure Boot destekli bir bilgisayar gerekir. Ürün yazılımı ayarlarından açın",
  "osNeedTpm": "Windows 11 için TPM 2.0 gerekir. Çoğu anakartta ürün yazılımı ayarlarında Intel PTT veya AMD fTPM olarak geçer",
  "osEolV": "Sona erdi",
- "osEolN": "Ücretsiz güvenlik güncellemeleri 14 Ekim 2025'te sona erdi. Yalnızca ücretli Genişletilmiş Güvenlik Güncelleştirmeleri kaldı",
+ "osEolN": "Normal destek 14 Ekim 2025’te bitti. Güvenlik güncellemeleri Genişletilmiş Güvenlik Güncellemeleri ile 12 Ekim 2027’ye kadar sürer",
  "osSbOk": "Secure Boot açıkken kurulur",
  "osSbMok": "Secure Boot açıkken NVIDIA sürücüsü bir sonraki açılışta bir anahtar (MOK) kaydetmenizi ister",
  "osSbOff": "Pop!_OS, Secure Boot'u desteklemez: kurmadan önce ürün yazılımı ayarlarından kapatın",
  "osNvEasy": "NVIDIA sürücüsü tek tıkla kurulur (veya önceden yüklü gelir)",
  "osNvRpm": "NVIDIA sürücüsü kurulumdan sonra RPM Fusion'dan gelir",
+ "osFits": "{1} sürümden {0} uygun",
+ "osAllWin": "Tüm Windows sürümleri, kontrol edildi",
+ "osAllLx": "Tüm Linux dağıtımları, kontrol edildi",
+ "osSupNow": "Destekleniyor, her yıl özellik güncellemesi alır",
+ "osSupTo": "{0} tarihine kadar güvenlik güncellemesi",
+ "osSupEsu": "{0} tarihine kadar genişletilmiş güvenlik güncellemesi",
+ "osSupEnded": "Destek {0} tarihinde bitti",
+ "osGetEval": "Değerlendirme sürümünü indir",
+ "osCycUbuntu": "Her LTS sürümü için 5 yıl güncelleme",
+ "osCycDebian": "Her sürüm için yaklaşık 5 yıl güncelleme",
+ "osCycFedora": "6 ayda bir yeni sürüm, yerinde yükseltme",
+ "osNvDeb": "NVIDIA sürücüsü kurulumdan sonra Debian non-free deposundan gelir",
+ "ck_feat": "İşlemci özellikleri",
+ "ck_drv": "Sürücüler",
+ "ck_lic": "Lisans",
+ "osFeatN": "PAE, NX ve SSE2 gerekir. NX eksik görünüyorsa BIOS’ta Execute Disable (XD/NX) seçeneğini açın",
+ "osFeat32N": "Bu işlemcide CX16 veya LAHF/SAHF yok, yalnızca 32 bit sürüm kurulur",
+ "osFeat11N": "Windows 11 24H2 ve sonrası SSE4.2 ve POPCNT gerektirir",
+ "osNeedX86": "Intel veya AMD işlemci gerekir",
+ "osTpmOpt": "Bu sürümde TPM 2.0 ve Secure Boot isteğe bağlıdır",
+ "osLicV": "Kurumsal",
+ "osLicN": "Toplu lisans ve cihaz üreticileri üzerinden satılır. Ücretsiz indirme 90 günlük değerlendirmedir",
+ "osLtsc24N": "10 Ekim 2034’e kadar güvenlik güncellemesi; özellik güncellemesi ve Microsoft Store yok",
+ "osLtsc21N": "13 Ocak 2032’ye kadar güvenlik güncellemesi; özellik güncellemesi ve Microsoft Store yok",
+ "osEol7N": "Destek 14 Ocak 2020’de bitti. Güvenlik güncellemesi yok ve güncel tarayıcılar artık desteklemiyor",
+ "osDrvNoV": "Yok",
+ "osDrv7N": "Bu kadar yeni donanım için Windows 7 sürücüsü yok (USB 3, NVMe, grafik)",
+ "osSb7N": "Windows 7, Secure Boot açıkken başlamaz. Önce donanım yazılımı ayarlarından kapatın",
+ "whyWin11Ltsc": "TPM 2.0 ve Secure Boot şartı olmayan Windows 11, 2034’e kadar güvenlik güncellemesiyle",
+ "whyWin10Ltsc": "Hazır uygulamaları olmayan daha hafif bir Windows 10, 2032’ye kadar güvenlik güncellemesiyle",
+ "whyWin7": "En eski donanımda çalışır: NX’siz işlemciler ve 1 GB bellek",
+ "whyOffline": "Artık yeni güvenlik güncellemesi almıyor. D7M çıkan son güncellemeleri kurar, ama bilgisayarı internete bağlamayın ya da yalnızca eski programlar için kullanın",
+ "whyDebian": "Çok kararlı ve sade: sürümler arasında az değişir, bu yüzden sorunsuz çalışmaya devam eder",
+ "whyDebianOld": "Kurulumda Xfce masaüstünü seçin, eski bilgisayarlarda da hızlı kalır",
+ "whyNvUbuntu": "NVIDIA sürücüsü Ek Sürücüler’den tek tıkla kurulur",
+ "prepOldWin": "Microsoft artık Windows 7'nin kendisini sunmuyor. Orijinal diskinizi ya da üreticinin kurtarma medyasını, sahip olduğunuz bir anahtarla kullanın. D7M son güncellemelerini sizin için hazırlar",
  "osGpuOpen": "Açık kaynak sürücü kutudan çıktığı gibi çalışır",
  "osNewHwV": "Çok yeni",
  "osNewHwOk": "Bu donanımı tanıyan yeni bir çekirdekle gelir",
  "osNewHwOld": "Çekirdeği bu donanımdan eski olabilir: en son ara sürümü veya HWE çekirdeğini kullanın",
  "whyWin11": "Windows 11'in tüm gereksinimlerini karşılar: TPM 2.0, Secure Boot, UEFI ve desteklenen işlemci",
  "whyGames": "Tüm oyunlar ve hile önleyiciler Windows'ta çalışır; sürücüleriniz ve araçlarınız da burada",
- "whyWin10": "Burada çalışır, ancak artık ücretsiz güvenlik güncellemesi almıyor",
+ "whyWin10": "Burada çalışır ve Genişletilmiş Güvenlik Güncellemeleri ile Ekim 2027’ye kadar güncelleme alır",
  "whyUbuntu": "En çok desteklenen Linux: uzun süreli destek, büyük topluluk, Snap ve apt",
  "whyDev": "Docker, Node, Python, PHP ve çoğu geliştirme aracı önce Ubuntu'yu hedefler",
- "whyMint": "Windows'tan gelenlere tanıdık gelir, kararlıdır; sürücü yöneticisi ve kolay bir uygulama mağazası vardır",
  "whyFedora": "En yeni çekirdek ve masaüstü, altı ayda bir yayımlanır",
  "whyNewHw": "İşlemciniz veya ekran kartınız çok yeni; en iyi desteği yeni çekirdekler verir",
- "whyPop": "Oyun ve içerik üreticileri için ayarlanmış, döşemeli masaüstüyle",
- "whyNvidia": "NVIDIA sürücüsü önceden yüklü ayrı bir ISO'su var",
- "whyLite": "Kısıtlı bellekte ve eski disklerde hızlı kalan hafif masaüstü",
  "whyOldLx": "Yeni Windows sürümlerinin sağlayamadığı yerde Linux bu bilgisayarı hızlı ve güvenli tutar",
  "whyProton": "Proton ile Steam çoğu Windows oyununu çalıştırır, ancak hile önleyicili bazı oyunlar çalışmaz",
  "prepBackup": "Önce dosyalarınızı yedekleyin. Temiz kurulum seçtiğiniz diski siler.",
@@ -539,5 +677,31 @@
  "au_off": "Kapalı",
  "updReady": "{0} sürümü indirildi; D7M'yi kapattığınızda kurulacak.",
  "restartUpd": "Yeniden başlat ve güncelle",
- "updBar": "{0} güncellemesi"
+ "updBar": "{0} güncellemesi",
+ "twFind": "Ayar bul (ör. pencere öğeleri, Copilot, Num Lock)",
+ "twCount": "{1} ayardan {0} açık",
+ "twNone": "Eşleşen ayar yok.",
+ "restartPcNote": "Bilgisayar yeniden başlatılınca uygulanır",
+ "w7Get": "Son güncellemeleri al",
+ "w7T": "Windows 7 son güncellemeleri",
+ "w7S": "D7M, Microsoft'un Windows 7 için yayımladığı tüm güncellemeleri Ocak 2020'deki sonuncusuna kadar kaydeder; yanında bunları Windows 7 bilgisayara doğru sırayla kuran ve gerektiğinde yeniden başlatan bir betik olur.",
+ "w7Arch": "Windows 7 sürümü",
+ "w7Sp1": "Service Pack 1'i ekle. Yalnızca Windows 7 diskinizde SP1 yoksa gerekir; varsa betik onu atlar",
+ "w7Dir": "Kaydetme yeri (USB bellek olur)",
+ "w7DirDef": "İndirilenler",
+ "w7SaveLx": "İndirilenler klasörünüze kaydedilir. Sonra bir USB belleğe kopyalayın.",
+ "w7Go": "İndir",
+ "w7Open": "Klasörü aç",
+ "w7Saved": "Windows 7 güncellemeleri kaydedildi",
+ "w7Step": "{0} indiriliyor · {1}/{2}",
+ "w7Prep": "Dosyalar denetleniyor…",
+ "w7Size": "Toplam {0}",
+ "w7Done": "{0} konumuna kaydedildi. Bu klasörü Windows 7 bilgisayara ya da bir USB belleğe kopyalayın, sonra orada {1} dosyasına çift tıklayın. Bilgisayar birkaç kez yeniden başlar ve kendi kendine devam eder.",
+ "w7_KB976932": "Service Pack 1",
+ "w7_KB3020369": "Hizmet yığını güncellemesi, Nisan 2015",
+ "w7_KB3125574": "Toplu güncelleme: SP1'den Nisan 2016'ya kadar tüm güncellemeler",
+ "w7_KB4490628": "Hizmet yığını güncellemesi, Mart 2019",
+ "w7_KB4474419": "SHA-2 desteği, sonraki güncellemeler için gerekli",
+ "w7_KB4536952": "Hizmet yığını güncellemesi, Ocak 2020",
+ "w7_KB4534310": "Son aylık toplu güncelleme, Ocak 2020"
 }

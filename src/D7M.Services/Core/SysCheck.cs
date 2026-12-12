@@ -76,7 +76,7 @@ public static class SysCheck
         return new SysProbe("windows", hw.Os, arch, hw.Cpu, hw.CpuVendor, cores, threads, Math.Round(ghz, 1), virt,
             Math.Round(ram / 1073741824.0), firmware, secureBoot, tpm,
             hw.Gpus.Select(g => new GpuInfo(g, SysText.GpuVendor(g))).ToList(), disks, free, hw.Board,
-            SysText.LooksVirtual(model) || SysText.LooksVirtual(hw.Board));
+            SysText.LooksVirtual(model) || SysText.LooksVirtual(hw.Board), CpuFeatures.Read());
     }
 
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool GetFirmwareType(out int firmwareType);

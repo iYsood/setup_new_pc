@@ -4,6 +4,24 @@ Notable changes to D7M Services. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
+### Added
+- **Windows 7 final updates:** D7M saves every update Microsoft released for Windows 7 (SP1 through the January 2020 rollup, 32-bit or 64-bit) to a folder or USB drive, checked against Microsoft's SHA-1, with a script that installs them in order on the Windows 7 PC and restarts between stages.
+
+### Changed
+- **Which OS fits this PC** now has a Windows tab and a Linux tab, each with its best pick and a card per version.
+  - Windows: 11, 11 IoT Enterprise LTSC 2024, 10 IoT Enterprise LTSC 2021, 10 and 7, with each version's support end date.
+  - Linux: Ubuntu, Debian and Fedora.
+  - Reads the CPU's PAE, NX, SSE2, CX16, LAHF, SSE4.2 and POPCNT support, so PCs too old for Windows 10 get Windows 7.
+  - The "Older PC" filter is gone: older hardware is detected on its own.
+  - Windows 10 now shows Extended Security Updates until 12 October 2027.
+- **Windows tweaks:** 38 settings in 7 groups (File Explorer, taskbar and Start, look, privacy, system, gaming, development), with a find box. New ones include turning off widgets, ads and suggestions, Copilot, Recall and Fast Startup; clipboard history; Num Lock at startup; and allowing PowerShell scripts.
+- Minimize, maximize and close fill the whole title bar height, so the hover color covers the full button.
+
+### Removed
+- Pulsar from the app list (Windows and Linux). Atom keeps its language packages.
+
 ## [1.0.0] - 2026-12-12
 
 First public release.
@@ -42,5 +60,6 @@ First public release.
 - **Looks:** light and dark themes, and a light mode that turns itself on for older PCs.
 - **Automatic updates** from GitHub releases. Every download is checked against GitHub's SHA-256, and the update installs when you close the app. You can choose *Automatic*, *Notify only* or *Off*.
 
-[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.1
 [1.0.0]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.0

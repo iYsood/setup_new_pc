@@ -12,7 +12,7 @@
     <AssemblyName>D7MServices</AssemblyName>
     <ApplicationIcon>Assets\d7m.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>D7M Services</Product>
     <Company>D7M</Company>
     <Description>D7M Services: set up a freshly formatted Windows PC in one go.</Description>

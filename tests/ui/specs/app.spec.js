@@ -153,3 +153,52 @@ test('auto-update: mode in Settings, and a status-bar button when a new version 
   await expect(page.locator('#status .sb-upd')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test.describe('OS check', () => {
+  const cards = page => page.locator('.os-card h3');
+  test('Windows and Linux each get a tab with their own best pick', async ({ page }) => {
+    await open(page);
+    await goTo(page, 'systems');
+    await expect(page.locator('.os-tabs button')).toHaveCount(2);
+    await expect(cards(page)).toHaveText(['Windows 11', 'Windows 11 LTSC 2024', 'Windows 10 LTSC 2021', 'Windows 10', 'Windows 7']);
+    await expect(page.locator('.os-hero h3 bdi')).toHaveText('Windows 11');
+    await expect(page.locator('.os-bar .seg button')).toHaveCount(3);   // everyday, gaming, development: no "older PC" tab
+    await page.locator('.os-tabs button').nth(1).click();
+    await expect(cards(page)).toHaveText(['Ubuntu', 'Debian', 'Fedora']);
+    await expect(page.locator('.os-hero h3 bdi')).toHaveText('Ubuntu');
+  });
+
+  test('an old PC gets the right Windows', async ({ page }) => {
+    await open(page, { query: 'pc=old' });   // Core 2 Duo with NX, 2 GB
+    await goTo(page, 'systems');
+    await expect(page.locator('.os-hero h3 bdi')).toHaveText('Windows 10 LTSC 2021');
+    await expect(page.locator('.os-card.no h3')).toHaveText(['Windows 11', 'Windows 11 LTSC 2024']);
+  });
+
+  test('a PC without NX can only run Windows 7, and D7M saves its final updates', async ({ page }) => {
+    await open(page, { query: 'pc=nonx' });   // 1 GB, so the 32-bit edition is picked
+    await goTo(page, 'systems');
+    await expect(page.locator('.os-hero h3 bdi')).toHaveText('Windows 7');
+    await expect(page.locator('.os-card:not(.no) h3')).toHaveText(['Windows 7']);
+    await page.locator('.os-hero .os-acts button').click();
+    const m = page.locator('.modal');
+    await expect(m.locator('.w7-list b')).toHaveText(['KB976932', 'KB3020369', 'KB3125574', 'KB4490628', 'KB4474419', 'KB4536952', 'KB4534310']);
+    await expect(m.locator('.w7-row .seg button.on')).toHaveText('32-bit');
+    await m.locator('.hf-opt input').uncheck();   // the disc already has SP1
+    await expect(m.locator('.w7-list b')).toHaveCount(6);
+    await m.locator('.m-f .btn.pri').click();
+    await expect(m.locator('.w7-done')).toContainText('D7M-Win7-Updates-x86');
+    await expect(m.locator('.w7-done')).toContainText('Install-Updates.cmd');
+  });
+});
+
+test('Windows tweaks: seven groups and a find box', async ({ page }) => {
+  await open(page);
+  await goTo(page, 'tweaks');
+  await expect(page.locator('#main .sec-title').filter({ hasNotText: /preinstalled|apps/i })).toHaveCount(7);
+  await page.locator('#tw-q').fill('num lock');
+  await expect(page.locator('#main .set-row h4')).toHaveText(['Num Lock on at startup']);
+  await expect(page.locator('#tw-q')).toBeFocused();
+  await page.locator('#tw-q').fill('zzzz');
+  await expect(page.locator('#main .card.empty')).toBeVisible();
+});

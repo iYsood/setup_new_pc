@@ -131,7 +131,7 @@ public sealed class Bridge : IDisposable
                         var appId = el.GetString()!;
                         var def = Catalog.Find(appId);
                         var opts = a.TryGetProperty("options", out var o) && o.TryGetProperty(appId, out var oo) ? oo.Clone() : default;
-                        var hasPkgs = appId is "atom" or "pulsar";
+                        var hasPkgs = appId is "atom";
                         InstallEngine.Enqueue(new Job { Key = appId, Kind = "app", Label = def.Name, Options = opts, HasPkgs = hasPkgs });
                     }
                     return null;
@@ -209,6 +209,19 @@ public sealed class Bridge : IDisposable
 
             // ---------- OS install check ----------
             case "os.probe": return await Task.Run(SysCheck.Probe);
+            case "w7.info": return Win7Pack.Info(Str(a, "arch"));
+            case "w7.pick": return await UiThread.InvokeAsync(() => _win.PickFolder("Choose where to save the Windows 7 updates (a USB drive works)", Win7Dir()));
+            case "w7.build":
+                {
+                    var dir = a.TryGetProperty("dir", out var d) && d.GetString() is { Length: > 0 } s ? s : Win7Dir();
+                    var arch = Str(a, "arch");
+                    Log.Info($"Saving the Windows 7 {Win7Pack.NormArch(arch)} updates to {dir}");
+                    var outDir = await Win7PackJob.RunAsync(dir, arch, Bool(a, "sp1"), p => Emit("w7Progress", p));
+                    Log.Ok($"Windows 7 updates saved to {outDir}");
+                    return outDir;
+                }
+            case "w7.cancel": Win7PackJob.Cancel(); return null;
+            case "w7.open": if (Win7PackJob.LastDir is { } w7) Shell.OpenFolder(w7); return null;
 
             // ---------- hands-free ----------
             case "reboot.cancel": InstallEngine.ContinueWithoutReboot(); return null;
@@ -280,6 +293,8 @@ public sealed class Bridge : IDisposable
         }
         throw new Exception("Unknown command " + cmd);
     }
+
+    private static string Win7Dir() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
     private object PhpState() => new
     {

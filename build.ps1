@@ -1,6 +1,6 @@
 # Builds D7M Services: icon + wizard art, single-file exe, installer, an ARM64 portable exe, and the Linux builds (x64 and ARM64).
-# Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-Version 1.0.0] [-LinuxOnly] [-NoLinux] [-SkipTests]
-param([string]$Version = "1.0.0", [switch]$LinuxOnly, [switch]$NoLinux, [switch]$SkipTests)
+# Usage: powershell -ExecutionPolicy Bypass -File build.ps1 [-Version 1.0.1] [-LinuxOnly] [-NoLinux] [-SkipTests]
+param([string]$Version = "1.0.1", [switch]$LinuxOnly, [switch]$NoLinux, [switch]$SkipTests)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 

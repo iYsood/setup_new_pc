@@ -66,7 +66,6 @@
   "apache": "Versión Win64, configurada como servicio",
   "php": "Cualquier versión, de la 7.0 a la última",
   "atom": "Antiguo, archivado por GitHub",
-  "pulsar": "Fork de Atom mantenido por la comunidad",
   "vs": "Cargas de trabajo desde Ajustes",
   "steam": "Lanzador de juegos",
   "office": "Word, Excel, PowerPoint, Outlook",
@@ -176,7 +175,6 @@
  "langs": "Lenguajes",
  "tools": "Herramientas",
  "atomNote": "El registro de paquetes de Atom cerró en 2022, así que D7M descarga los paquetes de Atom directamente desde su código en GitHub.",
- "pulsarNote": "Los paquetes vienen del registro de paquetes de Pulsar.",
  "pkgRow": "{0} · {1} de {2}",
  "drvEy": "Hardware",
  "drvH": "Controladores",
@@ -319,10 +317,13 @@
  "https": "HTTPS",
  "twEy": "Configuración de Windows",
  "twH": "Ajustes de Windows",
- "twL": "Ajustes que vale la pena cambiar tras una instalación nueva. Todos se pueden revertir.",
+ "twL": "Los ajustes que más se cambian tras instalar Windows. Cada interruptor se puede revertir.",
  "grp": {
-  "explorer": "Explorador de archivos y barra de tareas",
+  "explorer": "Explorador de archivos",
+  "taskbar": "Barra de tareas e Inicio",
   "look": "Apariencia",
+  "privacy": "Privacidad",
+  "system": "Sistema",
   "gaming": "Juegos",
   "dev": "Desarrollo"
  },
@@ -370,6 +371,114 @@
   "devMode": [
    "Modo de desarrollador",
    "Enlaces simbólicos sin permisos de administrador e instalación de apps de prueba"
+  ],
+  "openThisPc": [
+   "Abrir el Explorador en Este equipo",
+   "Muestra tus unidades en lugar de Inicio"
+  ],
+  "noRecent": [
+   "Ocultar archivos recientes en Inicio",
+   "Deja de mostrar archivos recientes y carpetas frecuentes"
+  ],
+  "fullPath": [
+   "Ruta completa en la barra de título",
+   "Muestra la ruta completa de la carpeta"
+  ],
+  "compact": [
+   "Vista compacta",
+   "Menos espacio entre archivos"
+  ],
+  "hideSearch": [
+   "Ocultar la búsqueda de la barra de tareas",
+   "Quita el cuadro de búsqueda; pulsa Win y escribe"
+  ],
+  "hideTaskView": [
+   "Ocultar el botón Vista de tareas",
+   "Win+Tab lo sigue abriendo"
+  ],
+  "noWidgets": [
+   "Desactivar los widgets",
+   "Quita el panel de tiempo y noticias"
+  ],
+  "endTask": [
+   "Finalizar tarea desde la barra de tareas",
+   "Clic derecho en una app para forzar su cierre"
+  ],
+  "clockSeconds": [
+   "Segundos en el reloj",
+   "Muestra los segundos en el reloj"
+  ],
+  "noStartRecs": [
+   "Ocultar recomendaciones en Inicio",
+   "Sin archivos recientes ni apps sugeridas"
+  ],
+  "noTransparency": [
+   "Desactivar la transparencia",
+   "Colores sólidos, algo más rápido en PCs antiguos"
+  ],
+  "accentTitle": [
+   "Color de énfasis en barras de título",
+   "Colorea las barras de título y bordes"
+  ],
+  "noAds": [
+   "Desactivar anuncios y sugerencias",
+   "Sin consejos ni apps sugeridas en Inicio, Configuración y la pantalla de bloqueo"
+  ],
+  "noAdId": [
+   "Desactivar el id. de publicidad",
+   "Las apps no pueden usarlo para anuncios personalizados"
+  ],
+  "minTelemetry": [
+   "Enviar solo los datos de diagnóstico obligatorios",
+   "Fija el nivel más bajo que permite esta edición"
+  ],
+  "noCopilot": [
+   "Ocultar Copilot",
+   "Desactiva la directiva de Copilot y su botón"
+  ],
+  "noRecall": [
+   "Desactivar las instantáneas de Recall",
+   "Windows no guarda capturas de tu pantalla (PC Copilot+)"
+  ],
+  "clipHistory": [
+   "Historial del portapapeles",
+   "Pulsa Win+V para pegar lo que copiaste antes"
+  ],
+  "storageSense": [
+   "Sensor de almacenamiento",
+   "Limpia los archivos temporales y la papelera automáticamente"
+  ],
+  "noFastStartup": [
+   "Desactivar el inicio rápido",
+   "Apagado completo cada vez; necesario con arranque dual con Linux"
+  ],
+  "noHibernate": [
+   "Desactivar la hibernación",
+   "Libera el espacio de hiberfil.sys (a menudo varios GB)"
+  ],
+  "noAutoReboot": [
+   "Sin reinicio automático por actualizaciones",
+   "Windows Update no reinicia mientras tienes la sesión iniciada"
+  ],
+  "numLock": [
+   "Bloq Num activado al iniciar",
+   "El teclado numérico funciona en la pantalla de inicio de sesión"
+  ],
+  "noGameDvr": [
+   "Desactivar la grabación en segundo plano",
+   "La Game Bar deja de grabar en segundo plano"
+  ],
+  "hags": [
+   "Programación de GPU acelerada por hardware",
+   "La tarjeta gráfica gestiona su memoria; puede reducir la latencia"
+  ],
+  "noStickyKeys": [
+   "Sin aviso de teclas especiales",
+   "Pulsar Mayús cinco veces ya no abre las teclas especiales"
+  ],
+  "psScripts": [
+   "Permitir scripts de PowerShell",
+   "Usa RemoteSigned para que npm, yarn y los .ps1 locales funcionen"
   ]
  },
  "restartExplorer": "Reiniciar el Explorador",
@@ -434,8 +543,6 @@
  "use_everyday": "Uso diario",
  "use_gaming": "Juegos",
  "use_dev": "Desarrollo",
- "use_old": "PC antiguo",
- "osBestFor": "Lo mejor para este PC",
  "osBestWin": "Mejor Windows",
  "osBestLx": "Mejor Linux",
  "osBest": "Recomendado",
@@ -444,7 +551,6 @@
  "osWarn": "Funciona, con avisos",
  "osNo": "No compatible",
  "osThisPc": "Este PC",
- "osAll": "Todas las opciones, revisadas",
  "osPrep": "Antes de instalar",
  "osCores": "núcleos",
  "osThreads": "hilos",
@@ -477,27 +583,59 @@
  "osNeedSb": "Windows 11 necesita un PC compatible con Secure Boot. Actívalo en los ajustes del firmware",
  "osNeedTpm": "Windows 11 necesita TPM 2.0. En la mayoría de placas es Intel PTT o AMD fTPM en los ajustes del firmware",
  "osEolV": "Finalizado",
- "osEolN": "Las actualizaciones de seguridad gratuitas terminaron el 14 de octubre de 2025. Solo quedan las Extended Security Updates de pago",
+ "osEolN": "El soporte normal terminó el 14 de octubre de 2025. Las actualizaciones de seguridad siguen con las Actualizaciones de seguridad extendidas hasta el 12 de octubre de 2027",
  "osSbOk": "Se instala con Secure Boot activado",
  "osSbMok": "Con Secure Boot activado, el controlador de NVIDIA te pide registrar una clave (MOK) en el siguiente arranque",
  "osSbOff": "Pop!_OS no admite Secure Boot: desactívalo en los ajustes del firmware antes de instalar",
  "osNvEasy": "El controlador de NVIDIA se instala con un clic (o viene preinstalado)",
  "osNvRpm": "El controlador de NVIDIA se obtiene de RPM Fusion tras la instalación",
+ "osFits": "{0} de {1} compatibles",
+ "osAllWin": "Todas las versiones de Windows, comprobadas",
+ "osAllLx": "Todas las distribuciones Linux, comprobadas",
+ "osSupNow": "Con soporte y una actualización de funciones al año",
+ "osSupTo": "Actualizaciones de seguridad hasta {0}",
+ "osSupEsu": "Actualizaciones de seguridad extendidas hasta {0}",
+ "osSupEnded": "Soporte finalizado en {0}",
+ "osGetEval": "Descargar versión de evaluación",
+ "osCycUbuntu": "5 años de actualizaciones por cada versión LTS",
+ "osCycDebian": "Unos 5 años de actualizaciones por versión",
+ "osCycFedora": "Nueva versión cada 6 meses, se actualiza sin reinstalar",
+ "osNvDeb": "El controlador de NVIDIA se instala desde el repositorio non-free de Debian",
+ "ck_feat": "Funciones del procesador",
+ "ck_drv": "Controladores",
+ "ck_lic": "Licencia",
+ "osFeatN": "Necesita PAE, NX y SSE2. Si falta NX, activa Execute Disable (XD/NX) en la BIOS",
+ "osFeat32N": "Este procesador no tiene CX16 o LAHF/SAHF, así que solo se instala la edición de 32 bits",
+ "osFeat11N": "Windows 11 24H2 y posteriores necesitan SSE4.2 y POPCNT",
+ "osNeedX86": "Necesita un procesador Intel o AMD",
+ "osTpmOpt": "TPM 2.0 y Secure Boot son opcionales en esta edición",
+ "osLicV": "Empresas",
+ "osLicN": "Se vende con licencias por volumen y a fabricantes. La descarga gratuita es una evaluación de 90 días",
+ "osLtsc24N": "Actualizaciones de seguridad hasta el 10 de octubre de 2034, sin nuevas funciones ni Microsoft Store",
+ "osLtsc21N": "Actualizaciones de seguridad hasta el 13 de enero de 2032, sin nuevas funciones ni Microsoft Store",
+ "osEol7N": "El soporte terminó el 14 de enero de 2020. Sin actualizaciones de seguridad, y los navegadores actuales ya no lo admiten",
+ "osDrvNoV": "Ninguno",
+ "osDrv7N": "El hardware tan nuevo no tiene controladores para Windows 7 (USB 3, NVMe, gráficos)",
+ "osSb7N": "Windows 7 no arranca con Secure Boot activado. Desactívalo antes en el firmware",
+ "whyWin11Ltsc": "Windows 11 sin requisito de TPM 2.0 ni Secure Boot, con actualizaciones de seguridad hasta 2034",
+ "whyWin10Ltsc": "Un Windows 10 más ligero, sin apps incluidas y con actualizaciones de seguridad hasta 2032",
+ "whyWin7": "Funciona en el hardware más antiguo: procesadores sin NX y 1 GB de memoria",
+ "whyOffline": "Ya no recibe nuevas actualizaciones de seguridad. D7M instala las últimas que salieron, pero mantenlo sin conexión o úsalo solo para programas antiguos",
+ "whyDebian": "Muy estable y sin extras: cambia poco entre versiones, así que sigue funcionando",
+ "whyDebianOld": "Elige el escritorio Xfce durante la instalación y seguirá rápido en PCs antiguos",
+ "whyNvUbuntu": "El controlador de NVIDIA se instala con un clic desde Controladores adicionales",
+ "prepOldWin": "Microsoft ya no ofrece Windows 7. Usa el disco original o los medios de recuperación del fabricante, con una clave que tengas. D7M te prepara sus últimas actualizaciones",
  "osGpuOpen": "El controlador de código abierto funciona sin configurar nada",
  "osNewHwV": "Muy reciente",
  "osNewHwOk": "Incluye un kernel reciente que reconoce este hardware",
  "osNewHwOld": "Su kernel puede ser más antiguo que este hardware: usa la última versión puntual o el kernel HWE",
  "whyWin11": "Cumple todos los requisitos de Windows 11: TPM 2.0, Secure Boot, UEFI y una CPU compatible",
  "whyGames": "Todos los juegos y sistemas antitrampas funcionan en Windows, y tus controladores y herramientas están aquí",
- "whyWin10": "Funciona aquí, pero ya no recibe actualizaciones de seguridad gratuitas",
+ "whyWin10": "Funciona aquí y sigue recibiendo actualizaciones de seguridad hasta octubre de 2027 con las Actualizaciones extendidas",
  "whyUbuntu": "El Linux con más soporte: soporte a largo plazo, una comunidad enorme, Snap y apt",
  "whyDev": "Docker, Node, Python, PHP y la mayoría de herramientas de desarrollo apuntan primero a Ubuntu",
- "whyMint": "Resulta familiar si vienes de Windows; estable, con gestor de controladores y una tienda de apps sencilla",
  "whyFedora": "El kernel y el escritorio más nuevos, con una versión cada seis meses",
  "whyNewHw": "Tu CPU o GPU es muy reciente y los kernels nuevos la admiten mejor",
- "whyPop": "Optimizado para juegos y creadores, con un escritorio en mosaico",
- "whyNvidia": "Tiene una ISO específica con el controlador de NVIDIA ya instalado",
- "whyLite": "Escritorio ligero que sigue siendo rápido con poca memoria y discos antiguos",
  "whyOldLx": "Linux mantiene este PC rápido y seguro donde las versiones nuevas de Windows no pueden",
  "whyProton": "Steam con Proton ejecuta la mayoría de juegos de Windows, pero algunos con antitrampas no funcionarán",
  "prepBackup": "Haz primero una copia de seguridad de tus archivos. Una instalación limpia borra el disco que elijas.",
@@ -569,5 +707,31 @@
  "au_off": "Desactivado",
  "updReady": "La versión {0} está descargada y se instala cuando cierres D7M.",
  "restartUpd": "Reiniciar y actualizar",
- "updBar": "Actualizar a {0}"
+ "updBar": "Actualizar a {0}",
+ "twFind": "Buscar un ajuste (p. ej. widgets, Copilot, Bloq Num)",
+ "twCount": "{0} de {1} activados",
+ "twNone": "Ningún ajuste coincide.",
+ "restartPcNote": "Se aplica al reiniciar el PC",
+ "w7Get": "Obtener las últimas actualizaciones",
+ "w7T": "Últimas actualizaciones de Windows 7",
+ "w7S": "D7M guarda todas las actualizaciones que Microsoft publicó para Windows 7, hasta la última de enero de 2020, con un script que las instala en el PC con Windows 7 en el orden correcto y lo reinicia cuando hace falta.",
+ "w7Arch": "Edición de Windows 7",
+ "w7Sp1": "Incluir el Service Pack 1. Solo hace falta si tu disco de Windows 7 no trae ya el SP1; si lo trae, el script lo omite",
+ "w7Dir": "Guardar en (sirve una memoria USB)",
+ "w7DirDef": "Descargas",
+ "w7SaveLx": "Se guarda en tu carpeta Descargas. Después cópiala a una memoria USB.",
+ "w7Go": "Descargar",
+ "w7Open": "Abrir carpeta",
+ "w7Saved": "Actualizaciones de Windows 7 guardadas",
+ "w7Step": "Descargando {0} · {1} de {2}",
+ "w7Prep": "Comprobando archivos…",
+ "w7Size": "Total {0}",
+ "w7Done": "Guardado en {0}. Copia esta carpeta al PC con Windows 7 o a una memoria USB y haz doble clic en {1} allí. Reinicia el PC varias veces y sigue solo.",
+ "w7_KB976932": "Service Pack 1",
+ "w7_KB3020369": "Actualización de la pila de servicio, abril de 2015",
+ "w7_KB3125574": "Paquete acumulativo: todas las actualizaciones del SP1 a abril de 2016",
+ "w7_KB4490628": "Actualización de la pila de servicio, marzo de 2019",
+ "w7_KB4474419": "Compatibilidad con SHA-2, necesaria para las siguientes",
+ "w7_KB4536952": "Actualización de la pila de servicio, enero de 2020",
+ "w7_KB4534310": "Último paquete mensual, enero de 2020"
 }

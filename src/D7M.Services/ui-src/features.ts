@@ -216,15 +216,17 @@ PAGE_LOAD.tweaks = async () => {
 PAGES.tweaks = () => {
   const head = `<div class="head"><div><div class="eyebrow">${t('twEy')}</div><h1>${t('twH')}</h1><p class="lead">${t('twL')}</p></div>${S.twExplorer ? `<button class="btn sec" onclick="restartExplorer()"><i class="ti ti-refresh"></i>${t('restartExplorer')}</button>` : ''}</div>`;
   if (!S.tw) return `<div class="fade">${head}<div class="card empty"><span class="spin"></span></div></div>`;
-  const groups = ['explorer', 'look', 'gaming', 'dev'];
-  const row = w => `<div class="set-row"><div class="t"><h4>${t('tw')[w.id][0]}</h4><p>${t('tw')[w.id][1]}${w.needsSignOut ? ' · ' + t('signOutNote') : ''}</p></div><button class="sw ${w.on ? 'on' : ''}" onclick="setTweak('${w.id}',${!w.on})"></button></div>`;
+  const groups = ['explorer', 'taskbar', 'look', 'privacy', 'system', 'gaming', 'dev'];
+  const q = (S.twQ || '').trim().toLowerCase(), hit = w => !q || (t('tw')[w.id] || []).join(' ').toLowerCase().includes(q) || t('grp')[w.group].toLowerCase().includes(q);
+  const row = w => `<div class="set-row"><div class="t"><h4>${t('tw')[w.id][0]}</h4><p>${t('tw')[w.id][1]}${w.needsSignOut ? ' · ' + t('signOutNote') : ''}${w.needsRestart ? ' · ' + t('restartPcNote') : ''}</p></div><button class="sw ${w.on ? 'on' : ''}" onclick="setTweak('${w.id}',${!w.on})"></button></div>`;
   const bloat = S.bloat == null ? `<div class="empty"><span class="spin"></span></div>`
     : S.bloat.length ? `<div class="ext" style="padding:4px 0 12px">${S.bloat.map(b => `<label style="direction:inherit"><input type="checkbox" ${S.bloatSel?.has(b.id) ? 'checked' : ''} onchange="S.bloatSel[this.checked?'add':'delete']('${b.id}');render()">${esc(b.name)}</label>`).join('')}</div>
        <button class="btn sm danger" ${S.bloatSel?.size ? '' : 'disabled'} onclick="removeBloat()"><i class="ti ti-trash"></i>${tf('removeSel', S.bloatSel?.size || 0)}</button>`
     : `<div class="muted" style="font-size:13px;padding:6px 0">${t('bloatNone')}</div>`;
   return `<div class="fade">${head}
    ${S.twExplorer ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${t('explorerNote')}</span></div>` : ''}
-   ${groups.map(g => `<div class="sec-title">${t('grp')[g]}</div><div class="card set">${S.tw!.filter(w => w.group === g).map(row).join('')}</div>`).join('')}
+   <div class="tw-find"><i class="ti ti-search"></i><input id="tw-q" type="search" placeholder="${esc(t('twFind'))}" value="${esc(S.twQ || '')}" oninput="S.twQ=this.value;render();const e=document.getElementById('tw-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)"><span>${tf('twCount', S.tw!.filter(w => w.on).length, S.tw!.length)}</span></div>
+   ${groups.map(g => [g, S.tw!.filter(w => w.group === g && hit(w))] as const).filter(([, l]) => l.length).map(([g, l]) => `<div class="sec-title">${t('grp')[g]}</div><div class="card set">${l.map(row).join('')}</div>`).join('') || `<div class="card empty">${t('twNone')}</div>`}
    <div class="sec-title">${t('bloatT')}</div><p class="sec-note">${t('bloatL')}</p><div class="card" style="padding:14px 18px">${bloat}</div></div>`;
 };
 export async function setTweak(id, on) {

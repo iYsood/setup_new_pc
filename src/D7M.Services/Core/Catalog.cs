@@ -489,31 +489,6 @@ public static class Catalog
             Launch = () => File.Exists(Local(@"atom\atom.exe")) ? Local(@"atom\atom.exe") : null,
         },
 
-        // ---------------------------------------------------------------- pulsar
-        new AppDef
-        {
-            Id = "pulsar", Name = "Pulsar", Icon = "ti-atom-2", Kind = "EXE", Source = "github.com/pulsar-edit", EstimateMb = 210, InstallSeconds = 70,
-            CanUpdate = (d, r) => Newer(r.Version, d.Version),
-            Detect = () =>
-            {
-                var exe = EditorPackages.PulsarExe();
-                return exe != null ? new Detected(true, Reg.FileVersion(exe), Path.GetDirectoryName(exe)) : new Detected(false);
-            },
-            Resolve = async ct =>
-            {
-                var a = await GitHub.LatestAssetAsync("pulsar-edit/pulsar", n => Regex.IsMatch(n, @"Setup.*\.exe$", RegexOptions.IgnoreCase) && !n.Contains("blockmap"), ct);
-                return new Resolved(a.url, a.name, a.tag.TrimStart('v'), a.size);
-            },
-            Install = async ctx =>
-            {
-                var r = await Find("pulsar").Resolve!(ctx.Ct);
-                var f = await ctx.DownloadAsync(r.Url, r.FileName, "Pulsar " + r.Version);
-                await RunExe(ctx, f, "/S", 70, "Pulsar");
-                await EditorPackages.InstallAsync("pulsar", ctx);
-            },
-            Launch = () => EditorPackages.PulsarExe(),
-        },
-
         // ---------------------------------------------------------------- visual studio
         new AppDef
         {

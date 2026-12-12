@@ -112,6 +112,17 @@ public sealed class LxBridge
                 }
 
             case "os.probe": return await LxProbe.ProbeAsync();
+            case "w7.info": return Win7Pack.Info(Str(a, "arch"));
+            case "w7.build":
+                {
+                    var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                    Log.Info($"Saving the Windows 7 {Win7Pack.NormArch(Str(a, "arch"))} updates to {dir}");
+                    var outDir = await Win7PackJob.RunAsync(dir, Str(a, "arch"), Bool(a, "sp1"), p => Emit("w7Progress", p));
+                    Log.Ok($"Windows 7 updates saved to {outDir}");
+                    return outDir;
+                }
+            case "w7.cancel": Win7PackJob.Cancel(); return null;
+            case "w7.open": if (Win7PackJob.LastDir is { } w7) Sh.Open(w7); return null;
 
             case "winget.suggested": return AppCatalog.For(linux: true).Where(x => !Settings.Current.CustomApps.Any(c => c.Id == x.Id)).Select(x => AppCatalog.Dto(x.Id, x.App));
             case "winget.search": return await LxApps.SearchFlathubAsync(Str(a, "q"));

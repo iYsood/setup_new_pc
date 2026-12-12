@@ -103,7 +103,7 @@ public static class LxProbe
 
         var arch = RuntimeInformation.OSArchitecture switch { Architecture.Arm64 => "arm64", Architecture.X86 => "x86", _ => "x64" };
         return new SysProbe("linux", Distro.Pretty, arch, cpu, vendor, cores, threads, ghz, virt, ramGb, uefi ? "uefi" : "bios", sb, tpm,
-            gpus, disks, free, board.Length > 0 ? board : "Unknown", inVm);
+            gpus, disks, free, board.Length > 0 ? board : "Unknown", inVm, CpuFeatures.Read());
     }
 
     private static string S(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";

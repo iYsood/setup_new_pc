@@ -43,7 +43,7 @@ export interface PhpState {
 export interface PhpBranch { branch: string; status: string; patches: string[]; vc: string; latest: boolean; eol: string | null }
 
 export interface Site { name: string; root: string; docRoot: string; https: boolean; rootExists: boolean; url: string }
-export interface Tweak { id: string; group: string; on: boolean; needsExplorer: boolean; needsSignOut: boolean }
+export interface Tweak { id: string; group: string; on: boolean; needsExplorer: boolean; needsSignOut: boolean; needsRestart?: boolean }
 export interface SecOption { id: string; key: string; on: boolean; restart: boolean }
 
 /** Modal and page-local state: each feature keeps its own fields here while its modal or page is open. */
@@ -58,8 +58,8 @@ export interface State {
   platform: string; drv: { state: number; wu: WuDriver[]; err: string | null }; drvTool?: string | null;
   log: Loose[]; settings: Settings | null; modal: string | null; mAnim: boolean; version: string; busy: Record<string, string | null>;
   bootErr?: string | null; confirm: { title: string; text: string; label: string; run?: () => void } | null;
-  sites?: { sites: Site[]; apache: boolean; mkcert: boolean } | null; tw?: Tweak[] | null; twExplorer?: boolean;
+  sites?: { sites: Site[]; apache: boolean; mkcert: boolean } | null; tw?: Tweak[] | null; twExplorer?: boolean; twQ?: string;
   bloat?: Loose; bloatSel?: Set<string> | Loose; sec?: SecOption[] | null; secBusy?: Loose;
   pm: Loose; em: Loose; ed: Loose; maria: Loose; aa?: Loose; ns?: Loose; mpw?: Loose; hf?: Loose; rb?: Loose; rbTimer?: number;
-  os?: Loose; osUse?: string; self?: Loose; report?: Loose;
+  os?: Loose; osUse?: string; osFam?: string; w7?: Loose; self?: Loose; report?: Loose;
 }

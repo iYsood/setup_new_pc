@@ -23,4 +23,15 @@ public class SysTextTests
     [InlineData("MSI MAG Z790 TOMAHAWK MAX WIFI", false)]
     [InlineData("Dell Inc. XPS 13 9350", false)]
     public void LooksVirtual(string board, bool vm) => Assert.Equal(vm, SysText.LooksVirtual(board));
+
+    [Fact]
+    public void CpuFeaturesReadsWhatEveryX64CpuHas()
+    {
+        var f = CpuFeatures.Read();
+        if (!System.Runtime.Intrinsics.X86.X86Base.IsSupported) { Assert.Null(f); return; }
+        Assert.NotNull(f);
+        // Every 64-bit x86 CPU has PAE, SSE2 and LAHF; NX can be off in the BIOS, and CX16 is only missing on the first Athlon 64s.
+        foreach (var x in new[] { "pae", "sse2", "lahf" }) Assert.Contains(x, f);
+        Assert.All(f, x => Assert.Contains(x, new[] { "pae", "nx", "sse2", "cx16", "lahf", "sse4.2", "popcnt" }));
+    }
 }

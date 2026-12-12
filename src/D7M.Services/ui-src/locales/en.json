@@ -63,7 +63,6 @@
   "apache": "Win64 build, set up as a service",
   "php": "Any version from 7.0 to the latest",
   "atom": "Legacy, archived by GitHub",
-  "pulsar": "Community-maintained fork of Atom",
   "vs": "Workloads from Settings",
   "steam": "Game launcher",
   "office": "Word, Excel, PowerPoint, Outlook",
@@ -167,7 +166,6 @@
  "langs": "Languages",
  "tools": "Tools",
  "atomNote": "Atom's package registry shut down in 2022, so D7M downloads Atom packages straight from their GitHub sources.",
- "pulsarNote": "Packages come from the Pulsar package registry.",
  "pkgRow": "{0} · {1} of {2}",
  "drvEy": "Hardware",
  "drvH": "Drivers",
@@ -295,10 +293,13 @@
  "https": "HTTPS",
  "twEy": "Windows setup",
  "twH": "Windows tweaks",
- "twL": "Settings worth changing after a fresh install. Every switch can be turned back.",
+ "twL": "The settings people change most after a fresh install. Every switch can be turned back.",
  "grp": {
-  "explorer": "File Explorer and taskbar",
+  "explorer": "File Explorer",
+  "taskbar": "Taskbar and Start",
   "look": "Look",
+  "privacy": "Privacy",
+  "system": "System",
   "gaming": "Gaming",
   "dev": "Development"
  },
@@ -346,6 +347,114 @@
   "devMode": [
    "Developer Mode",
    "Symlinks without admin and sideloading apps"
+  ],
+  "openThisPc": [
+   "Open File Explorer to This PC",
+   "Shows your drives instead of Home"
+  ],
+  "noRecent": [
+   "Hide recent files in Home",
+   "Stops listing recent files and frequent folders"
+  ],
+  "fullPath": [
+   "Full path in the title bar",
+   "Shows the whole folder path in File Explorer"
+  ],
+  "compact": [
+   "Compact view",
+   "Less space between files, more fits on screen"
+  ],
+  "hideSearch": [
+   "Hide search on the taskbar",
+   "Removes the search box; press Win and type instead"
+  ],
+  "hideTaskView": [
+   "Hide the Task View button",
+   "Win+Tab still opens it"
+  ],
+  "noWidgets": [
+   "Turn off Widgets",
+   "Removes the weather and news panel from the taskbar"
+  ],
+  "endTask": [
+   "End task from the taskbar",
+   "Right-click an app on the taskbar to force it closed"
+  ],
+  "clockSeconds": [
+   "Seconds in the clock",
+   "Shows seconds in the taskbar clock"
+  ],
+  "noStartRecs": [
+   "Hide recommendations in Start",
+   "No recent files or suggested apps in the Start menu"
+  ],
+  "noTransparency": [
+   "Turn off transparency",
+   "Solid colors; a little faster on older PCs"
+  ],
+  "accentTitle": [
+   "Accent color on title bars",
+   "Colors window title bars and borders"
+  ],
+  "noAds": [
+   "Turn off ads and suggestions",
+   "No tips, suggested apps or \"fun facts\" in Start, Settings and the lock screen"
+  ],
+  "noAdId": [
+   "Turn off the advertising ID",
+   "Apps can’t use it to show you personalized ads"
+  ],
+  "minTelemetry": [
+   "Send only required diagnostic data",
+   "Sets the lowest level Windows allows on this edition"
+  ],
+  "noCopilot": [
+   "Hide Copilot",
+   "Turns off the Copilot policy and its taskbar button"
+  ],
+  "noRecall": [
+   "Turn off Recall snapshots",
+   "Windows won’t save snapshots of your screen (Copilot+ PCs)"
+  ],
+  "clipHistory": [
+   "Clipboard history",
+   "Press Win+V to paste anything you copied earlier"
+  ],
+  "storageSense": [
+   "Storage Sense",
+   "Cleans temporary files and the Recycle Bin automatically"
+  ],
+  "noFastStartup": [
+   "Turn off Fast Startup",
+   "A full shutdown every time; needed for dual boot with Linux"
+  ],
+  "noHibernate": [
+   "Turn off hibernation",
+   "Frees the disk space hiberfil.sys uses (often several GB)"
+  ],
+  "noAutoReboot": [
+   "No automatic restart for updates",
+   "Windows Update won’t restart while you’re signed in"
+  ],
+  "numLock": [
+   "Num Lock on at startup",
+   "The number pad works on the sign-in screen"
+  ],
+  "noGameDvr": [
+   "Turn off background recording",
+   "Stops Game Bar from recording gameplay in the background"
+  ],
+  "hags": [
+   "Hardware-accelerated GPU scheduling",
+   "Lets the graphics card manage its own memory; can lower latency"
+  ],
+  "noStickyKeys": [
+   "No Sticky Keys prompt",
+   "Pressing Shift five times won’t pop up Sticky Keys"
+  ],
+  "psScripts": [
+   "Allow PowerShell scripts",
+   "Sets RemoteSigned so npm, yarn and local .ps1 scripts run"
   ]
  },
  "restartExplorer": "Restart File Explorer",
@@ -407,8 +516,6 @@
  "use_everyday": "Everyday",
  "use_gaming": "Gaming",
  "use_dev": "Development",
- "use_old": "Older PC",
- "osBestFor": "Best for this PC",
  "osBestWin": "Best Windows",
  "osBestLx": "Best Linux",
  "osBest": "Best pick",
@@ -417,7 +524,6 @@
  "osWarn": "Works, with notes",
  "osNo": "Not supported",
  "osThisPc": "This PC",
- "osAll": "Every option, checked",
  "osPrep": "Before you install",
  "osCores": "cores",
  "osThreads": "threads",
@@ -450,27 +556,59 @@
  "osNeedSb": "Windows 11 needs a Secure Boot capable PC. Turn it on in the firmware settings",
  "osNeedTpm": "Windows 11 needs TPM 2.0. On most boards it is Intel PTT or AMD fTPM in the firmware settings",
  "osEolV": "Ended",
- "osEolN": "Free security updates ended on 14 October 2025. Only paid Extended Security Updates remain",
+ "osEolN": "Regular support ended on 14 October 2025. Security updates continue through Extended Security Updates until 12 October 2027",
  "osSbOk": "Installs with Secure Boot on",
  "osSbMok": "With Secure Boot on, the NVIDIA driver asks you to enroll a key (MOK) on the next boot",
  "osSbOff": "Pop!_OS does not support Secure Boot: turn it off in the firmware settings before installing",
  "osNvEasy": "NVIDIA driver installs in one click (or comes preinstalled)",
  "osNvRpm": "NVIDIA driver comes from RPM Fusion after install",
+ "osFits": "{0} of {1} fit",
+ "osAllWin": "Every Windows version, checked",
+ "osAllLx": "Every Linux, checked",
+ "osSupNow": "Supported, with yearly feature updates",
+ "osSupTo": "Security updates until {0}",
+ "osSupEsu": "Extended security updates until {0}",
+ "osSupEnded": "Support ended {0}",
+ "osGetEval": "Download evaluation",
+ "osCycUbuntu": "5 years of updates for each LTS release",
+ "osCycDebian": "About 5 years of updates for each release",
+ "osCycFedora": "New release every 6 months, upgrade in place",
+ "osNvDeb": "NVIDIA driver comes from Debian’s non-free repository after install",
+ "ck_feat": "CPU features",
+ "ck_drv": "Drivers",
+ "ck_lic": "License",
+ "osFeatN": "Needs PAE, NX and SSE2. If NX shows as missing, turn on Execute Disable (XD/NX) in the BIOS",
+ "osFeat32N": "This processor lacks CX16 or LAHF/SAHF, so only the 32-bit edition installs",
+ "osFeat11N": "Windows 11 24H2 and later need SSE4.2 and POPCNT",
+ "osNeedX86": "Needs an Intel or AMD processor",
+ "osTpmOpt": "TPM 2.0 and Secure Boot are optional in this edition",
+ "osLicV": "Business",
+ "osLicN": "Sold through volume licensing and device makers. The free download is a 90-day evaluation",
+ "osLtsc24N": "Security updates until 10 October 2034, with no feature updates and no Microsoft Store",
+ "osLtsc21N": "Security updates until 13 January 2032, with no feature updates and no Microsoft Store",
+ "osEol7N": "Support ended on 14 January 2020. No security updates, and current browsers no longer support it",
+ "osDrvNoV": "None",
+ "osDrv7N": "Hardware this new has no Windows 7 drivers (USB 3, NVMe, graphics)",
+ "osSb7N": "Windows 7 can’t start with Secure Boot on. Turn it off in the firmware settings first",
+ "whyWin11Ltsc": "Windows 11 without the TPM 2.0 and Secure Boot requirements, with security updates until 2034",
+ "whyWin10Ltsc": "A lighter Windows 10 with no bundled apps, and security updates until 2032",
+ "whyWin7": "Runs on the oldest hardware: processors without NX, and 1 GB of memory",
+ "whyOffline": "It gets no new security updates. D7M installs the last ones it got, but keep it offline or use it only for old programs",
+ "whyDebian": "Very stable and free of extras: it changes little between releases, so it keeps working",
+ "whyDebianOld": "Pick the Xfce desktop during setup and it stays fast on older PCs",
+ "whyNvUbuntu": "The NVIDIA driver installs in one click from Additional Drivers",
+ "prepOldWin": "Microsoft no longer offers Windows 7 itself. Use your original disc or the PC maker’s recovery media, with a key you own. D7M saves its final updates for you",
  "osGpuOpen": "Open-source driver works out of the box",
  "osNewHwV": "Very recent",
  "osNewHwOk": "Ships a recent kernel that knows this hardware",
  "osNewHwOld": "Its kernel may be older than this hardware: use the latest point release or HWE kernel",
  "whyWin11": "Meets every Windows 11 requirement: TPM 2.0, Secure Boot, UEFI and a supported CPU",
  "whyGames": "Every game and anti-cheat runs on Windows, and your drivers and tools are here",
- "whyWin10": "Runs here, but it no longer gets free security updates",
+ "whyWin10": "Runs here and still gets security updates until October 2027 through Extended Security Updates",
  "whyUbuntu": "The most supported Linux: long-term support, huge community, Snap and apt",
  "whyDev": "Docker, Node, Python, PHP and most dev tooling target Ubuntu first",
- "whyMint": "Feels familiar coming from Windows, stable, with a driver manager and a friendly app store",
  "whyFedora": "Newest kernel and desktop, released every six months",
  "whyNewHw": "Your CPU or GPU is very recent, and new kernels support it best",
- "whyPop": "Tuned for gaming and creators, with a tiling desktop",
- "whyNvidia": "Has a dedicated ISO with the NVIDIA driver already installed",
- "whyLite": "Light desktop that stays fast on limited memory and older disks",
  "whyOldLx": "Linux keeps this PC fast and secure where newer Windows will not",
  "whyProton": "Steam with Proton runs most Windows games, but some anti-cheat titles will not",
  "prepBackup": "Back up your files first. A clean install erases the disk you choose.",
@@ -542,5 +680,31 @@
  "au_off": "Off",
  "updReady": "Version {0} is downloaded and installs when you close D7M.",
  "restartUpd": "Restart and update",
- "updBar": "Update {0}"
+ "updBar": "Update {0}",
+ "twFind": "Find a setting (e.g. widgets, Copilot, Num Lock)",
+ "twCount": "{0} of {1} on",
+ "twNone": "No setting matches that.",
+ "restartPcNote": "Applies after you restart the PC",
+ "w7Get": "Get the final updates",
+ "w7T": "Windows 7 final updates",
+ "w7S": "D7M saves every update Microsoft released for Windows 7, up to the last one in January 2020, with a script that installs them on the Windows 7 PC in the right order and restarts it when needed.",
+ "w7Arch": "Windows 7 edition",
+ "w7Sp1": "Include Service Pack 1. Only needed if your Windows 7 disc doesn’t already have SP1; the script skips it otherwise",
+ "w7Dir": "Save to (a USB drive works)",
+ "w7DirDef": "Downloads",
+ "w7SaveLx": "Saved in your Downloads folder. Copy it to a USB drive afterwards.",
+ "w7Go": "Download",
+ "w7Open": "Open folder",
+ "w7Saved": "Windows 7 updates saved",
+ "w7Step": "Downloading {0} · {1} of {2}",
+ "w7Prep": "Checking files…",
+ "w7Size": "Total {0}",
+ "w7Done": "Saved to {0}. Copy this folder to the Windows 7 PC or a USB drive, then double-click {1} there. It restarts the PC a few times and carries on by itself.",
+ "w7_KB976932": "Service Pack 1",
+ "w7_KB3020369": "Servicing stack update, April 2015",
+ "w7_KB3125574": "Convenience rollup: every update from SP1 to April 2016",
+ "w7_KB4490628": "Servicing stack update, March 2019",
+ "w7_KB4474419": "SHA-2 support, needed for the updates after it",
+ "w7_KB4536952": "Servicing stack update, January 2020",
+ "w7_KB4534310": "Last monthly rollup, January 2020"
 }

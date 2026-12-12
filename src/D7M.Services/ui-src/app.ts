@@ -143,7 +143,7 @@ export function dockHTML() {
 export function appCard(a) {
   const st = jobState(a.id, a.installed), j = S.jobs[a.id];
   const active = ['download', 'install', 'pkg'].includes(st);
-  const ed = !LNX() && (a.id === 'atom' || a.id === 'pulsar'), isPhp = !LNX() && a.id === 'php';
+  const ed = !LNX() && a.id === 'atom', isPhp = !LNX() && a.id === 'php';
   let foot;
   if (active) foot = progHTML(j);
   else if (st === 'queued') foot = `<div class="app-foot"><span class="ver">${fmtMb(a.sizeMb)} · ${a.kind}</span><button class="btn sm ghost" onclick="cancelJob('${a.id}')"><i class="ti ti-x"></i>${t('cancel')}</button></div>`;
@@ -198,7 +198,7 @@ export function pgApps() {
 export function startApp(id) {
   if (LNX()) return installApps([id]);
   if (id === 'php') return openPhp();
-  if (id === 'atom' || id === 'pulsar') return openPkg(id);
+  if (id === 'atom') return openPkg(id);
   if (id === 'maria') return openMaria([id]);
   installApps([id]);
 }
@@ -570,35 +570,35 @@ export async function openPkg(app) {
   if (S.modal === 'pkg') renderModal();
 }
 export function pkgModal() {
-  const em = S.em, a = appById(em.app)!, isP = em.app === 'pulsar';
+  const em = S.em, a = appById(em.app)!;
   const head = `<div class="m-h"><div class="logo"><i class="ti ${a.icon}"></i></div><div style="flex:1"><h2>${tf('pkgMT', a.name)}</h2><p>${tf('pkgMS', a.name)}</p></div><button class="icon-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>`;
   if (!em.data) return `<div class="modal" style="width:880px">${head}<div class="m-b"><div class="empty"><span class="spin"></span></div></div></div>`;
   const D = em.data, done = D.installed.map(x => x.toLowerCase());
   const item = x => {
-    const core = isP && x.pulsarCore, has = done.includes(x.package.toLowerCase()), on = core || has || em.sel.has(x.id);
-    return `<label class="${on ? 'on' : ''} ${core || has ? 'core' : ''}"><input type="checkbox" ${on ? 'checked' : ''} ${core || has ? 'disabled' : ''} onchange="pkToggle('${x.id}')"><span style="min-width:0"><b>${esc(x.name)}</b><small>${core ? t('builtIn') : has ? t('installed') : esc(x.package)}</small></span></label>`;
+    const has = done.includes(x.package.toLowerCase()), on = has || em.sel.has(x.id);
+    return `<label class="${on ? 'on' : ''} ${has ? 'core' : ''}"><input type="checkbox" ${on ? 'checked' : ''} ${has ? 'disabled' : ''} onchange="pkToggle('${x.id}')"><span style="min-width:0"><b>${esc(x.name)}</b><small>${has ? t('installed') : esc(x.package)}</small></span></label>`;
   };
-  const list = D.all.filter(x => em.sel.has(x.id) && !(isP && x.pulsarCore) && !done.includes(x.package.toLowerCase()));
-  const cmd = isP ? `<b>ppm</b> install ${esc(list.map(x => x.package).join(' ') || '…')}` : `<b>GitHub</b> → %USERPROFILE%\\.atom\\packages\\{${esc(list.map(x => x.package).join(', ') || '…')}}`;
+  const list = D.all.filter(x => em.sel.has(x.id) && !done.includes(x.package.toLowerCase()));
+  const cmd = `<b>GitHub</b> → %USERPROFILE%\\.atom\\packages\\{${esc(list.map(x => x.package).join(', ') || '…')}}`;
   const presets = [['popular', 'pPopular'], ['web', 'pWeb'], ['game', 'pGame'], ['all', 'pAll'], ['none', 'pNone']];
   const presetIds = p => p === 'all' ? D.all.map(x => x.id) : p === 'none' ? [] : D.presets[p];
   const cur = presets.find(p => { const ids = presetIds(p[0]); return ids.length === em.sel.size && ids.every(x => em.sel.has(x)); });
   return `<div class="modal" style="width:880px">${head}
    <div class="m-b">
     <div class="opts"><span class="lbl">${t('preset')}</span><div class="seg">${presets.map(p => `<button class="${cur && cur[0] === p[0] ? 'on' : ''}" onclick="S.em.sel=new Set(${JSON.stringify(presetIds(p[0])).replace(/"/g, "'")});renderModal()">${t(p[1])}</button>`).join('')}</div></div>
-    <div class="grp">${t('builtIn')}</div><div class="cores">${[...D.core, ...(isP ? ['Rust'] : [])].map(c => `<span class="tag" style="font-size:12px;padding:3px 9px">${esc(c)}</span>`).join('')}</div>
+    <div class="grp">${t('builtIn')}</div><div class="cores">${D.core.map(c => `<span class="tag" style="font-size:12px;padding:3px 9px">${esc(c)}</span>`).join('')}</div>
     <div class="grp">${t('langs')}</div><div class="pk">${D.all.filter(x => x.group === 'langs').map(item).join('')}</div>
     <div class="grp">${t('tools')}</div><div class="pk">${D.all.filter(x => x.group === 'tools').map(item).join('')}</div>
     <div class="cmd">${cmd}</div>
-    <div class="note"><i class="ti ti-info-circle" style="color:var(--primary)"></i><span>${t(isP ? 'pulsarNote' : 'atomNote')}</span></div>
+    <div class="note"><i class="ti ti-info-circle" style="color:var(--primary)"></i><span>${t('atomNote')}</span></div>
    </div>
    <div class="m-f"><span class="sum"><b>${tf('pkgT', list.length)}</b></span><button class="btn sec" onclick="closeModal()">${t('cancel')}</button><button class="btn pri" onclick="pkInstall()"><i class="ti ti-download"></i>${a.installed ? tf('installN', list.length) : `${t('install')} ${esc(a.name)}${list.length ? ' + ' + list.length : ''}`}</button></div>
   </div>`;
 }
 export function pkToggle(id) { const s = S.em.sel; s.has(id) ? s.delete(id) : s.add(id); renderModal(); }
 export function pkInstall() {
-  const em = S.em, a = appById(em.app)!, isP = em.app === 'pulsar', done = em.data.installed.map(x => x.toLowerCase());
-  const pkgs = em.data.all.filter(x => em.sel.has(x.id) && !(isP && x.pulsarCore) && !done.includes(x.package.toLowerCase())).map(x => x.package);
+  const em = S.em, a = appById(em.app)!, done = em.data.installed.map(x => x.toLowerCase());
+  const pkgs = em.data.all.filter(x => em.sel.has(x.id) && !done.includes(x.package.toLowerCase())).map(x => x.package);
   closeModal();
   if (a.installed) {
     if (!pkgs.length) return;

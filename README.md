@@ -93,7 +93,7 @@ D7M updates itself from this repository's releases. It checks 20 seconds after i
 | MariaDB + HeidiSQL | mariadb.org (latest LTS) | `MariaDB` service; asks for the root password |
 | Apache Lounge | apachelounge.com | `C:\Apache24`, `Apache2.4` service, `mod_rewrite`, `.htaccess` allowed |
 | PHP 7.0 → latest | windows.php.net (live list) | Side by side in `C:\php\<version>`; you pick the active one |
-| Atom (archived) · Pulsar | GitHub | Plus language packages (Lua, Rust, Kotlin, Vue, Blade, PowerShell…) |
+| Atom (archived) | GitHub | Plus language packages (Lua, Rust, Kotlin, Vue, Blade, PowerShell…) |
 | Visual Studio Community | visualstudio.microsoft.com | Workloads from Settings (default: .NET desktop + C++) |
 | Microsoft 365 Apps | Office Deployment Tool | 64-bit, languages from Settings |
 | Steam | Official | Silent |
@@ -109,16 +109,27 @@ Installed apps with a newer version show **Update available**, and **Update all*
 
 ### Which OS fits this PC
 
-<img src="docs/images/systems-dark.png" width="860" alt="The Systems page in dark mode: best pick, best Windows and best Linux with scores, and the PC's processor, memory, storage, graphics, firmware, Secure Boot, TPM and virtualization">
+<img src="docs/images/systems-dark.png" width="860" alt="The Systems page in dark mode: Windows and Linux tabs, the best Windows for this PC with its score, and a card per Windows version">
 
-D7M reads the PC first: firmware (UEFI or Legacy BIOS, GPT or MBR), Secure Boot, TPM, CPU, memory, disks and graphics.
+D7M reads the PC first: firmware (UEFI or Legacy BIOS, GPT or MBR), Secure Boot, TPM, CPU and its features (PAE, NX, SSE2, SSE4.2…), memory, disks and graphics.
 
-It then checks **Windows 11, Windows 10, Ubuntu LTS, Linux Mint, Fedora Workstation, Pop!_OS and Xubuntu** against them. Each OS gets a score and a pass, note or fail line per requirement, for example *TPM 2.0*, *supported CPU* or *kernel new enough for this GPU*.
+Results come in two tabs, **Windows** and **Linux**. Each tab opens with the best pick for this PC and why, followed by a card per version:
 
-Pick what the PC is for (everyday, gaming, development or an older PC). D7M then shows:
+| Windows | Linux |
+|---|---|
+| Windows 11 · Windows 11 IoT Enterprise LTSC 2024 · Windows 10 IoT Enterprise LTSC 2021 · Windows 10 · Windows 7 | Ubuntu Desktop LTS · Debian · Fedora Workstation |
 
-- the best overall pick, the best Windows and the best Linux, and why
-- an official download link
+Each card has a score, a pass, note or fail line per requirement (for example *TPM 2.0*, *NX turned on*, *kernel new enough for this GPU*) and how long the version gets security updates. Older PCs are spotted on their own: a PC without NX, or with 1 GB of memory, gets pointed to the Windows that still runs on it. Windows 7 is for PCs too old for Windows 10.
+
+**Windows 7 final updates.** Microsoft no longer offers Windows 7 itself, so bring your own disc. D7M can't run on Windows 7, but it can save every update Microsoft released for it to a folder or USB drive:
+
+- Service Pack 1, the April 2016 convenience rollup and the servicing stack updates, through the last monthly rollup of January 2020, as 32-bit or 64-bit
+- every file downloaded from the Microsoft Update Catalog and checked against Microsoft's SHA-1
+- an `Install-Updates.cmd` script that runs on the Windows 7 PC: it skips what's already installed, installs the rest in order, and restarts between stages, carrying on by itself after each sign-in
+
+Pick what the PC is for (everyday, gaming or development). D7M then shows:
+
+- an official download link (an evaluation for the LTSC editions)
 - what to do before installing: USB stick, backup, dual-boot layout, switching to UEFI, turning on TPM or virtualization
 
 ### Local web stack
@@ -171,14 +182,17 @@ Meanwhile D7M keeps the PC awake and restarts it when an installer asks. It cont
 
 ### Windows tweaks
 
-Reversible switches:
+38 reversible switches in seven groups, with a find box:
 
-- file extensions and hidden files
-- classic context menu and taskbar on the left
-- no web results in Start
-- dark mode, Game Mode, raw mouse input
-- High performance power plan
-- long paths and Developer Mode
+| Group | Examples |
+|---|---|
+| File Explorer | file extensions, hidden files, classic right-click menu, open to This PC, full path in the title bar |
+| Taskbar and Start | taskbar on the left, hide search, Task View and widgets, End task, seconds in the clock, no recommendations or web results |
+| Look | dark mode, no transparency, accent color on title bars |
+| Privacy | no ads and suggestions, no advertising ID, required diagnostic data only, hide Copilot, no Recall snapshots |
+| System | clipboard history, Storage Sense, no Fast Startup, no hibernation, no automatic restart for updates, Num Lock at startup |
+| Gaming | Game Mode, no background recording, hardware-accelerated GPU scheduling, raw mouse input, no Sticky Keys prompt, High performance plan |
+| Development | long paths, Developer Mode, PowerShell scripts (RemoteSigned) |
 
 D7M can also remove preinstalled Microsoft apps.
 
@@ -191,7 +205,7 @@ The same app and UI run in a native window (Photino on WebKitGTK). D7M uses the 
 | Python + pip, Node.js + npm, Git, Composer | Distribution packages |
 | Apache, MariaDB | Distribution packages, enabled and started with systemd |
 | PHP | Distribution packages, with the Apache module and common extensions |
-| Visual Studio Code, Pulsar, Steam | Flathub (per user) |
+| Visual Studio Code, Steam | Flathub (per user) |
 
 - **Password:** steps that need root go through `pkexec`, so your desktop asks for the password once per install.
 - **Services:** Apache and MariaDB are controlled with `systemctl`, and Apache is tested with `apachectl -t` before a restart.
@@ -227,7 +241,7 @@ The French, Spanish, Turkish and Urdu translations are machine translated, so co
 **Requirements:** .NET 10 SDK, Node.js 20+ (builds the UI), and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.1
 ```
 
 `build.ps1` runs the unit tests, then puts the installer, the x64 and ARM64 portable exes, and both Linux tarballs in `dist/`. Options:

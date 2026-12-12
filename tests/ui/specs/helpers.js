@@ -10,13 +10,13 @@ export const LANGS = readdirSync(localeDir).filter(f => f.endsWith('.json')).sor
 export const PAGES = ['apps', 'services', 'sites', 'php', 'drivers', 'systems', 'tweaks', 'activity', 'settings'];
 
 /** Opens the UI and fails the test on any script error or console error. */
-export async function open(page, { lang } = {}) {
+export async function open(page, { lang, query } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   page.on('requestfailed', r => errors.push(`request failed: ${r.url()}`));
   page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
-  await page.goto('/');
+  await page.goto(query ? '/?' + query : '/');
   await expect(page.locator('#win')).not.toHaveClass(/booting/, { timeout: 15_000 });
   if (lang && lang !== await page.evaluate(() => S.lang)) {
     await page.evaluate(l => setLang(l), lang);

@@ -77,7 +77,6 @@ public static class LxApps
             Pkgs = new() { ["apt"] = new[] { "composer" }, ["dnf"] = new[] { "composer" }, ["pacman"] = new[] { "composer" }, ["zypper"] = new[] { "php-composer2" } },
             DetectFn = () => Ver("composer") },
         new() { Id = "code", Name = "Visual Studio Code", Icon = "ti-brand-vscode", Source = "Flathub · com.visualstudio.code", EstimateMb = 400, Flatpak = "com.visualstudio.code" },
-        new() { Id = "pulsar", Name = "Pulsar", Icon = "ti-atom-2", Source = "Flathub · dev.pulsar_edit.Pulsar", EstimateMb = 450, Flatpak = "dev.pulsar_edit.Pulsar" },
         new() { Id = "steam", Name = "Steam", Icon = "ti-brand-steam", Source = "Flathub · com.valvesoftware.Steam", EstimateMb = 600, Flatpak = "com.valvesoftware.Steam" },
     };
 
