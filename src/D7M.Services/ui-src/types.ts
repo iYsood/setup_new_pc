@@ -58,8 +58,8 @@ export interface State {
   platform: string; drv: { state: number; wu: WuDriver[]; err: string | null }; drvTool?: string | null;
   log: Loose[]; settings: Settings | null; modal: string | null; mAnim: boolean; version: string; busy: Record<string, string | null>;
   bootErr?: string | null; confirm: { title: string; text: string; label: string; run?: () => void } | null;
-  sites?: { sites: Site[]; apache: boolean; mkcert: boolean } | null; tw?: Tweak[] | null; twExplorer?: boolean; twQ?: string;
+  sites?: { sites: Site[]; apache: boolean; mkcert: boolean } | null; tw?: Tweak[] | null; twExplorer?: boolean; twQ?: string; twG?: string;
   bloat?: Loose; bloatSel?: Set<string> | Loose; sec?: SecOption[] | null; secBusy?: Loose;
   pm: Loose; em: Loose; ed: Loose; maria: Loose; aa?: Loose; ns?: Loose; mpw?: Loose; hf?: Loose; rb?: Loose; rbTimer?: number;
-  os?: Loose; osUse?: string; osFam?: string; w7?: Loose; self?: Loose; report?: Loose;
+  os?: Loose; osUse?: string; osFam?: string; w7?: Loose; upd?: Loose; self?: Loose; report?: Loose;
 }

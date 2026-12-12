@@ -132,6 +132,30 @@ test('app names keep their own direction in Arabic (Notepad++ stays "Notepad++")
   expect(plusOffset).toBeGreaterThan(20);
 });
 
+test('at startup a new version is offered: update now, or skip until next time', async ({ page }) => {
+  const errors = await open(page, { query: 'upd=1' });
+  const m = page.locator('.modal');
+  await expect(m.locator('h2')).toHaveText('A new version of D7M is out');
+  await expect(m.locator('.m-h p')).toHaveText('You have 1.0.0. Version 1.0.1 is ready to download.');
+  await expect(m.locator('.upd-news li')).toHaveText(['Windows 7 final updates in a folder or USB drive.', 'Windows tweaks: 38 settings.']);
+  await m.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(m).toHaveCount(0);
+  await expect(page.locator('#status .sb-upd')).toHaveText('Update 1.0.1');   // still one click away
+  await page.evaluate(() => { S.upd = { busy: false }; openModal('upd'); });
+  await m.getByRole('button', { name: 'Update now' }).click();
+  await expect(m.locator('#upd-st')).toHaveText('Downloading update · 40%');
+  await expect(m.locator('.m-f .btn').first()).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('the update window shows the Arabic notes in Arabic, and nothing opens when there is no update', async ({ page }) => {
+  await open(page, { query: 'upd=1', lang: 'ar' });
+  await expect(page.locator('.modal .upd-news li')).toHaveText(['آخر تحديثات Windows 7.', '38 إعداد لويندوز.']);
+  await open(page);
+  await page.waitForTimeout(1200);   // longer than the mock's update check
+  await expect(page.locator('.modal')).toHaveCount(0);
+});
+
 test('auto-update: mode in Settings, and a status-bar button when a new version is ready', async ({ page }) => {
   const errors = await open(page);
   await goTo(page, 'settings');
@@ -195,9 +219,14 @@ test.describe('OS check', () => {
 test('Windows tweaks: seven groups and a find box', async ({ page }) => {
   await open(page);
   await goTo(page, 'tweaks');
-  await expect(page.locator('#main .sec-title').filter({ hasNotText: /preinstalled|apps/i })).toHaveCount(7);
+  await expect(page.locator('.tw-group')).toHaveCount(7);
+  await expect(page.locator('.tw-chips button')).toHaveCount(8);   // All + one per group
+  await page.locator('.tw-chips button', { hasText: 'Gaming' }).click();
+  await expect(page.locator('.tw-group h3')).toHaveText(['Gaming']);
+  await page.locator('.tw-chips button').first().click();
+  await expect(page.locator('.tw-group')).toHaveCount(7);
   await page.locator('#tw-q').fill('num lock');
-  await expect(page.locator('#main .set-row h4')).toHaveText(['Num Lock on at startup']);
+  await expect(page.locator('#main .tw-row h4')).toHaveText(['Num Lock on at startup']);
   await expect(page.locator('#tw-q')).toBeFocused();
   await page.locator('#tw-q').fill('zzzz');
   await expect(page.locator('#main .card.empty')).toBeVisible();

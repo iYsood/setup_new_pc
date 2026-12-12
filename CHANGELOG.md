@@ -4,6 +4,14 @@ Notable changes to D7M Services. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-12
+
+### Added
+- **Update check at startup:** each time D7M opens it looks for a new version and, if there is one, shows what's new with **Update now** or **Skip for now** (it asks again at the next start). Off when automatic updates are turned off, and quiet while D7M carries on after a restart.
+
+### Changed
+- **Windows tweaks** are laid out in two balanced columns of cards, one per group, with category buttons (All, File Explorer, Taskbar and Start…) to show one group at a time. Each card shows how many of its settings are on.
+
 ## [1.0.1] - 2026-12-12
 
 ### Added
@@ -60,6 +68,7 @@ First public release.
 - **Looks:** light and dark themes, and a light mode that turns itself on for older PCs.
 - **Automatic updates** from GitHub releases. Every download is checked against GitHub's SHA-256, and the update installs when you close the app. You can choose *Automatic*, *Notify only* or *Off*.
 
-[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.2
 [1.0.1]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.1
 [1.0.0]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.0

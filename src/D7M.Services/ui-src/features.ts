@@ -1,5 +1,5 @@
 import type { Settings } from './types';
-import { $, LNX, S, act, appById, call, closeModal, defaultOptions, esc, installApps, isLive, openModal, render, renderModal, t, tf, toast } from './app';
+import { $, LNX, S, act, appById, call, closeModal, defaultOptions, esc, installApps, isLive, openModal, render, renderModal, renderStatus, t, tf, toast } from './app';
 /* D7M Services v1.1: updates, hands-free mode, extra apps, local sites, Windows tweaks, self-update. */
 
 export const PAGES: Record<string, any> = {};
@@ -95,7 +95,7 @@ MODALS.report = () => {
    <div class="m-b"><div class="list" style="padding:0">${r.items.map(row).join('')}</div></div>
    <div class="m-f"><span class="sum"></span><button class="btn sec" onclick="openFolder(${JSON.stringify(r.file).replace(/"/g, '&quot;')})"><i class="ti ti-folder"></i>${t('repOpen')}</button><button class="btn pri" onclick="closeModal()">${t('done')}</button></div></div>`;
 };
-EVENTS.selfProgress = p => { for (const id of ['self-status', 'sb-upd-t']) { const el = $(id); if (el) el.textContent = tf('selfDl', p); } };
+EVENTS.selfProgress = p => { for (const id of ['self-status', 'sb-upd-t', 'upd-st']) { const el = $(id); if (el) el.textContent = tf('selfDl', p); } };
 // A background check found a new version (and in automatic mode downloaded it).
 EVENTS.selfState = info => { S.self = { info }; render(); };
 
@@ -213,20 +213,35 @@ PAGE_LOAD.tweaks = async () => {
   try { S.bloat = await call('bloat.list'); S.bloatSel = new Set(); } catch { S.bloat = []; }
   if (S.page === 'tweaks') render();
 };
+const TW_IC = { explorer: 'ti-folder', taskbar: 'ti-layout-bottombar', look: 'ti-palette', privacy: 'ti-shield-lock', system: 'ti-settings', gaming: 'ti-device-gamepad-2', dev: 'ti-code' };
 PAGES.tweaks = () => {
   const head = `<div class="head"><div><div class="eyebrow">${t('twEy')}</div><h1>${t('twH')}</h1><p class="lead">${t('twL')}</p></div>${S.twExplorer ? `<button class="btn sec" onclick="restartExplorer()"><i class="ti ti-refresh"></i>${t('restartExplorer')}</button>` : ''}</div>`;
   if (!S.tw) return `<div class="fade">${head}<div class="card empty"><span class="spin"></span></div></div>`;
   const groups = ['explorer', 'taskbar', 'look', 'privacy', 'system', 'gaming', 'dev'];
   const q = (S.twQ || '').trim().toLowerCase(), hit = w => !q || (t('tw')[w.id] || []).join(' ').toLowerCase().includes(q) || t('grp')[w.group].toLowerCase().includes(q);
-  const row = w => `<div class="set-row"><div class="t"><h4>${t('tw')[w.id][0]}</h4><p>${t('tw')[w.id][1]}${w.needsSignOut ? ' · ' + t('signOutNote') : ''}${w.needsRestart ? ' · ' + t('restartPcNote') : ''}</p></div><button class="sw ${w.on ? 'on' : ''}" onclick="setTweak('${w.id}',${!w.on})"></button></div>`;
+  const row = w => `<div class="tw-row"><div class="t"><h4>${t('tw')[w.id][0]}</h4><p>${t('tw')[w.id][1]}${w.needsSignOut ? ' · ' + t('signOutNote') : ''}${w.needsRestart ? ' · ' + t('restartPcNote') : ''}</p></div><button class="sw ${w.on ? 'on' : ''}" role="switch" aria-checked="${w.on}" aria-label="${esc(t('tw')[w.id][0])}" onclick="setTweak('${w.id}',${!w.on})"></button></div>`;
+  const on = l => l.filter(w => w.on).length;
+  const sel = groups.includes(S.twG || '') ? S.twG! : '';
+  const chips = `<div class="tw-chips" role="tablist">${['', ...groups].map(g => {
+    const l = g ? S.tw!.filter(w => w.group === g) : S.tw!;
+    return `<button role="tab" aria-selected="${sel === g}" class="${sel === g ? 'on' : ''}" title="${esc(tf('twCount', on(l), l.length))}" onclick="S.twG='${g}';render()">${g ? `<i class="ti ${TW_IC[g]}"></i>` : ''}${g ? t('grp')[g] : t('all')}</button>`;
+  }).join('')}</div>`;
+  // Two columns of about the same height: each group, in order, goes to the shorter one.
+  const cols: string[][] = [[], []], h = [0, 0];
+  groups.filter(g => !sel || g === sel).map(g => [g, S.tw!.filter(w => w.group === g && hit(w))] as const).filter(([, l]) => l.length).forEach(([g, l]) => {
+    const c = h[1] < h[0] ? 1 : 0;
+    h[c] += l.length + 1.5;
+    cols[c].push(`<section class="card tw-group"><div class="tw-gh"><i class="ti ${TW_IC[g]}"></i><h3>${t('grp')[g]}</h3><span>${tf('twCount', on(l), l.length)}</span></div>${l.map(row).join('')}</section>`);
+  });
+  const cards = cols[0].length ? cols.filter(c => c.length).map(c => `<div class="tw-col">${c.join('')}</div>`).join('') : '';
   const bloat = S.bloat == null ? `<div class="empty"><span class="spin"></span></div>`
     : S.bloat.length ? `<div class="ext" style="padding:4px 0 12px">${S.bloat.map(b => `<label style="direction:inherit"><input type="checkbox" ${S.bloatSel?.has(b.id) ? 'checked' : ''} onchange="S.bloatSel[this.checked?'add':'delete']('${b.id}');render()">${esc(b.name)}</label>`).join('')}</div>
        <button class="btn sm danger" ${S.bloatSel?.size ? '' : 'disabled'} onclick="removeBloat()"><i class="ti ti-trash"></i>${tf('removeSel', S.bloatSel?.size || 0)}</button>`
     : `<div class="muted" style="font-size:13px;padding:6px 0">${t('bloatNone')}</div>`;
   return `<div class="fade">${head}
    ${S.twExplorer ? `<div class="alert" style="margin-bottom:14px"><i class="ti ti-info-circle"></i><span>${t('explorerNote')}</span></div>` : ''}
-   <div class="tw-find"><i class="ti ti-search"></i><input id="tw-q" type="search" placeholder="${esc(t('twFind'))}" value="${esc(S.twQ || '')}" oninput="S.twQ=this.value;render();const e=document.getElementById('tw-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)"><span>${tf('twCount', S.tw!.filter(w => w.on).length, S.tw!.length)}</span></div>
-   ${groups.map(g => [g, S.tw!.filter(w => w.group === g && hit(w))] as const).filter(([, l]) => l.length).map(([g, l]) => `<div class="sec-title">${t('grp')[g]}</div><div class="card set">${l.map(row).join('')}</div>`).join('') || `<div class="card empty">${t('twNone')}</div>`}
+   <div class="tw-bar"><div class="tw-find"><i class="ti ti-search"></i><input id="tw-q" type="search" placeholder="${esc(t('twFind'))}" value="${esc(S.twQ || '')}" oninput="S.twQ=this.value;render();const e=document.getElementById('tw-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)"><span>${tf('twCount', on(S.tw!), S.tw!.length)}</span></div>${chips}</div>
+   ${cards ? `<div class="tw-cols">${cards}</div>` : `<div class="card empty">${t('twNone')}</div>`}
    <div class="sec-title">${t('bloatT')}</div><p class="sec-note">${t('bloatL')}</p><div class="card" style="padding:14px 18px">${bloat}</div></div>`;
 };
 export async function setTweak(id, on) {
@@ -278,6 +293,42 @@ export function selfUpdateBadge() {
 export async function selfInstall() {
   for (const id of ['self-status', 'sb-upd-t']) { const el = $(id); if (el) el.textContent = tf('selfDl', 0); }
   await act(() => call('self.install'));
+}
+
+// ---------------------------------------------------------------- update check at startup
+/** Asks GitHub for a new version each time D7M opens and, if there is one, offers it in a window: update now, or skip
+ * until the next start. Stays quiet when updates are off, when D7M is carrying on after a restart, or when work is running. */
+export async function startupUpdateCheck(resumed = 0) {
+  if ((S.settings?.autoUpdate || 'auto') === 'off' || resumed || S.online === false) return;
+  let info;
+  try { info = await call('self.check'); } catch { return; }
+  if (!info?.available) return;
+  S.self = { info }; renderStatus();
+  if (S.page === 'settings') render();
+  if (S.modal || S.queue.some(isLive)) return;
+  S.upd = { busy: false };
+  openModal('upd');
+}
+/** The bullet points of the release notes: the Arabic section in Arabic, otherwise the first section. */
+export function updNews(notes: string | null | undefined, lang: string): string[] {
+  if (!notes) return [];
+  const parts = notes.split(/^###\s+/m).slice(1).map(p => ({ head: p.split('\n')[0], body: p }));
+  const sec = (lang === 'ar' && parts.find(p => /[\u0600-\u06FF]/.test(p.head))) || parts.find(p => !/[\u0600-\u06FF]/.test(p.head)) || { body: notes };
+  return sec.body.split('\n').filter(l => /^\s*[-*]\s+/.test(l)).slice(0, 6)
+    .map(l => l.replace(/^\s*[-*]\s+/, '').replace(/\*\*|`/g, '').trim()).filter(Boolean);
+}
+MODALS.upd = () => {
+  const i = S.self?.info || {}, u = S.upd || {}, news = updNews(i.notes, S.lang);
+  return `<div class="modal" style="width:540px"><div class="m-h"><div class="logo"><i class="ti ti-arrow-up-circle" style="color:var(--primary)"></i></div><div style="flex:1"><h2>${t('updT')}</h2><p>${tf('updS', `<b>${esc(i.current || S.version || '')}</b>`, `<b>${esc(i.latest || '')}</b>`)}</p></div></div>
+   ${news.length ? `<div class="m-b"><div class="upd-news"><small>${t('updNews')}</small><ul>${news.map(n => `<li><i class="ti ti-point-filled"></i><span>${esc(n)}</span></li>`).join('')}</ul></div></div>` : ''}
+   <div class="m-f"><span class="sum" id="upd-st">${u.busy ? tf('selfDl', 0) : ''}</span>
+    <button class="btn sec" ${u.busy ? 'disabled' : ''} onclick="closeModal()">${t('updSkip')}</button>
+    <button class="btn pri" ${u.busy ? 'disabled' : ''} onclick="updNow()">${u.busy ? '<span class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span>' : '<i class="ti ti-download"></i>'}${t('updNow')}</button></div></div>`;
+};
+export async function updNow() {
+  S.upd = { busy: true }; renderModal();
+  try { await call('self.install'); }
+  catch (e) { S.upd = { busy: false }; renderModal(); toast(e.message, true); }
 }
 export async function saveToken() {
   const v = $('gh-token').value.trim();

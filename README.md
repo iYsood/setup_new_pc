@@ -72,13 +72,13 @@ D7M runs as administrator on Windows, because it installs software and services.
 
 ### Staying up to date
 
-D7M updates itself from this repository's releases. It checks 20 seconds after it starts and then every 6 hours. It downloads the new version and checks it against the SHA-256 GitHub lists for the file; if the digest is missing or doesn't match, nothing is installed. The update installs when you close D7M, or right away with **Restart and update** in the status bar.
+D7M updates itself from this repository's releases. It checks each time it opens and then every 6 hours. When a new version is out at startup, a window shows what's new and offers **Update now** or **Skip for now**; skipping asks again at the next start. In automatic mode D7M also downloads the new version and checks it against the SHA-256 GitHub lists for the file; if the digest is missing or doesn't match, nothing is installed. The update installs when you close D7M, or right away with **Restart and update** in the status bar.
 
 - **Installed copy:** runs the new setup silently.
 - **Portable copy:** swaps its own `.exe`, taking the ARM64 build on ARM64.
 - **Linux:** swaps its binary.
 
-**Settings → Automatic updates** offers *Automatic* (the default), *Notify only* and *Off*.
+**Settings → Automatic updates** offers *Automatic* (the default), *Notify only* and *Off*. *Off* also turns off the check at startup.
 
 ## Features
 
@@ -241,7 +241,7 @@ The French, Spanish, Turkish and Urdu translations are machine translated, so co
 **Requirements:** .NET 10 SDK, Node.js 20+ (builds the UI), and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.2
 ```
 
 `build.ps1` runs the unit tests, then puts the installer, the x64 and ARM64 portable exes, and both Linux tarballs in `dist/`. Options:

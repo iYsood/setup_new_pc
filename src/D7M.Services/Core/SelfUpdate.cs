@@ -106,11 +106,15 @@ public static class SelfUpdate
                 try
                 {
                     var mode = UpdateCore.Mode(Settings.Current.AutoUpdate);
-                    if (mode != "off" && UpdateCore.Due(Settings.Current.LastUpdateCheck, DateTime.UtcNow))
+                    if (mode != "off")
                     {
-                        var info = await CheckAsync();
-                        if (info.Available && mode == "auto") info = await DownloadAsync();
-                        if (info.Available) Changed?.Invoke(info);
+                        // The window's startup check may have just found a version (and reset the clock):
+                        // automatic mode still downloads it now rather than at the next due check.
+                        var due = UpdateCore.Due(Settings.Current.LastUpdateCheck, DateTime.UtcNow);
+                        var info = due ? await CheckAsync() : State;
+                        var fetch = info.Available && !info.Ready && mode == "auto";
+                        if (fetch) info = await DownloadAsync();
+                        if (info.Available && (due || fetch)) Changed?.Invoke(info);
                     }
                 }
                 catch (Exception ex) { Log.Warn("Update check failed: " + ex.Message); }

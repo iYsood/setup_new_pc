@@ -107,11 +107,15 @@ public static class LxSelfUpdate
                 try
                 {
                     var mode = UpdateCore.Mode(Settings.Current.AutoUpdate);
-                    if (mode != "off" && UpdateCore.Due(Settings.Current.LastUpdateCheck, DateTime.UtcNow))
+                    if (mode != "off")
                     {
-                        await CheckAsync();
-                        if (Available && mode == "auto") await DownloadAsync();
-                        if (Available) Changed?.Invoke(Info());
+                        // The window's startup check may have just found a version (and reset the clock):
+                        // automatic mode still downloads it now rather than at the next due check.
+                        var due = UpdateCore.Due(Settings.Current.LastUpdateCheck, DateTime.UtcNow);
+                        if (due) await CheckAsync();
+                        var fetch = Available && _readyBinary == null && mode == "auto";
+                        if (fetch) await DownloadAsync();
+                        if (Available && (due || fetch)) Changed?.Invoke(Info());
                     }
                 }
                 catch (Exception ex) { Log.Warn("Update check failed: " + ex.Message); }

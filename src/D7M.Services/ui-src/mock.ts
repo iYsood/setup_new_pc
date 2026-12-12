@@ -126,7 +126,10 @@ declare const onEvent: (evt: string, data: any) => void;
         }
         case 'w7.cancel': w7Stop = true; return null;
         case 'self.state': return { current: '1.0.0', latest: null, available: false };
-        case 'self.check': await new Promise(r => setTimeout(r, 600)); return { current: '1.0.0', latest: null, available: false, error: 'private' };
+        case 'self.check': await new Promise(r => setTimeout(r, 600));
+          // ?upd=1 has a new version waiting, so the startup check offers it.
+          return new URLSearchParams(location.search).get('upd') ? { current: '1.0.0', latest: '1.0.1', available: true, notes: '## D7M Services 1.0.1\n\n### What\'s new\n- **Windows 7 final updates** in a folder or USB drive.\n- Windows tweaks: 38 settings.\n\n### المميزات الجديدة بالعربي\n- آخر تحديثات Windows 7.\n- 38 إعداد لويندوز.\n\n### Download\n| a | b |' } : { current: '1.0.0', latest: null, available: false, error: 'private' };
+        case 'self.install': await new Promise(r => setTimeout(r, 300)); emit('selfProgress', 40); await new Promise(r => setTimeout(r, 300)); return null;
         default: return null;
       }
     }

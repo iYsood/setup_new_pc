@@ -2,7 +2,7 @@ import { logCard, queueLogUpdate, updateLog } from './vlog';
 import { MODALS, PAGES } from './features';
 import type { Settings, State } from './types';
 import { LANGS, dirOf, fmt, meta, strings } from './i18n';
-import { EVENTS, PAGE_LOAD, selfUpdateBadge, selfUpdateRow, updatable } from './features';
+import { EVENTS, PAGE_LOAD, selfUpdateBadge, selfUpdateRow, startupUpdateCheck, updatable } from './features';
 import { rbarInner, renderRbar, secCard } from './security';
 /* D7M Services · UI. Talks to the C# backend through chrome.webview messages. */
 
@@ -897,9 +897,11 @@ export async function boot() {
    <div class="sp-list">${t('b').map((k, i) => `<div id="sp-${i}"><span class="mk"></span>${k}</div>`).join('')}</div></div>
    <div class="sp-foot">${S.version ? `<span>v${esc(S.version)}</span><span>·</span>` : ''}<span>${t('bootFoot')}</span></div>`;
   const started = Date.now();
+  let resumed = 0;
   try {
     const r = await call('boot');
     if (id !== bootRun) return;
+    resumed = r.resumed || 0;
     if (r.resumed) setTimeout(() => toast(tf('resumed', r.resumed)), 2500);
     S.bootErr = null; setPlatform(r.platform); S.apps = r.apps; S.hw = r.hw; S.tools = r.tools || []; S.drvTool = r.drvTool || null; S.mbps = r.mbps; S.online = r.online; S.admin = r.admin; S.svc = r.svc; S.svcAt = Date.now(); S.version = r.version || S.version;
     for (let i = 0; i < 8; i++) { const e = $('sp-' + i); if (e) e.className = 'ok'; }
@@ -921,7 +923,10 @@ export async function boot() {
   loadBranches().then(() => S.page === 'apps' && render());
   const want = location.hash.slice(1);
   if (want && want !== S.page && ['apps', 'services', 'sites', 'drivers', 'php', 'systems', 'tweaks', 'activity', 'settings'].includes(want)) go(want);
+  if (!S.bootErr && !startupChecked) { startupChecked = true; startupUpdateCheck(resumed); }
 }
+// Only the first boot of a session looks for an update; Retry after an error doesn't ask twice.
+let startupChecked = false;
 
 // ---------------------------------------------------------------- wiring
 export function wire() {

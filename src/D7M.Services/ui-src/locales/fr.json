@@ -730,5 +730,10 @@
  "w7_KB4490628": "Mise à jour de la pile de maintenance, mars 2019",
  "w7_KB4474419": "Prise en charge de SHA-2, requise pour les mises à jour suivantes",
  "w7_KB4536952": "Mise à jour de la pile de maintenance, janvier 2020",
- "w7_KB4534310": "Dernier cumul mensuel, janvier 2020"
+ "w7_KB4534310": "Dernier cumul mensuel, janvier 2020",
+ "updT": "Une nouvelle version de D7M est disponible",
+ "updS": "Vous avez la {0}. La version {1} est prête à être téléchargée.",
+ "updNews": "Nouveautés",
+ "updNow": "Mettre à jour",
+ "updSkip": "Plus tard"
 }

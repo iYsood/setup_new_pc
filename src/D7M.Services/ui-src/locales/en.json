@@ -706,5 +706,10 @@
  "w7_KB4490628": "Servicing stack update, March 2019",
  "w7_KB4474419": "SHA-2 support, needed for the updates after it",
  "w7_KB4536952": "Servicing stack update, January 2020",
- "w7_KB4534310": "Last monthly rollup, January 2020"
+ "w7_KB4534310": "Last monthly rollup, January 2020",
+ "updT": "A new version of D7M is out",
+ "updS": "You have {0}. Version {1} is ready to download.",
+ "updNews": "What's new",
+ "updNow": "Update now",
+ "updSkip": "Skip for now"
 }

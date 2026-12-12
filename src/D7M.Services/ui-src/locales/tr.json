@@ -703,5 +703,10 @@
  "w7_KB4490628": "Hizmet yığını güncellemesi, Mart 2019",
  "w7_KB4474419": "SHA-2 desteği, sonraki güncellemeler için gerekli",
  "w7_KB4536952": "Hizmet yığını güncellemesi, Ocak 2020",
- "w7_KB4534310": "Son aylık toplu güncelleme, Ocak 2020"
+ "w7_KB4534310": "Son aylık toplu güncelleme, Ocak 2020",
+ "updT": "D7M'nin yeni sürümü çıktı",
+ "updS": "Sizdeki sürüm {0}. {1} sürümü indirilmeye hazır.",
+ "updNews": "Yenilikler",
+ "updNow": "Şimdi güncelle",
+ "updSkip": "Sonraki sefere atla"
 }

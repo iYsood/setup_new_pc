@@ -733,5 +733,10 @@
  "w7_KB4490628": "Actualización de la pila de servicio, marzo de 2019",
  "w7_KB4474419": "Compatibilidad con SHA-2, necesaria para las siguientes",
  "w7_KB4536952": "Actualización de la pila de servicio, enero de 2020",
- "w7_KB4534310": "Último paquete mensual, enero de 2020"
+ "w7_KB4534310": "Último paquete mensual, enero de 2020",
+ "updT": "Hay una nueva versión de D7M",
+ "updS": "Tienes la {0}. La versión {1} está lista para descargar.",
+ "updNews": "Novedades",
+ "updNow": "Actualizar ahora",
+ "updSkip": "Ahora no"
 }
