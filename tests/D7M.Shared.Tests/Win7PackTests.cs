@@ -66,7 +66,7 @@ public class Win7PackTests
         try
         {
             using var http = new HttpClient(new Fixed(new byte[1024]));
-            await Assert.ThrowsAsync<InvalidDataException>(() => Win7Pack.BuildAsync(http, dir, "x64", false, _ => { }, TestContext.Current.CancellationToken));
+            Assert.Equal("w7Sum", (await Assert.ThrowsAsync<AppError>(() => Win7Pack.BuildAsync(http, dir, "x64", false, _ => { }, TestContext.Current.CancellationToken))).Key);
             Assert.Empty(Directory.GetFiles(dir));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }

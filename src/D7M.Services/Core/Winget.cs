@@ -82,7 +82,7 @@ public static class Winget
             180, (p, _) => ctx.Install(p, "winget"), ct: ctx.Ct);
         // 0x8A15002B: already installed and no newer version. 0x8A150109: installed, restart needed.
         if (code == unchecked((int)0x8A150109)) ctx.RebootNeeded = true;
-        else if (code != 0 && code != unchecked((int)0x8A15002B)) throw new Exception($"winget exited with 0x{code:X8}");
+        else if (code != 0 && code != unchecked((int)0x8A15002B)) throw new AppError("exitCode", "winget", $"0x{code:X8}");
         _installed.Add(id);
     }
 

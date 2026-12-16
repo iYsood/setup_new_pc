@@ -34,6 +34,7 @@ public static class Program
         // Started by an update: let the old copy close first.
         UpdateCore.WaitForPreviousCopy(Array.IndexOf(args, "--after-update") is var ui and >= 0 ? args.ElementAtOrDefault(ui + 1) : null);
         Settings.Load();
+        Txt.Language = () => Settings.Current.Lang;
         var icon = Path.Combine(Paths.Data, "d7m.png");
         try { using var s = Asm.GetManifestResourceStream("d7m.png")!; using var f = File.Create(icon); s.CopyTo(f); } catch { }
 

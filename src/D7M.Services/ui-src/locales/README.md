@@ -1,7 +1,17 @@
-# UI languages
+# Languages
 
-One JSON file per language, named by its code (`fr.json`, `ur.json`). `build.mjs` bundles every file in this folder, so a
-new file is a new choice in the language menu.
+One JSON file per language, named by its code (`fr.json`, `ur.json`). It holds **all** the text D7M shows in that
+language, so it's the only file to edit. `build.mjs` bundles every file in this folder into the UI, so a new file is a new
+choice in the language menu, and the Windows and Linux apps embed the same files.
+
+| Part of the file | Where the text shows | Used in the code as |
+|---|---|---|
+| `_meta` | The language's name, direction and title-bar letters | |
+| `host` | Text from the C# side: errors, install steps, startup lines, the tray menu, folder pickers | `Txt.T("key")`, `new AppError("key")` |
+| Everything else | The pages and windows of the app | `t('key')`, `tf('key', …)` |
+
+Changes show after the next build. The activity log and install reports stay in English, so bug reports can be read by
+everyone. The Windows setup program uses Inno Setup's own translations.
 
 | File | Language | Direction | Status |
 |---|---|---|---|

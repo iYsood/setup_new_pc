@@ -129,8 +129,8 @@ public static class ServiceManager
     /// <summary>Turns the /phpmyadmin alias on or off in httpd.conf, then tests and reloads Apache (rolled back if Apache rejects it).</summary>
     public static async Task SetPmaEnabledAsync(bool on)
     {
-        var d = ApacheDir() ?? throw new Exception("Apache isn't installed");
-        if (!File.Exists(Path.Combine(DevTools.PmaDir, "index.php"))) throw new Exception("phpMyAdmin isn't installed");
+        var d = ApacheDir() ?? throw new AppError("notInstalled", "Apache");
+        if (!File.Exists(Path.Combine(DevTools.PmaDir, "index.php"))) throw new AppError("notInstalled", "phpMyAdmin");
         var conf = Path.Combine(d, "conf", "httpd.conf");
         var before = File.ReadAllText(conf);
         lock (OwnWrites) OwnWrites[conf] = DateTime.UtcNow;
@@ -240,12 +240,12 @@ public static class ServiceManager
             }
         }
         catch { }
-        return "another program";
+        return Txt.T("portOther");
     }
 
     public static async Task StartAsync(string key)
     {
-        var s = Find(key) ?? throw new InvalidOperationException("Service isn't installed");
+        var s = Find(key) ?? throw new AppError("svcMissing");
         if (key == "apache") await TestApacheConfigOrThrow();
         using var sc = new ServiceController(s.Name);
         if (sc.Status != ServiceControllerStatus.Running)
@@ -259,7 +259,7 @@ public static class ServiceManager
 
     public static async Task StopAsync(string key)
     {
-        var s = Find(key) ?? throw new InvalidOperationException("Service isn't installed");
+        var s = Find(key) ?? throw new AppError("svcMissing");
         using var sc = new ServiceController(s.Name);
         if (sc.Status != ServiceControllerStatus.Stopped)
         {
@@ -279,7 +279,7 @@ public static class ServiceManager
 
     public static async Task SetAutoStartAsync(string key, bool on)
     {
-        var s = Find(key) ?? throw new InvalidOperationException("Service isn't installed");
+        var s = Find(key) ?? throw new AppError("svcMissing");
         var (code, output) = await Shell.RunAsync("sc.exe", $"config \"{s.Name}\" start= {(on ? "auto" : "demand")}");
         if (code != 0) throw new Exception(output.Trim());
         Log.Info($"{s.Name} start type set to {(on ? "automatic" : "manual")}");
@@ -288,7 +288,7 @@ public static class ServiceManager
     public static async Task<(bool ok, string output)> TestApacheConfig()
     {
         var d = ApacheDir();
-        if (d == null) return (false, "Apache isn't installed");
+        if (d == null) return (false, Txt.T("notInstalled", "Apache"));
         var (code, output) = await Shell.RunAsync(Path.Combine(d, "bin", "httpd.exe"), "-t", Path.Combine(d, "bin"), timeoutMs: 20000);
         return (code == 0, output.Trim());
     }
@@ -296,7 +296,7 @@ public static class ServiceManager
     private static async Task TestApacheConfigOrThrow()
     {
         var (ok, output) = await TestApacheConfig();
-        if (!ok) throw new Exception("Apache config test failed: " + output);
+        if (!ok) throw new AppError("apacheTest", output);
         Log.Ok("httpd -t: Syntax OK");
     }
 
@@ -319,18 +319,18 @@ public static class ServiceManager
     // ---------- config files ----------
     public static string ReadFile(string path)
     {
-        if (!IsKnownFile(path)) throw new UnauthorizedAccessException("D7M only opens the service config and log files.");
+        if (!IsKnownFile(path)) throw new AppError("fileOnly");
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var sr = new StreamReader(fs);
         var text = sr.ReadToEnd();
         const int max = 400_000;
-        return text.Length > max ? "… (showing the last 400 KB)\n" + text[^max..] : text;
+        return text.Length > max ? Txt.T("logTail", 400) + "\n" + text[^max..] : text;
     }
 
     public static string WriteFile(string path, string text)
     {
         var known = AllFiles().FirstOrDefault(f => f.file.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
-        if (known.file == null || known.file.ReadOnly) throw new UnauthorizedAccessException("This file can't be edited here.");
+        if (known.file == null || known.file.ReadOnly) throw new AppError("fileRo");
         var backup = path + ".d7m.bak";
         if (!File.Exists(backup)) File.Copy(path, backup);
         lock (OwnWrites) OwnWrites[path] = DateTime.UtcNow;

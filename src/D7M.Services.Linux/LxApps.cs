@@ -1,3 +1,4 @@
+using D7M.Core;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -101,7 +102,7 @@ public static class LxApps
 
     public static async Task<List<object>> SearchFlathubAsync(string q)
     {
-        if (Sh.Which("flatpak") == null) throw new Exception("Flatpak isn't installed yet. Install any Flathub app from the list first, or install flatpak.");
+        if (Sh.Which("flatpak") == null) throw new AppError("flatNone");
         var (code, o) = await Sh.RunAsync("flatpak", new[] { "search", "--columns=name,application,version", q }, timeoutMs: 60_000);
         if (code != 0) throw new Exception(Sh.Tail(o));
         return o.Split('\n').Select(l => l.Split('\t')).Where(p => p.Length >= 2 && p[1].Contains('.'))
@@ -179,8 +180,8 @@ public static class LxInstaller
                     j.State = "done"; j.P = 100;
                     Log.Ok($"{j.Label} installed");
                 }
-                catch (OperationCanceledException) { j.State = "failed"; j.Error = "Cancelled"; Log.Warn($"{j.Label}: cancelled"); }
-                catch (Exception ex) { j.State = "failed"; j.Error = ex.Message; Log.Error($"{j.Label} failed", ex); }
+                catch (OperationCanceledException) { j.State = "failed"; j.Error = Txt.T("cancelled"); Log.Warn($"{j.Label}: cancelled"); }
+                catch (Exception ex) { j.State = "failed"; j.Error = Txt.Of(ex); Log.Error($"{j.Label} failed", ex); }
                 Updated?.Invoke(j);
                 Finished?.Invoke(j);
                 QueueChanged?.Invoke();
@@ -213,7 +214,7 @@ public static class LxInstaller
         var pkgs = app.Pkgs![Distro.Pm!];
         var script = Distro.InstallScript(pkgs);
         if (app.Post?.Invoke() is { Length: > 0 } post) script += " && " + post;
-        Report(j, 1, "Waiting for your password (pkexec)…");
+        Report(j, 1, Txt.T("waitPw"));
         int lines = 0;
         var (code, output) = await Sh.RootShAsync(script, l =>
         {
@@ -230,7 +231,7 @@ public static class LxInstaller
             lines++;
             Report(j, 95 * (1 - Math.Exp(-lines / 60.0)), t);
         }, ct);
-        if (code == 126 || code == 127 && output.Contains("pkexec")) throw new Exception("Authentication was cancelled");
+        if (code == 126 || code == 127 && output.Contains("pkexec")) throw new AppError("authCancel");
         if (code != 0) throw new Exception(Sh.Tail(output));
     }
 
@@ -239,9 +240,9 @@ public static class LxInstaller
         if (!Sh.SafeName.IsMatch(id)) throw new Exception("Invalid Flathub id");
         if (Sh.Which("flatpak") == null)
         {
-            Report(j, 1, "Installing Flatpak first (asks for your password)…");
+            Report(j, 1, Txt.T("flatFirst"));
             var (c0, o0) = await Sh.RootShAsync(Distro.InstallScript(new[] { "flatpak" }), null, ct);
-            if (c0 != 0) throw new Exception("Couldn't install flatpak: " + Sh.Tail(o0));
+            if (c0 != 0) throw new AppError("flatFail", Sh.Tail(o0));
         }
         // Per-user install: no root needed for the app itself.
         await Sh.RunAsync("flatpak", new[] { "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo" }, ct: ct);

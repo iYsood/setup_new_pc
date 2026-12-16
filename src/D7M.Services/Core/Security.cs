@@ -69,10 +69,10 @@ public static class Security
         await Shell.RunAsync("netsh.exe", $"advfirewall firewall delete rule name=\"{name}\"", timeoutMs: 15000);
         if (on)
         {
-            var exe = ServiceManager.ServiceExe(key) ?? throw new Exception((key == "apache" ? "Apache" : "MariaDB") + " isn't installed as a service");
+            var exe = ServiceManager.ServiceExe(key) ?? throw new AppError("notService", key == "apache" ? "Apache" : "MariaDB");
             var (code, output) = await Shell.RunAsync("netsh.exe",
                 $"advfirewall firewall add rule name=\"{name}\" dir=in action=block program=\"{exe}\" enable=yes profile=any", timeoutMs: 15000);
-            if (code != 0) throw new Exception("Windows Firewall refused the rule (run D7M as administrator): " + output.Trim());
+            if (code != 0) throw new AppError("fwRefused", output.Trim());
         }
         Log.Ok($"Windows Firewall: {(key == "apache" ? "Apache" : "MariaDB")} {(on ? "blocked from other devices" : "reachable from the network again")}");
     }
@@ -101,7 +101,7 @@ public static class Security
 
     private static async Task SetApacheLocalAsync(bool on)
     {
-        var a = ServiceManager.ApacheDir() ?? throw new Exception("Apache isn't installed");
+        var a = ServiceManager.ApacheDir() ?? throw new AppError("notInstalled", "Apache");
         var files = new[] { HttpdConf(a), SslConf(a), SitesConf(a) }.Where(File.Exists).ToList();
         await ChangeApacheFilesAsync(a, files, f => ListenRx.Replace(f, m => m.Groups[1].Value + (on ? "127.0.0.1:" : "") + m.Groups[2].Value), "ap.local");
         Log.Ok(on ? "Apache: listens on 127.0.0.1 only (applies after a restart)" : "Apache: listens on every network again (applies after a restart)");
@@ -109,7 +109,7 @@ public static class Security
 
     private static async Task SetApacheHardeningAsync(string id, bool on)
     {
-        var a = ServiceManager.ApacheDir() ?? throw new Exception("Apache isn't installed");
+        var a = ServiceManager.ApacheDir() ?? throw new AppError("notInstalled", "Apache");
         var sec = File.Exists(SecConf(a)) && Included(a) ? File.ReadAllText(SecConf(a)) : "";
         var set = new[] { "hide", "headers", "index" }.Where(x => sec.Contains("# d7m:" + x)).ToHashSet();
         var name = id[3..];
@@ -176,7 +176,7 @@ public static class Security
             ServiceManager.NoteOwnWrite(f);
             if (text == null) File.Delete(f); else File.WriteAllText(f, text);
         }
-        throw new Exception("Apache rejected the change, so nothing was changed: " + output);
+        throw new AppError("apacheReject", output);
     }
 
     // ---------- MariaDB my.ini ----------
@@ -199,7 +199,7 @@ public static class Security
     private static void SetMaria(string keyPattern, string key, string? value, string id)
     {
         var ini = ServiceManager.MariaPaths().myIni;
-        if (ini == null || !File.Exists(ini)) throw new Exception("MariaDB isn't installed");
+        if (ini == null || !File.Exists(ini)) throw new AppError("notInstalled", "MariaDB");
         var lines = File.ReadAllLines(ini).ToList();
         int start = -1, end = lines.Count;
         for (int i = 0; i < lines.Count; i++)
@@ -231,15 +231,15 @@ public static class Security
     /// </summary>
     public static async Task ChangeRootPasswordAsync(string current, string next)
     {
-        if (string.IsNullOrEmpty(next)) throw new Exception("The new password is empty");
-        if (!ServiceManager.IsRunning("maria")) throw new Exception("Start MariaDB first");
-        var dir = ServiceManager.MariaPaths().baseDir ?? throw new Exception("MariaDB isn't installed");
+        if (string.IsNullOrEmpty(next)) throw new AppError("pwEmpty");
+        if (!ServiceManager.IsRunning("maria")) throw new AppError("mariaStart");
+        var dir = ServiceManager.MariaPaths().baseDir ?? throw new AppError("notInstalled", "MariaDB");
         var client = new[] { "mariadb.exe", "mysql.exe" }.Select(x => Path.Combine(dir, "bin", x)).FirstOrDefault(File.Exists)
-            ?? throw new Exception("The MariaDB client (mariadb.exe) wasn't found in " + Path.Combine(dir, "bin"));
+            ?? throw new AppError("mariaClient", Path.Combine(dir, "bin"));
 
         var (code, output) = await SqlAsync(client, current, "SELECT Host FROM mysql.user WHERE User='root';");
         if (code != 0)
-            throw new Exception(output.Contains("Access denied", StringComparison.OrdinalIgnoreCase) ? "The current password is wrong" : output.Trim());
+            throw output.Contains("Access denied", StringComparison.OrdinalIgnoreCase) ? new AppError("pwWrong") : new Exception(output.Trim());
         var hosts = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
         if (hosts.Count == 0) hosts.Add("localhost");
 
@@ -269,7 +269,7 @@ public static class Security
         var errTask = p.StandardError.ReadToEndAsync();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try { await p.WaitForExitAsync(cts.Token); }
-        catch (OperationCanceledException) { try { p.Kill(true); } catch { } throw new Exception("MariaDB didn't answer in 30 seconds"); }
+        catch (OperationCanceledException) { try { p.Kill(true); } catch { } throw new AppError("mariaSlow"); }
         return (p.ExitCode, await outTask + await errTask);
     }
 }

@@ -266,17 +266,16 @@ public static class Msi
         finally { Gate.Release(); }
     }
 
-    public static string Describe(uint rc) => rc switch
-    {
-        0 => "OK",
-        3010 => "OK (restart needed later)",
-        1641 => "OK (Windows is restarting to finish)",
-        1602 => "cancelled",
-        1603 => "fatal error during installation",
-        1618 => "another installation is already running",
-        1638 => "another version is already installed",
-        _ => $"Windows Installer error {rc}"
-    };
+    /// <summary>The error for a code that isn't <see cref="Ok"/>.</summary>
+    public static AppError Error(string name, uint rc) =>
+        rc switch
+        {
+            1602 => new("msi1602", name),
+            1603 => new("msi1603", name),
+            1618 => new("msi1618", name),
+            1638 => new("msi1638", name),
+            _ => new("msiCode", name, rc),
+        };
     public static bool Ok(uint rc) => rc is 0 or 3010 or 1641;
 }
 
@@ -321,9 +320,9 @@ public static class Junction
         {
             var di = new DirectoryInfo(link);
             if (di.LinkTarget != null) di.Delete();
-            else throw new IOException($"{link} is a real folder, not a link. Move it away first.");
+            else throw new AppError("realFolder", link);
         }
         var (code, output) = await Shell.RunAsync("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"");
-        if (code != 0) throw new IOException("mklink failed: " + output.Trim());
+        if (code != 0) throw new AppError("linkFail", output.Trim());
     }
 }

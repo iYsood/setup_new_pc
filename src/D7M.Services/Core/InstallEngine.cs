@@ -183,7 +183,7 @@ public static class InstallEngine
         }
         catch (Exception ex)
         {
-            job.State = "failed"; job.Error = ex.Message;
+            job.State = "failed"; job.Error = Txt.Of(ex);
             Log.Error($"{job.Label} failed", ex);
         }
         Updated?.Invoke(job);

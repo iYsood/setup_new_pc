@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\src\D7M.Shared\apps.json" LogicalName="apps.json" />
+    <EmbeddedResource Include="..\..\src\D7M.Services\ui-src\locales\*.json" LogicalName="locales/%(Filename).json" WithCulture="false" />
   </ItemGroup>
 
 </Project>

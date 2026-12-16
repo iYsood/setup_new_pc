@@ -33,7 +33,7 @@ public static class Hardware
             .Select(p => S(p, "Name").Length > 0 ? S(p, "Name") : S(p, "DeviceID")).ToList();
         var boardVendor = board == null ? "" : S(board, "Manufacturer");
         return new HwInfo(
-            cpu == null ? "Unknown CPU" : S(cpu, "Name"),
+            cpu == null ? Txt.T("unknownCpu") : S(cpu, "Name"),
             cpu == null ? "" : S(cpu, "Manufacturer"),
             gpus,
             board == null ? "Unknown" : $"{Short(boardVendor)} {S(board, "Product")}".Trim(),
@@ -82,7 +82,7 @@ public static class Hardware
         else if (bv.Contains("Gigabyte", StringComparison.OrdinalIgnoreCase))
             list.Add(new DriverItem("board-gigabyte", "board", hw.Board, "GIGABYTE Control Center", "ti-layout-board", "web", null, Has("GIGABYTE Control Center"), Ver("GIGABYTE Control Center"), 0, "https://www.gigabyte.com/Support/Consumer/Download"));
         else if (bv.Contains("ASRock", StringComparison.OrdinalIgnoreCase))
-            list.Add(new DriverItem("board-asrock", "board", hw.Board, "ASRock support downloads", "ti-layout-board", "web", null, false, null, 0, "https://www.asrock.com/support/index.asp"));
+            list.Add(new DriverItem("board-asrock", "board", hw.Board, Txt.T("supportPage", "ASRock"), "ti-layout-board", "web", null, false, null, 0, "https://www.asrock.com/support/index.asp"));
         // Laptops and prebuilt PCs: the maker's own update tool covers every driver of the model.
         else if (bv.StartsWith("Dell", StringComparison.OrdinalIgnoreCase))
             list.Add(new DriverItem("pc-dell", "pc", hw.Board, "Dell Command | Update", "ti-device-laptop", "winget", "Dell.CommandUpdate", Has("Dell Command | Update"), Ver("Dell Command | Update"), 35));
@@ -91,7 +91,7 @@ public static class Hardware
         else if (bv.Equals("HP", StringComparison.OrdinalIgnoreCase) || bv.StartsWith("HP ", StringComparison.OrdinalIgnoreCase) || bv.Contains("Hewlett", StringComparison.OrdinalIgnoreCase))
             list.Add(new DriverItem("pc-hp", "pc", hw.Board, "HP Support Assistant", "ti-device-laptop", "winget", "HP.SupportAssistant", Has("HP Support Assistant"), Ver("HP Support Assistant"), 60));
         else if (bv.StartsWith("Acer", StringComparison.OrdinalIgnoreCase))
-            list.Add(new DriverItem("pc-acer", "pc", hw.Board, "Acer drivers and manuals", "ti-device-laptop", "web", null, false, null, 0, "https://www.acer.com/support/drivers-and-manuals"));
+            list.Add(new DriverItem("pc-acer", "pc", hw.Board, Txt.T("supportPage", "Acer"), "ti-device-laptop", "web", null, false, null, 0, "https://www.acer.com/support/drivers-and-manuals"));
         return list;
     }
 
@@ -128,7 +128,7 @@ public static class Hardware
         dynamic session = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.Session")!)!;
         dynamic searcher = session.CreateUpdateSearcher();
         dynamic found = searcher.Search($"UpdateID='{updateId.Replace("'", "")}'");
-        if (found.Updates.Count == 0) throw new Exception("This driver is no longer offered by Windows Update");
+        if (found.Updates.Count == 0) throw new AppError("wuGone");
         object u = found.Updates.Item(0);
         dynamic coll = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.UpdateColl")!)!;
         coll.Add(u);
@@ -141,7 +141,7 @@ public static class Hardware
         inst.Updates = coll;
         dynamic ir = inst.Install();
         int rc = ir.ResultCode; // 2 = succeeded, 3 = succeeded with errors
-        if (rc != 2 && rc != 3) throw new Exception($"Windows Update result code {rc}");
+        if (rc != 2 && rc != 3) throw new AppError("wuCode", rc);
         ctx.Install(100, null);
         return true;
     });
@@ -169,7 +169,7 @@ public static class Hardware
         dynamic ir = inst.Install();
         int rc = ir.ResultCode; // 2 = succeeded, 3 = succeeded with errors
         if ((bool)ir.RebootRequired) ctx.RebootNeeded = true;
-        if (rc != 2 && rc != 3) throw new Exception($"Windows Update result code {rc}");
+        if (rc != 2 && rc != 3) throw new AppError("wuCode", rc);
         ctx.Install(100, null);
         return true;
     });
@@ -179,7 +179,7 @@ public static class Hardware
         var tcs = new TaskCompletionSource<T>();
         var t = new Thread(() =>
         {
-            try { tcs.SetResult(f()); } catch (Exception ex) { tcs.SetException(ex is COMException c ? new Exception($"Windows Update error 0x{c.HResult:X8}") : ex); }
+            try { tcs.SetResult(f()); } catch (Exception ex) { tcs.SetException(ex is COMException c ? new AppError("wuCode", $"0x{c.HResult:X8}") : ex); }
         });
         t.SetApartmentState(ApartmentState.STA);
         t.IsBackground = true;

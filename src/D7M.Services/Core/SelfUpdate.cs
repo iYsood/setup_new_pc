@@ -51,7 +51,7 @@ public static class SelfUpdate
             _latest = r;
             return Info();
         }
-        catch (Exception ex) { return Info(ex.Message); }
+        catch (Exception ex) { return Info(Txt.Of(ex)); }
     }
 
     /// <summary>Downloads the new version and checks its SHA-256. Safe to call again: a checked file isn't fetched twice.</summary>

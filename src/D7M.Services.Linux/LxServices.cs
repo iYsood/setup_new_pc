@@ -1,3 +1,4 @@
+using D7M.Core;
 using System.Text.RegularExpressions;
 
 namespace D7M.Linux;
@@ -99,7 +100,7 @@ public static class LxServices
     public static async Task StopAsync(string key) { await Ctl("stop", Unit(key)); Log.Info($"{Unit(key)} stopped"); }
     public static async Task RestartAsync(string key)
     {
-        if (key == "apache") { var (ok, output) = await TestApacheAsync(); if (!ok) throw new Exception("Apache config test failed: " + Sh.Tail(output)); }
+        if (key == "apache") { var (ok, output) = await TestApacheAsync(); if (!ok) throw new AppError("apacheTest", Sh.Tail(output)); }
         await Ctl("restart", Unit(key)); lock (Pending) Pending.Remove(key); Log.Ok($"{Unit(key)} restarted");
     }
     public static Task AutoAsync(string key, bool on) => Ctl(on ? "enable" : "disable", Unit(key));
@@ -116,7 +117,7 @@ public static class LxServices
         foreach (var k in new[] { "apache", "maria" })
             foreach (var f in Files(k))
                 if (f.path == path) return (k, f.name, f.path, f.ro);
-        throw new Exception("Not a D7M-managed file");
+        throw new AppError("fileOnly");
     }
 
     public static async Task<string> ReadAsync(string path)
@@ -134,7 +135,7 @@ public static class LxServices
     public static async Task<string> WriteAsync(string path, string text)
     {
         var f = Allowed(path);
-        if (f.ro) throw new Exception("This file is read-only");
+        if (f.ro) throw new AppError("fileRo");
         var tmp = Path.Combine(Path.GetTempPath(), $"d7m-{Guid.NewGuid():N}.tmp");
         await File.WriteAllTextAsync(tmp, text);
         try

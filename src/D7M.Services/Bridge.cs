@@ -80,10 +80,10 @@ public sealed class Bridge : IDisposable
             _ = Task.Run(async () =>
             {
                 try { Reply(reqId, await HandleAsync(cmd, args)); }
-                catch (Exception ex) { Log.Error($"{cmd} failed", ex); Reply(reqId, null, ex.Message); }
+                catch (Exception ex) { Log.Error($"{cmd} failed", ex); Reply(reqId, null, Txt.Of(ex)); }
             });
         }
-        catch (Exception ex) { Reply(id, null, ex.Message); }
+        catch (Exception ex) { Reply(id, null, Txt.Of(ex)); }
     }
 
     private static string Str(JsonElement a, string n) => a.GetProperty(n).GetString()!;
@@ -124,7 +124,7 @@ public sealed class Bridge : IDisposable
                         // Drivers first: chipset and network drivers help everything after them.
                         var vendor = _hw == null ? null : DriverAuto.For(_hw);
                         if (vendor != null) InstallEngine.Enqueue(new Job { Key = "drv-vendor", Kind = "vendor", Label = vendor.Label, Target = vendor.Target, Phase = "install" });
-                        InstallEngine.Enqueue(new Job { Key = "drv-wu", Kind = "wuall", Label = "Windows Update drivers", Phase = "install" });
+                        InstallEngine.Enqueue(new Job { Key = "drv-wu", Kind = "wuall", Label = Txt.T("wuDrivers"), Phase = "install" });
                     }
                     foreach (var el in a.GetProperty("ids").EnumerateArray())
                     {
@@ -153,7 +153,7 @@ public sealed class Bridge : IDisposable
                 {
                     var def = Catalog.Find(Str(a, "id"));
                     var target = def.Launch?.Invoke() ?? def.Detect().Path;
-                    if (target == null) throw new Exception("Nothing to open");
+                    if (target == null) throw new AppError("nothingToOpen");
                     var parts = target.Split('|');
                     if (File.Exists(parts[0])) Shell.Launch(parts[0], parts.Length > 1 ? parts[1] : "");
                     else Shell.OpenFolder(parts[0]);
@@ -184,7 +184,7 @@ public sealed class Bridge : IDisposable
             case "svc.test": { var (ok, output) = await ServiceManager.TestApacheConfig(); return new { ok, output }; }
             case "file.read": return ServiceManager.ReadFile(Str(a, "path"));
             case "file.write": { var key = ServiceManager.WriteFile(Str(a, "path"), Str(a, "text")); EmitServices(); return new { key, running = ServiceManager.IsRunning(key) }; }
-            case "heidi": { var h = Catalog.Heidi() ?? throw new Exception("HeidiSQL isn't installed"); Shell.Launch(h); return null; }
+            case "heidi": { var h = Catalog.Heidi() ?? throw new AppError("notInstalled", "HeidiSQL"); Shell.Launch(h); return null; }
 
             // ---------- drivers ----------
             case "hw.scan":
@@ -194,7 +194,7 @@ public sealed class Bridge : IDisposable
                     List<Hardware.WuDriver> wu = new();
                     string? wuError = null;
                     try { wu = await Hardware.SearchWindowsUpdateAsync(); }
-                    catch (Exception ex) { wuError = ex.Message; Log.Warn("Windows Update driver search failed: " + ex.Message); }
+                    catch (Exception ex) { wuError = Txt.Of(ex); Log.Warn("Windows Update driver search failed: " + ex.Message); }
                     Log.Info($"Hardware scan: {_hw.Cpu}, {string.Join(", ", _hw.Gpus)}, {_hw.Board}; {wu.Count} driver update(s) on Windows Update");
                     return new { hw = _hw, tools = rec, wu, wuError };
                 }
@@ -210,7 +210,7 @@ public sealed class Bridge : IDisposable
             // ---------- OS install check ----------
             case "os.probe": return await Task.Run(SysCheck.Probe);
             case "w7.info": return Win7Pack.Info(Str(a, "arch"));
-            case "w7.pick": return await UiThread.InvokeAsync(() => _win.PickFolder("Choose where to save the Windows 7 updates (a USB drive works)", Win7Dir()));
+            case "w7.pick": return await UiThread.InvokeAsync(() => _win.PickFolder(Txt.T("pickW7"), Win7Dir()));
             case "w7.build":
                 {
                     var dir = a.TryGetProperty("dir", out var d) && d.GetString() is { Length: > 0 } s ? s : Win7Dir();
@@ -251,7 +251,7 @@ public sealed class Bridge : IDisposable
             case "pick.folder":
                 {
                     var start = a.TryGetProperty("start", out var st) ? st.GetString() : null;
-                    return await UiThread.InvokeAsync(() => _win.PickFolder("Choose the site folder", start));
+                    return await UiThread.InvokeAsync(() => _win.PickFolder(Txt.T("pickSite"), start));
                 }
 
             // ---------- Windows tweaks ----------
@@ -267,7 +267,7 @@ public sealed class Bridge : IDisposable
             case "self.install":
                 {
                     var info = await SelfUpdate.DownloadAsync(p => Emit("selfProgress", Math.Round(p)));
-                    if (!info.Ready) throw new Exception(info.Error ?? "No newer version to install.");
+                    if (!info.Ready) throw info.Error != null ? new Exception(info.Error) : new AppError("noNewer");
                     SelfUpdate.Apply(restart: true);
                     UiThread.Post(_win.ExitApp);
                     return null;
@@ -348,22 +348,22 @@ public sealed class Bridge : IDisposable
         double P(int stage, double within = 1) => Math.Round((stage + within) / total * 100, 1);
 
         Stage(0, $"D7M Services {typeof(Bridge).Assembly.GetName().Version?.ToString(3)}", P(0, .3));
-        Stage(0, $".NET {Environment.Version} · bundled", P(0, .6));
+        Stage(0, Txt.T("bBundled", Environment.Version), P(0, .6));
         try { Stage(0, "WebView2 " + CoreWebView2Environment.GetAvailableBrowserVersionString(), P(0)); } catch { }
 
         var admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-        Stage(1, admin ? "Administrator · yes" : "Administrator · no (installs will fail)", P(1));
+        Stage(1, Txt.T(admin ? "bAdminYes" : "bAdminNo"), P(1));
 
         _hw = await Task.Run(Hardware.Scan);
         var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
-        Stage(2, $"{_hw.Os} · build {_hw.OsBuild}", P(2, .5));
-        Stage(2, $"{(Environment.Is64BitOperatingSystem ? "x64" : "x86")} · {drive.Name.TrimEnd('\\')} {drive.AvailableFreeSpace / 1073741824} GB free", P(2));
+        Stage(2, $"{_hw.Os} · {_hw.OsBuild}", P(2, .5));
+        Stage(2, $"{(Environment.Is64BitOperatingSystem ? "x64" : "x86")} · {drive.Name.TrimEnd('\\')} {Txt.T("bFree", drive.AvailableFreeSpace / 1073741824)}", P(2));
 
         Stage(3, "CPU · " + _hw.Cpu, P(3, .2));
         foreach (var g in _hw.Gpus) Stage(3, "GPU · " + g, P(3, .4));
-        Stage(3, "Board · " + _hw.Board, P(3, .6));
+        Stage(3, Txt.T("bBoard") + " · " + _hw.Board, P(3, .6));
         Stage(3, "RAM · " + _hw.Ram, P(3, .8));
-        Stage(3, _hw.MissingDrivers.Count == 0 ? "Every device has a driver" : $"{_hw.MissingDrivers.Count} device(s) without a driver", P(3));
+        Stage(3, _hw.MissingDrivers.Count == 0 ? Txt.T("bDrvOk") : Txt.T("bDrvNo", _hw.MissingDrivers.Count), P(3));
 
         var online = false;
         try
@@ -376,12 +376,12 @@ public sealed class Bridge : IDisposable
             sw.Restart();
             var bytes = await Net.Http.GetByteArrayAsync("https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe").WaitAsync(TimeSpan.FromSeconds(15));
             _mbps = bytes.Length * 8 / 1e6 / Math.Max(0.05, sw.Elapsed.TotalSeconds);
-            Stage(4, $"Speed · about {Math.Round(_mbps)} Mbps", P(4));
+            Stage(4, Txt.T("bSpeed", Math.Round(_mbps)), P(4));
         }
-        catch { Stage(4, online ? "Speed test skipped" : "Offline · installs need internet", P(4)); }
+        catch { Stage(4, Txt.T(online ? "bSpeedSkip" : "bOffline"), P(4)); }
 
         var apps = new List<object>();
-        Stage(5, "winget · reading installed packages", P(5, .05));
+        Stage(5, Txt.T("bWinget"), P(5, .05));
         await Winget.RefreshAsync();
         var all = Catalog.All().ToList();
         for (int i = 0; i < all.Count; i++)
@@ -389,14 +389,15 @@ public sealed class Bridge : IDisposable
             var d = all[i];
             Detected det;
             try { det = await Task.Run(d.Detect); } catch { det = new Detected(false); }
-            Stage(5, $"{(det.Installed ? "found  " : "missing")} · {d.Name}{(det.Version != null ? " " + det.Version : "")}", P(5, (i + 1.0) / all.Count));
+            Stage(5, $"{Txt.T(det.Installed ? "installed" : "missing")} · {d.Name}{(det.Version != null ? " " + det.Version : "")}", P(5, (i + 1.0) / all.Count));
         }
 
         foreach (var k in new[] { "apache", "maria" })
         {
             var s = ServiceManager.Status(k);
-            Stage(6, $"{(k == "apache" ? "Apache" : "MariaDB")} · {(s.Installed ? (s.Running ? "running" : "stopped") + " · :" + string.Join(",", s.Ports) : "not installed")}", P(6, k == "apache" ? .5 : 1));
+            Stage(6, $"{(k == "apache" ? "Apache" : "MariaDB")} · {(s.Installed ? Txt.T(s.Running ? "running" : "stopped") + " · :" + string.Join(",", s.Ports) : Txt.T("missing"))}", P(6, k == "apache" ? .5 : 1));
         }
+        PhpManager.RepairInis();
         ServiceManager.Watch();
 
         if (online)
@@ -416,11 +417,11 @@ public sealed class Bridge : IDisposable
             try
             {
                 var br = await PhpManager.BranchesAsync().WaitAsync(TimeSpan.FromSeconds(15));
-                Stage(7, $"windows.php.net · {br.Count} branches · {br.Last().Branch} → {br.First().Branch}", P(7));
+                Stage(7, $"windows.php.net · {br.Last().Branch} → {br.First().Branch}", P(7));
             }
             catch (Exception ex) { Log.Warn("PHP release list unavailable: " + ex.Message); }
         }
-        Stage(7, "Ready", 100);
+        Stage(7, Txt.T("bootReady"), 100);
         Log.Info($"Startup checks done: {_hw.Os}, {_hw.Cpu}, {_hw.Gpus.FirstOrDefault()}, {_hw.Board}");
         foreach (var d in all) apps.Add(await AppDtoAsync(d));
         var resumed = 0;

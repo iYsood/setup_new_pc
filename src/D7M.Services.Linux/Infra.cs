@@ -1,3 +1,4 @@
+using D7M.Core;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -144,7 +145,7 @@ public static class Sh
     {
         var list = cmd.ToList();
         if (IsRoot) return RunAsync(list[0], list.Skip(1), line, ct, timeoutMs);
-        if (Which("pkexec") == null) throw new Exception("pkexec was not found. Install polkit, or start D7M with sudo.");
+        if (Which("pkexec") == null) throw new AppError("pkexecNone");
         return RunAsync("pkexec", list, line, ct, timeoutMs);
     }
 
@@ -204,7 +205,7 @@ public static class Distro
             "dnf" => $"dnf install -y {names}",
             "pacman" => $"pacman -Sy --noconfirm --needed {names}",
             "zypper" => $"zypper --non-interactive install --no-recommends {names}",
-            _ => throw new Exception("No supported package manager (apt, dnf, pacman or zypper) was found."),
+            _ => throw new AppError("pmNone"),
         };
     }
 }

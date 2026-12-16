@@ -14,7 +14,7 @@ public static class Sites
     public static string Tools => Paths.Ensure(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "D7M Services", "tools"));
     private static string Mkcert => Path.Combine(Tools, "mkcert.exe");
 
-    private static string Apache() => ServiceManager.ApacheDir() ?? throw new Exception("Install Apache first.");
+    private static string Apache() => ServiceManager.ApacheDir() ?? throw new AppError("notInstalled", "Apache");
     private static string Store(string a) => Path.Combine(a, "conf", "d7m-sites.json");
     private static string ConfFile(string a) => Path.Combine(a, "conf", "extra", "d7m-sites.conf");
     private static string CertDir(string a) => Paths.Ensure(Path.Combine(a, "conf", "d7m-certs"));
@@ -46,10 +46,10 @@ public static class Sites
     {
         name = name.Trim().ToLowerInvariant();
         if (!Regex.IsMatch(name, @"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"))
-            throw new Exception("Use a name like myapp.test (letters, numbers, dashes and a dot).");
-        if (name is "localhost") throw new Exception("localhost is already served by Apache.");
+            throw new AppError("siteName");
+        if (name is "localhost") throw new AppError("siteLocal");
         var list = Load();
-        if (list.Any(s => s.Name == name)) throw new Exception($"{name} already exists.");
+        if (list.Any(s => s.Name == name)) throw new AppError("siteExists", name);
         root = string.IsNullOrWhiteSpace(root) ? Path.Combine(@"C:\sites", name.Split('.')[0]) : root.Trim();
         if (!Directory.Exists(root))
         {
@@ -165,7 +165,7 @@ public static class Sites
         {
             // Windows asks once to trust the new local certificate authority.
             var (code, output) = await RunMkcert("-install", env);
-            if (code != 0) throw new Exception("mkcert couldn't install its local CA: " + output.Trim());
+            if (code != 0) throw new AppError("caFail", output.Trim());
             Trusted = true;
             Log.Ok("Local HTTPS certificate authority trusted");
         }
@@ -174,7 +174,7 @@ public static class Sites
             var pem = Path.Combine(CertDir(apache), n + ".pem");
             if (File.Exists(pem)) continue;
             var (code, output) = await RunMkcert($"-cert-file \"{pem}\" -key-file \"{Path.Combine(CertDir(apache), n + "-key.pem")}\" {n}", env);
-            if (code != 0) throw new Exception($"Certificate for {n} failed: " + output.Trim());
+            if (code != 0) throw new AppError("certFail", n, output.Trim());
         }
     }
 

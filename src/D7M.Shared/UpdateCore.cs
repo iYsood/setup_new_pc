@@ -89,7 +89,7 @@ public static class UpdateCore
     /// isn't downloaded again. Throws, and leaves nothing behind, if the digest is missing or doesn't match.</summary>
     public static async Task<string> DownloadAsync(HttpClient http, ReleaseAsset asset, string? token, string dir, Action<double>? progress = null, CancellationToken ct = default)
     {
-        if (asset.Sha256 == null) throw new InvalidOperationException("GitHub has no SHA-256 for " + asset.Name + ", so it can't be checked.");
+        if (asset.Sha256 == null) throw new AppError("upNoSha", asset.Name);
         Directory.CreateDirectory(dir);
         var file = Path.Combine(dir, Path.GetFileName(asset.Name));
         if (File.Exists(file) && await Sha256Async(file, ct) == asset.Sha256) { progress?.Invoke(100); return file; }
@@ -111,7 +111,7 @@ public static class UpdateCore
                 }
             }
             var sum = await Sha256Async(part, ct);
-            if (sum != asset.Sha256) throw new InvalidDataException($"{asset.Name} doesn't match GitHub's SHA-256 (got {sum}), so it wasn't used.");
+            if (sum != asset.Sha256) throw new AppError("upMismatch", asset.Name, sum);
             File.Move(part, file, overwrite: true);
             return file;
         }

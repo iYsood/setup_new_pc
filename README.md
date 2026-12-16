@@ -243,7 +243,7 @@ The French, Spanish, Turkish and Urdu translations are machine translated, so co
 **Requirements:** .NET 10 SDK, Node.js 20+ (builds the UI), and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.2
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.3
 ```
 
 `build.ps1` runs the unit tests, then puts the installer, the x64 and ARM64 portable exes, and both Linux tarballs in `dist/`. Options:

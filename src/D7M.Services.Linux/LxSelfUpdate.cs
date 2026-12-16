@@ -42,7 +42,7 @@ public static class LxSelfUpdate
             _latest = r;
             return Info();
         }
-        catch (Exception ex) { return Info(ex.Message); }
+        catch (Exception ex) { return Info(Txt.Of(ex)); }
     }
 
     private static bool Available => _latest != null && UpdateCore.IsNewer(_latest.Version, Program.Version) && UpdateCore.Pick(_latest, Target) != null;
@@ -72,7 +72,7 @@ public static class LxSelfUpdate
                         break;
                     }
             }
-            if (_readyBinary == null) throw new InvalidDataException("The download has no d7m-services binary.");
+            if (_readyBinary == null) throw new AppError("upNoBinary");
             Log.Info($"D7M Services {_latest!.Version} is downloaded and checked");
             return Info();
         }

@@ -51,9 +51,10 @@ To work on the UI in a browser against a mock backend, run `node tests/ui/serve.
 
 ### User-facing text
 
-All UI text lives in `src/D7M.Services/ui-src/locales`.
+All text lives in `src/D7M.Services/ui-src/locales`, one file per language. Don't write text in the code; the tests look for it.
 
-- Add every new string to `en.json`.
+- Add every new string to `en.json`. Text shown by the C# side goes in its `host` group.
+- In TypeScript use `t('key')` or `tf('key', …)`. In C# use `Txt.T("key", …)`, and `throw new AppError("key", …)` for an error the user should read. Log lines stay in English.
 - Add it to the other languages too; the UI tests fail if a language is missing a string.
 - If you can't translate a string, put the English text in and say so in the pull request.
 

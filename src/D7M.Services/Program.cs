@@ -35,6 +35,7 @@ public static class Program
         if (Arg("--page") is { Length: > 0 } page) MainWindow.StartPage = page;
         Bridge.ResumeRequested = Arg("--resume") != null;
         Settings.Load();
+        Txt.Language = () => Settings.Current.Lang;
         UiThread.Init();
         new MainWindow().Show();
         SelfUpdate.StartBackground();

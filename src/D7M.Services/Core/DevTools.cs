@@ -46,7 +46,7 @@ public static class DevTools
 
     public static async Task InstallComposerAsync(InstallCtx ctx)
     {
-        var php = Php() ?? throw new Exception("Install PHP first; Composer runs on it.");
+        var php = Php() ?? throw new AppError("needFirst", "PHP", "Composer");
         var r = await ResolveComposerAsync(ctx.Ct);
         var f = await ctx.DownloadAsync(r.Url, "composer.phar", "Composer " + r.Version);
         ctx.Install(40, "C:\\composer");
@@ -56,7 +56,7 @@ public static class DevTools
         EnvPath.EnsureMachine(ComposerDir, front: false);
         ctx.Install(70, "composer --version");
         var (code, output) = await Shell.RunAsync(php, $"\"{Path.Combine(ComposerDir, "composer.phar")}\" --version --no-ansi", ComposerDir, ctx.Ct, 60_000);
-        if (code != 0) throw new Exception("Composer didn't run: " + output.Trim().Split('\n').Last());
+        if (code != 0) throw new AppError("composerFail", output.Trim().Split('\n').Last());
         var ver = Regex.Match(output, @"Composer (?:version )?(\d+\.\d+\.\d+)").Groups[1].Value;
         File.WriteAllText(Path.Combine(ComposerDir, "version.d7m"), string.IsNullOrEmpty(ver) ? r.Version ?? "" : ver);
         Log.Ok($"Composer {ver} ready (uses {php})");
@@ -81,12 +81,12 @@ public static class DevTools
 
     public static async Task InstallPmaAsync(InstallCtx ctx)
     {
-        var apache = ServiceManager.ApacheDir() ?? throw new Exception("Install Apache first; phpMyAdmin runs on it.");
+        var apache = ServiceManager.ApacheDir() ?? throw new AppError("needFirst", "Apache", "phpMyAdmin");
         var r = await ResolvePmaAsync(ctx.Ct);
         var zip = await ctx.DownloadAsync(r.Url, r.FileName, "phpMyAdmin " + r.Version);
         var tmp = Path.Combine(Path.GetTempPath(), "D7M-pma");
         if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-        Zip.Extract(zip, tmp, p => ctx.Install(p * 0.6, "Extracting"));
+        Zip.Extract(zip, tmp, p => ctx.Install(p * 0.6, Txt.T("extract", "phpMyAdmin")));
         var src = Directory.GetDirectories(tmp).First();
         var cfg = Path.Combine(PmaDir, "config.inc.php");
         string? keepCfg = File.Exists(cfg) ? File.ReadAllText(cfg) : null;
@@ -108,7 +108,7 @@ public static class DevTools
             $cfg['SendErrorReports'] = 'never';
             """.Replace("\n", "\r\n"));
 
-        ctx.Install(75, "Apache alias /phpmyadmin");
+        ctx.Install(75, Txt.T("configure", "Apache · /phpmyadmin"));
         var fwd = PmaDir.Replace('\\', '/');
         var include = Path.Combine(apache, "conf", "extra", "d7m-phpmyadmin.conf");
         File.WriteAllText(include, $"# phpMyAdmin · managed by D7M Services\r\nAlias /phpmyadmin \"{fwd}\"\r\n<Directory \"{fwd}\">\r\n    Options FollowSymLinks\r\n    AllowOverride All\r\n    Require local\r\n</Directory>\r\n");
@@ -135,7 +135,7 @@ public static class DevTools
     public static async Task ReloadApacheAsync()
     {
         var (ok, output) = await ServiceManager.TestApacheConfig();
-        if (!ok) throw new Exception("Apache config test failed: " + output);
+        if (!ok) throw new AppError("apacheTest", output);
         if (ServiceManager.IsRunning("apache")) await ServiceManager.RestartAsync("apache");
     }
 }

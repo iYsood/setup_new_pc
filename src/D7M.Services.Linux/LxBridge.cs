@@ -57,10 +57,10 @@ public sealed class LxBridge
             _ = Task.Run(async () =>
             {
                 try { Send(new { id = reqId, ok = true, data = await HandleAsync(cmd, args) }); }
-                catch (Exception ex) { Log.Error($"{cmd} failed", ex); Send(new { id = reqId, ok = false, error = ex.Message }); }
+                catch (Exception ex) { Log.Error($"{cmd} failed", ex); Send(new { id = reqId, ok = false, error = Txt.Of(ex) }); }
             });
         }
-        catch (Exception ex) { Send(new { id, ok = false, error = ex.Message }); }
+        catch (Exception ex) { Send(new { id, ok = false, error = Txt.Of(ex) }); }
     }
 
     private static string Str(JsonElement a, string n) => a.GetProperty(n).GetString()!;
@@ -207,13 +207,13 @@ public sealed class LxBridge
     private async Task<object> BootAsync()
     {
         double P(int stage, double within = 1) => Math.Round((stage + within) / 8.0 * 100, 1);
-        Stage(0, $"D7M Services {Program.Version} for Linux", P(0, .5));
-        Stage(0, $".NET {Environment.Version} · bundled", P(0));
+        Stage(0, $"D7M Services {Program.Version} · Linux", P(0, .5));
+        Stage(0, Txt.T("bBundled", Environment.Version), P(0));
         var admin = Sh.IsRoot || Sh.Which("pkexec") != null;
-        Stage(1, Sh.IsRoot ? "root · yes" : admin ? "pkexec · asks for your password when needed" : "pkexec not found (installs will fail)", P(1));
+        Stage(1, Sh.IsRoot ? "root" : Txt.T(admin ? "bPkexec" : "bPkexecNo"), P(1));
         var probe = await LxProbe.ProbeAsync();
-        Stage(2, $"{Distro.Pretty} · {Distro.Pm ?? "no package manager"}", P(2, .5));
-        Stage(2, $"{probe.Arch} · / {probe.SystemFreeGb} GB free", P(2));
+        Stage(2, $"{Distro.Pretty} · {Distro.Pm ?? Txt.T("bNoPm")}", P(2, .5));
+        Stage(2, $"{probe.Arch} · / {Txt.T("bFree", probe.SystemFreeGb)}", P(2));
         Stage(3, "CPU · " + probe.Cpu, P(3, .3));
         foreach (var g in probe.Gpus) Stage(3, "GPU · " + g.Name, P(3, .6));
         Stage(3, $"RAM · {probe.RamGb} GB", P(3));
@@ -231,7 +231,7 @@ public sealed class LxBridge
             _mbps = 0;
             Stage(4, $"dl.flathub.org · {sw.ElapsedMilliseconds} ms", P(4));
         }
-        catch { Stage(4, online ? "Speed test skipped" : "Offline · installs need internet", P(4)); }
+        catch { Stage(4, Txt.T(online ? "bSpeedSkip" : "bOffline"), P(4)); }
 
         await LxApps.RefreshFlatpaksAsync();
         var all = LxApps.All().ToList();
@@ -241,12 +241,12 @@ public sealed class LxBridge
             var dto = await AppDto(all[i]);
             apps.Add(dto);
             var det = await all[i].DetectAsync();
-            Stage(5, $"{(det.Installed ? "found  " : "missing")} · {all[i].Name}{(det.Version != null ? " " + det.Version : "")}", P(5, (i + 1.0) / all.Count));
+            Stage(5, $"{Txt.T(det.Installed ? "installed" : "missing")} · {all[i].Name}{(det.Version != null ? " " + det.Version : "")}", P(5, (i + 1.0) / all.Count));
         }
         var svc = await SvcAsync();
-        Stage(6, $"Apache · {(LxServices.Installed("apache") ? "installed" : "not installed")}", P(6, .5));
-        Stage(6, $"MariaDB · {(LxServices.Installed("maria") ? "installed" : "not installed")}", P(6));
-        Stage(7, "Ready", 100);
+        Stage(6, $"Apache · {Txt.T(LxServices.Installed("apache") ? "installed" : "missing")}", P(6, .5));
+        Stage(6, $"MariaDB · {Txt.T(LxServices.Installed("maria") ? "installed" : "missing")}", P(6));
+        Stage(7, Txt.T("bootReady"), 100);
 
         var gpus = probe.Gpus.Select(g => g.Name).ToList();
         return new

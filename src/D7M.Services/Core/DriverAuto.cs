@@ -51,7 +51,7 @@ public static class DriverAuto
                 AppId = ctx.AppId, Ct = ctx.Ct, Options = ctx.Options,
                 Report = (phase, p, d, g, t, s) => ctx.Install(p * 0.2, v.Label),
             });
-            exe = FindExe(v) ?? throw new Exception($"{v.Label} was installed but its program was not found");
+            exe = FindExe(v) ?? throw new AppError("toolMissing", v.Label);
         }
         ctx.Install(20, v.Label);
         var log = Path.Combine(Paths.Logs, $"drivers-{target}-{DateTime.Now:yyyyMMdd-HHmmss}");
@@ -74,8 +74,8 @@ public static class DriverAuto
         {
             case 0 or 500: break;
             case 1 or 5: ctx.RebootNeeded = true; break;
-            case 3 or 4 or 7: throw new Exception($"Dell Command | Update does not support this PC (code {code})");
-            default: throw new Exception($"Dell Command | Update exited with code {code}");
+            case 3 or 4 or 7: throw new AppError("toolNoPc", "Dell Command | Update");
+            default: throw new AppError("exitCode", "Dell Command | Update", code);
         }
     }
 
@@ -88,7 +88,7 @@ public static class DriverAuto
         var started = DateTime.Now;
         while (System.Diagnostics.Process.GetProcessesByName("Tvsukernel").Length > 0)
         {
-            if (DateTime.Now - started > TimeSpan.FromMinutes(90)) throw new Exception("Lenovo System Update did not finish within 90 minutes");
+            if (DateTime.Now - started > TimeSpan.FromMinutes(90)) throw new AppError("toolSlow", "Lenovo System Update", 90);
             var mins = (DateTime.Now - started).TotalMinutes;
             ctx.Install(30 + 65 * (1 - Math.Exp(-mins / 10)), "Lenovo System Update");
             await Task.Delay(5000, ctx.Ct);
@@ -105,8 +105,8 @@ public static class DriverAuto
         {
             case 0 or 256 or 257: break;
             case 3010: ctx.RebootNeeded = true; break;
-            case 4096: throw new Exception("HP Image Assistant does not support this model. Use HP Support Assistant from the Drivers page");
-            default: throw new Exception($"HP Image Assistant exited with code {code}");
+            case 4096: throw new AppError("hpNoPc");
+            default: throw new AppError("exitCode", "HP Image Assistant", code);
         }
     }
 }

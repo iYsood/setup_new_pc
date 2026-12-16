@@ -116,7 +116,7 @@ public static class SelfTest
                     var mods = m.Split('\n').Select(x => x.Trim().ToLowerInvariant()).ToHashSet();
                     var want = new[] { "curl", "mbstring", "mysqli", "openssl", "pdo_mysql" };
                     var missingMods = want.Where(x => !mods.Contains(x)).ToList();
-                    var ok = c1 == 0 && v.Contains("PHP " + pick.Version) && missingMods.Count == 0 && File.Exists(Path.Combine(dir, $"php{b.Branch[0]}apache2_4.dll"));
+                    var ok = c1 == 0 && !m.Contains("already loaded") && v.Contains("PHP " + pick.Version) && missingMods.Count == 0 && File.Exists(Path.Combine(dir, $"php{b.Branch[0]}apache2_4.dll"));
                     if (!ok) failures++;
                     results.Add(new { php = pick.Version, bytes = lastGot, progressReports = reports, version = v.Split('\n')[0].Trim(), missingModules = missingMods, apacheModule = File.Exists(Path.Combine(dir, $"php{b.Branch[0]}apache2_4.dll")), ok });
                 }

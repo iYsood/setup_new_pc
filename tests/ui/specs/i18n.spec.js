@@ -68,6 +68,43 @@ test('the language menu lists every language and switches to the one picked', as
   expect(errors).toEqual([]);
 });
 
+// All text lives in the language files, so the code may only name keys, and each key must exist.
+const src = fileURLToPath(new URL('../../../src/', import.meta.url));
+const code = ext => readdirSync(src, { recursive: true }).map(f => f.replaceAll('\\', '/'))
+  .filter(f => f.endsWith(ext) && !/(^|\/)(obj|bin|node_modules|ui)\//.test(f)).map(f => [f, readFileSync(src + f, 'utf8')]);
+
+test('every text key used in the C# code is in the language files, and every host string is used', () => {
+  const files = code('.cs'), out = [], used = new Set();
+  expect(files.length).toBeGreaterThan(20);
+  for (const [f, text] of files) {
+    // Txt.T("key", …), Txt.T(on ? "a" : "b"), new AppError("key", …) and, where the type is known, new("key", …).
+    for (const [, args] of text.matchAll(/(?:Txt\.T|AppError)\(((?:[^()"]|\([^()]*\)|"[^"]*")*)/g)) {
+      const first = args.split(',')[0].replace(/\("[^"]*"\)/g, '');
+      for (const [, k] of first.matchAll(/"([^"]*)"/g)) {
+        used.add(k);
+        if (typeof (en.host[k] ?? en[k]) !== 'string') out.push(`${f}: no text for "${k}"`);
+      }
+    }
+    for (const [, k] of text.matchAll(/new\("(msi\w+)"/g)) used.add(k);
+  }
+  expect(out).toEqual([]);
+  expect(Object.keys(en.host).filter(k => !used.has(k))).toEqual([]);
+});
+
+test('errors shown to the user are not written in the C# code', () => {
+  // Faults in D7M itself, which a user never sees in normal use, and messages that only go to the log.
+  const internal = /Unknown |Blocked URL|Not a D7M folder|Not available on Linux|Invalid (package name|Flathub id)|isn't embedded|Couldn't create the window|no source repository/;
+  const out = code('.cs').flatMap(([f, text]) => [...text.matchAll(/new (?!AppError)\w*Exception\(\s*\$?"([^"]*)"/g)].filter(m => !internal.test(m[1])).map(m => `${f}: ${m[1]}`));
+  expect(out).toEqual([]);
+});
+
+test('every text key used in the TypeScript code is in English', () => {
+  const out = [];
+  for (const [f, text] of code('.ts'))
+    for (const [, k] of text.matchAll(/\bt[f]?\('([A-Za-z]\w*)'\s*[,)]/g)) if (!(k in en)) out.push(`${f}: no text for '${k}'`);
+  expect(out).toEqual([]);
+});
+
 test('every app category in apps.json has a name in English', () => {
   const catalog = JSON.parse(readFileSync(fileURLToPath(new URL('../../../src/D7M.Shared/apps.json', import.meta.url)), 'utf8'));
   expect(catalog.categories.filter(c => !en.cat[c])).toEqual([]);

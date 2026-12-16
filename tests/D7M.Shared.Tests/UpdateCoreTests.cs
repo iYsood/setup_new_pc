@@ -115,7 +115,7 @@ public class UpdateCoreTests : IDisposable
     {
         using var http = new HttpClient(new FakeGitHub(Body));
         var asset = new ReleaseAsset("D7M-Services-Setup-9.0.0.exe", "https://api.github.com/a/2", Body.Length, Sha(Encoding.UTF8.GetBytes("something else")));
-        await Assert.ThrowsAsync<InvalidDataException>(() => UpdateCore.DownloadAsync(http, asset, null, _dir, ct: TestContext.Current.CancellationToken));
+        Assert.Equal("upMismatch", (await Assert.ThrowsAsync<AppError>(() => UpdateCore.DownloadAsync(http, asset, null, _dir, ct: TestContext.Current.CancellationToken))).Key);
         Assert.Empty(Directory.GetFiles(_dir));
     }
 
@@ -123,7 +123,7 @@ public class UpdateCoreTests : IDisposable
     public async Task Download_refuses_a_file_without_a_digest()
     {
         using var http = new HttpClient(new FakeGitHub(Body));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateCore.DownloadAsync(http, new ReleaseAsset("a.exe", "u", 1, null), null, _dir, ct: TestContext.Current.CancellationToken));
+        Assert.Equal("upNoSha", (await Assert.ThrowsAsync<AppError>(() => UpdateCore.DownloadAsync(http, new ReleaseAsset("a.exe", "u", 1, null), null, _dir, ct: TestContext.Current.CancellationToken))).Key);
     }
 
     [Fact]

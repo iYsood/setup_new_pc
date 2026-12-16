@@ -22,10 +22,10 @@ public class VersionTests
     [InlineData(1641u, true)]
     [InlineData(1602u, false)]
     [InlineData(1603u, false)]
-    public void Msi_result_codes(uint rc, bool ok)
-    {
-        Assert.Equal(ok, Msi.Ok(rc));
-        // A successful code must never be reported as an error.
-        if (ok) Assert.StartsWith("OK", Msi.Describe(rc));
-    }
+    public void Msi_result_codes(uint rc, bool ok) => Assert.Equal(ok, Msi.Ok(rc));
+
+    [Theory]
+    [InlineData(1603u, "Node.js: a fatal error stopped the installation.")]
+    [InlineData(1625u, "Node.js: Windows Installer error 1625.")]
+    public void Msi_errors_are_explained_from_the_language_files(uint rc, string text) => Assert.Equal(text, Msi.Error("Node.js", rc).Message);
 }

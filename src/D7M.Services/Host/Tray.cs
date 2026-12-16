@@ -55,7 +55,7 @@ internal sealed class Tray : IDisposable
         int next = 1;
         void Item(nint m, string text, Action a, bool enabled = true) { actions[next] = a; AppendMenuW(m, MF_STRING | (enabled ? 0 : MF_GRAYED), next++, text); }
 
-        Item(menu, "Open D7M Services", _win.BringToFront);
+        Item(menu, Txt.T("trayOpen"), _win.BringToFront);
         AppendMenuW(menu, MF_SEPARATOR, 0, null);
         foreach (var (key, name) in new[] { ("apache", "Apache"), ("maria", "MariaDB") })
         {
@@ -64,21 +64,21 @@ internal sealed class Tray : IDisposable
             if (!s.Installed) continue;
             var sub = CreatePopupMenu();
             subs.Add(sub);
-            Item(sub, s.Running ? "Stop" : "Start", () => Bg.Run(async () =>
+            Item(sub, Txt.T(s.Running ? "stop" : "start"), () => Bg.Run(async () =>
             {
                 if (s.Running) await ServiceManager.StopAsync(key); else await ServiceManager.StartAsync(key);
                 _bridge.EmitServices();
             }, $"{name} from tray"));
-            Item(sub, "Restart", () => Bg.Run(async () => { await ServiceManager.RestartAsync(key); _bridge.EmitServices(); }, $"{name} restart from tray"), s.Running);
-            AppendMenuW(menu, MF_POPUP, sub, $"{name} · {(s.Running ? "running" : "stopped")}");
+            Item(sub, Txt.T("restart"), () => Bg.Run(async () => { await ServiceManager.RestartAsync(key); _bridge.EmitServices(); }, $"{name} restart from tray"), s.Running);
+            AppendMenuW(menu, MF_POPUP, sub, $"{name} · {Txt.T(s.Running ? "running" : "stopped")}");
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, null);
-        Item(menu, "Exit", _win.ExitApp);
+        Item(menu, Txt.T("trayExit"), _win.ExitApp);
 
         GetCursorPos(out var pt);
         // The window must be in front, or the menu doesn't close when you click elsewhere.
         SetForegroundWindow(_win.Handle);
-        var cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, _win.Handle, 0);
+        var cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | (Txt.Rtl ? 0x8000u /* TPM_LAYOUTRTL */ : 0), pt.x, pt.y, _win.Handle, 0);
         PostMessageW(_win.Handle, WM_NULL, 0, 0);
         DestroyMenu(menu); // also destroys the submenus attached to it
         if (actions.TryGetValue(cmd, out var run)) run();
@@ -90,7 +90,7 @@ internal sealed class Tray : IDisposable
         _ballooned = true;
         var d = Data(NIF_INFO);
         Copy("D7M Services", d.szInfoTitle, 64);
-        Copy("Still running here. Right-click for Apache and MariaDB controls.", d.szInfo, 256);
+        Copy(Txt.T("trayHint"), d.szInfo, 256);
         Shell_NotifyIconW(NIM_MODIFY, ref d);
     }
 

@@ -9,7 +9,7 @@
     <LangVersion>14</LangVersion>
     <RootNamespace>D7M.Linux</RootNamespace>
     <AssemblyName>d7m-services</AssemblyName>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Product>D7M Services</Product>
     <Company>D7M</Company>
     <Description>D7M Services for Linux: set up a fresh Linux PC in one go.</Description>
@@ -31,6 +31,7 @@
   <ItemGroup>
     <Compile Include="..\D7M.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\D7M.Shared\apps.json" LogicalName="apps.json" />
+    <EmbeddedResource Include="..\D7M.Services\ui-src\locales\*.json" LogicalName="locales/%(Filename).json" WithCulture="false" />
     <EmbeddedResource Include="..\D7M.Services\ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\D7M.Services\Assets\d7m-256.png" LogicalName="d7m.png" />
   </ItemGroup>

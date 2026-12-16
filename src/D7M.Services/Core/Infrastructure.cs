@@ -301,7 +301,7 @@ public static class WebViewRuntime
             (got, total, _) => progress(total > 0 ? got * 100.0 / total : -1), CancellationToken.None);
         progress(-1);
         var (code, _) = await Shell.RunAsync(file, "/silent /install");
-        if (code != 0 && !IsInstalled()) throw new Exception($"WebView2 setup exited with code {code}");
+        if (code != 0 && !IsInstalled()) throw new AppError("setupCode", "WebView2", code);
     }
 }
 

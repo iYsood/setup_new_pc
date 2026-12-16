@@ -15,7 +15,7 @@ public static class LxProbe
         var cpuinfo = R("/proc/cpuinfo");
         string Field(string name) => Regex.Match(cpuinfo, $@"^{name}\s*:\s*(.+)$", RegexOptions.Multiline).Groups[1].Value.Trim();
         var cpu = Field("model name");
-        if (cpu.Length == 0) cpu = Field("Hardware") is { Length: > 0 } h ? h : (await Sh.Out("lscpu")).Split('\n').FirstOrDefault(l => l.StartsWith("Model name"))?.Split(':', 2)[1].Trim() ?? "Unknown CPU";
+        if (cpu.Length == 0) cpu = Field("Hardware") is { Length: > 0 } h ? h : (await Sh.Out("lscpu")).Split('\n').FirstOrDefault(l => l.StartsWith("Model name"))?.Split(':', 2)[1].Trim() ?? Txt.T("unknownCpu");
         var vendor = Field("vendor_id");
         var threads = Environment.ProcessorCount;
         var cores = Regex.Matches(cpuinfo, @"^physical id\s*:\s*(\d+)[\s\S]*?^core id\s*:\s*(\d+)", RegexOptions.Multiline)

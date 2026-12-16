@@ -103,4 +103,57 @@ public class PhpManagerTests
         PhpManager.WriteDefaultIni(d.Root, "8.4.2");
         Assert.False(File.Exists(Path.Combine(d.Root, "php.ini")));
     }
+
+    // The same shape as PHP's own template: an example in the comments, then the real line.
+    private const string IniExample = "; For example:\r\n;\r\n;   extension=mysqli\r\n;\r\n; When the extension\r\n;extension=mbstring\r\n;extension=exif      ; Must be after mbstring\r\n;extension=mysqli\r\n\r\n;extension=zip\r\n";
+
+    private static int Active(string ini, string name) =>
+        System.Text.RegularExpressions.Regex.Count(ini, $@"(?m)^[ \t]*extension={name}\b");
+
+    [Fact]
+    public void WriteDefaultIni_turns_mysqli_on_once_and_keeps_the_example()
+    {
+        using var d = new TempDir();
+        d.Write("php.ini-development", IniExample);
+        PhpManager.WriteDefaultIni(d.Root, "8.3.28");
+
+        Assert.Equal(IniExample.Replace("\n;extension=mysqli", "\nextension=mysqli").Replace(";extension=mbstring", "extension=mbstring").Replace(";extension=zip", "extension=zip"), d.Read("php.ini"));
+    }
+
+    [Fact]
+    public void SetIniExtension_on_and_off_again_gives_the_same_file()
+    {
+        var on = PhpManager.SetIniExtension(IniExample, "mysqli", true, "mysqli");
+        Assert.Equal(1, Active(on, "mysqli"));
+        Assert.Equal(on, PhpManager.SetIniExtension(on, "mysqli", true, "mysqli"));
+        Assert.Equal(IniExample, PhpManager.SetIniExtension(on, "mysqli", false, "mysqli"));
+    }
+
+    [Fact]
+    public void SetIniExtension_uses_the_templates_line_when_it_has_a_note()
+    {
+        var on = PhpManager.SetIniExtension(IniExample, "exif", true, "exif");
+        Assert.Contains("\r\nextension=exif      ; Must be after mbstring\r\n", on);
+        Assert.Equal(1, Active(on, "exif"));
+    }
+
+    [Fact]
+    public void SetIniExtension_adds_a_missing_line_and_turns_off_every_repeat()
+    {
+        Assert.EndsWith("\r\nextension=soap\r\n", PhpManager.SetIniExtension(IniExample, "soap", true, "soap"));
+        Assert.Equal(IniExample, PhpManager.SetIniExtension(IniExample, "soap", false, "soap"));
+        Assert.Equal(0, Active(PhpManager.SetIniExtension("extension=mysqli\r\nextension=mysqli\r\n", "mysqli", false, "mysqli"), "mysqli"));
+    }
+
+    [Fact]
+    public void RepairInis_leaves_one_line_per_extension_and_skips_good_files()
+    {
+        using var d = new TempDir();
+        d.Write("8.3/php.ini", ";\r\nextension=mysqli\r\n;\r\nextension=curl\r\nextension=mysqli\r\n");
+        d.Write("8.4/php.ini", IniExample);
+        PhpManager.RepairInis(d.Root);
+
+        Assert.Equal(";\r\n;extension=mysqli\r\n;\r\nextension=curl\r\nextension=mysqli\r\n", d.Read("8.3/php.ini"));
+        Assert.Equal(IniExample, d.Read("8.4/php.ini"));
+    }
 }

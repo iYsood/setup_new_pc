@@ -87,7 +87,7 @@ public static class GitHub
             var n = a.GetProperty("name").GetString()!;
             if (pick(n)) return (t, a.GetProperty("browser_download_url").GetString()!, a.GetProperty("size").GetInt64(), n);
         }
-        throw new Exception($"No matching download in {repo} {t}");
+        throw new AppError("noDownload", repo, t);
     }
 }
 
@@ -111,7 +111,7 @@ public static class Catalog
         ctx.Install(1, null);
         var code = await Proc.RunEstimatedAsync(file, args, seconds, (p, d) => ctx.Install(p, d), ct: ctx.Ct);
         if (code is 3010 or 1641) { ctx.RebootNeeded = true; return; }
-        if (code != 0 && !okCodes.Contains(code)) throw new Exception($"{name} setup exited with code {code}");
+        if (code != 0 && !okCodes.Contains(code)) throw new AppError("setupCode", name, code);
     }
 
     public static readonly List<AppDef> Apps = new()
@@ -139,7 +139,7 @@ public static class Catalog
                 var zip = await ctx.DownloadAsync(r.Url, r.FileName, "All-in-One Runtimes");
                 var dir = Path.Combine(Path.GetTempPath(), "D7M-runtimes");
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
-                Zip.Extract(zip, dir, p => ctx.Install(p * 0.25, "Extracting"));
+                Zip.Extract(zip, dir, p => ctx.Install(p * 0.25, Txt.T("extract", "All-in-One Runtimes")));
                 // The package's main script asks questions and reboots the PC, so run its four parts directly.
                 var steps = new[]
                 {
@@ -159,7 +159,7 @@ public static class Catalog
                         (p, _) => ctx.Install(25 + (idx + p / 100) * 75 / steps.Length, label), Path.GetDirectoryName(path), ct: ctx.Ct);
                 }
                 try { Directory.Delete(dir, true); } catch { }
-                if (!Runtimes.VcRedistX64()) throw new Exception("Visual C++ runtimes didn't install");
+                if (!Runtimes.VcRedistX64()) throw new AppError("vcFail");
             },
         },
 
@@ -201,7 +201,7 @@ public static class Catalog
                             return new Resolved(url, Path.GetFileName(url), rel.name.Replace("Python ", ""), f.TryGetProperty("filesize", out var s) && s.TryGetInt64(out var sz) ? sz : null);
                     }
                 }
-                throw new Exception("python.org has no 64-bit Windows installer listed");
+                throw new AppError("noInstaller", "Python");
             },
             Install = async ctx =>
             {
@@ -232,14 +232,14 @@ public static class Catalog
                     var url = $"https://nodejs.org/dist/{v}/node-{v}-x64.msi";
                     return new Resolved(url, Path.GetFileName(url), v.TrimStart('v') + " LTS", await Net.HeadSizeAsync(url, ct));
                 }
-                throw new Exception("No Node.js LTS release found");
+                throw new AppError("noInstaller", "Node.js LTS");
             },
             Install = async ctx =>
             {
                 var r = await Find("node").Resolve!(ctx.Ct);
                 var f = await ctx.DownloadAsync(r.Url, r.FileName, "Node.js " + r.Version);
                 var rc = await Msi.InstallAsync(f, "ADDLOCAL=ALL", (p, a) => ctx.Install(p, a));
-                if (!Msi.Ok(rc)) throw new Exception("Node.js: " + Msi.Describe(rc));
+                if (!Msi.Ok(rc)) throw Msi.Error("Node.js", rc);
                 if (rc is 3010 or 1641) ctx.RebootNeeded = true;
             },
         },
@@ -294,21 +294,21 @@ public static class Catalog
                         var url = f.GetProperty("file_download_url").GetString()!.Replace("http://", "https://");
                         return new Resolved(url, name, rel.Name + " LTS", await Net.HeadSizeAsync(url, ct));
                     }
-                throw new Exception("No MariaDB Windows installer found");
+                throw new AppError("noInstaller", "MariaDB");
             },
             Install = async ctx =>
             {
                 // Same-series upgrades keep the existing service, data and password.
                 var upgrade = Find("maria").Detect().Installed;
                 var pw = ctx.Opt("password");
-                if (!upgrade && string.IsNullOrEmpty(pw)) throw new Exception("A root password is needed to install MariaDB");
+                if (!upgrade && string.IsNullOrEmpty(pw)) throw new AppError("mariaPwNeeded");
                 var port = ServiceManager.PortBusy(3306) ? 3307 : 3306;
                 if (!upgrade && port != 3306) Log.Warn("Port 3306 is in use, so MariaDB will listen on 3307");
                 var r = await Find("maria").Resolve!(ctx.Ct);
                 var f = await ctx.DownloadAsync(r.Url, r.FileName, "MariaDB " + r.Version);
                 var props = upgrade ? "ADDLOCAL=ALL" : $"SERVICENAME=MariaDB PORT={port} PASSWORD=\"{pw!.Replace("\"", "\"\"")}\" UTF8=1 ADDLOCAL=ALL";
                 var rc = await Msi.InstallAsync(f, props, (p, a) => ctx.Install(p, a));
-                if (!Msi.Ok(rc)) throw new Exception("MariaDB: " + Msi.Describe(rc));
+                if (!Msi.Ok(rc)) throw Msi.Error("MariaDB", rc);
                 if (rc is 3010 or 1641) ctx.RebootNeeded = true;
                 if (Heidi() == null)
                 {
@@ -342,7 +342,7 @@ public static class Catalog
                 var html = await Net.GetStringAsync("https://www.apachelounge.com/download/", ct);
                 var best = Regex.Matches(html, @"/download/VS(\d+)/binaries/httpd-([\d.]+)-(\d+)-[Ww]in64-VS\d+\.zip")
                     .OrderByDescending(m => int.Parse(m.Groups[1].Value)).ThenByDescending(m => V(m.Groups[2].Value)).ThenByDescending(m => m.Groups[3].Value)
-                    .FirstOrDefault() ?? throw new Exception("Apache Lounge download page changed, no Win64 zip found");
+                    .FirstOrDefault() ?? throw new AppError("noApacheZip");
                 var url = "https://www.apachelounge.com" + best.Value;
                 return new Resolved(url, Path.GetFileName(url), best.Groups[2].Value, await Net.HeadSizeAsync(url, ct));
             },
@@ -353,8 +353,8 @@ public static class Catalog
                 await Runtimes.EnsureVcRedistAsync(ctx);
                 var tmp = Path.Combine(Path.GetTempPath(), "D7M-apache");
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-                Zip.Extract(zip, tmp, p => ctx.Install(10 + p * 0.5, "Extracting"));
-                var src = Directory.GetDirectories(tmp, "Apache24", SearchOption.AllDirectories).FirstOrDefault() ?? throw new Exception("Zip has no Apache24 folder");
+                Zip.Extract(zip, tmp, p => ctx.Install(10 + p * 0.5, Txt.T("extract", "Apache")));
+                var src = Directory.GetDirectories(tmp, "Apache24", SearchOption.AllDirectories).FirstOrDefault() ?? throw new AppError("noApacheZip");
                 var upgrade = File.Exists(Path.Combine(Paths.ApacheRoot, "bin", "httpd.exe"));
                 if (upgrade)
                 {
@@ -385,11 +385,11 @@ public static class Catalog
                             Directory.Move(d, target);
                         }
                         if (wasRunning) await ServiceManager.StartAsync("apache");
-                        throw new Exception("The new Apache didn't accept your config, so the old version was restored: " + testOut);
+                        throw new AppError("apacheRestored", testOut);
                     }
                     try { Directory.Delete(bak, true); } catch { }
                     Log.Ok($"Apache updated to {r.Version}; your config, htdocs and logs were kept");
-                    if (wasRunning) { ctx.Install(92, "Starting Apache"); await ServiceManager.StartAsync("apache"); }
+                    if (wasRunning) { ctx.Install(92, Txt.T("startSvc", "Apache")); await ServiceManager.StartAsync("apache"); }
                     ctx.Install(100, null);
                     return;
                 }
@@ -401,17 +401,17 @@ public static class Catalog
                 }
                 Directory.Move(src, Paths.ApacheRoot);
                 try { Directory.Delete(tmp, true); } catch { }
-                ctx.Install(70, "Configuring");
+                ctx.Install(70, Txt.T("configure", "Apache"));
                 var port = ServiceManager.PortBusy(80) ? 8080 : 80;
                 if (port != 80) Log.Warn($"Port 80 is used by {ServiceManager.PortOwner(80)}, so Apache will listen on 8080");
                 ConfigureApache(port);
-                ctx.Install(80, "Registering the Apache2.4 service");
+                ctx.Install(80, Txt.T("regService", "Apache2.4"));
                 var bin = Path.Combine(Paths.ApacheRoot, "bin");
                 var (code, output) = await Shell.RunAsync(Path.Combine(bin, "httpd.exe"), "-k install -n \"Apache2.4\"", bin);
-                if (code != 0 && !output.Contains("already", StringComparison.OrdinalIgnoreCase)) throw new Exception("Apache service install failed: " + output.Trim());
+                if (code != 0 && !output.Contains("already", StringComparison.OrdinalIgnoreCase)) throw new AppError("svcInstallFail", "Apache", output.Trim());
                 await ServiceManager.SetAutoStartAsync("apache", true);
                 await PhpManager.WireApacheAsync();
-                ctx.Install(92, "Starting Apache");
+                ctx.Install(92, Txt.T("startSvc", "Apache"));
                 await ServiceManager.StartAsync("apache");
                 ctx.Install(100, null);
             },

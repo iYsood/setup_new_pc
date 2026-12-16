@@ -78,7 +78,7 @@ public static class EditorPackages
             }
         }
         ctx.Pkg(100, null);
-        if (failed.Count == names.Count) throw new Exception("None of the packages installed. Check the Activity log.");
+        if (failed.Count == names.Count) throw new AppError("pkgNone");
     }
 
     /// <summary>Atom's registry is gone, so fetch the package source from GitHub (via Pulsar's registry metadata).</summary>

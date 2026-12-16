@@ -4,6 +4,15 @@ Notable changes to D7M Services. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-17
+
+### Changed
+- **Languages:** error messages, install steps, startup lines, the tray menu and folder pickers now follow the language you picked; they were always in English. All the text of a language is in one file, `ui-src/locales/<language>.json`.
+- **Arabic:** text no longer uses tanween marks ("جاري التحميل" instead of "جارٍ التحميل").
+
+### Fixed
+- **PHP:** `mysqli` was turned on twice in `php.ini`, so PHP printed `Module "mysqli" is already loaded` on every run. D7M now turns each extension on once, and repairs the `php.ini` of installed PHP versions when it starts.
+
 ## [1.0.2] - 2026-12-12
 
 ### Added
@@ -68,7 +77,8 @@ First public release.
 - **Looks:** light and dark themes, and a light mode that turns itself on for older PCs.
 - **Automatic updates** from GitHub releases. Every download is checked against GitHub's SHA-256, and the update installs when you close the app. You can choose *Automatic*, *Notify only* or *Off*.
 
-[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.3
 [1.0.2]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.2
 [1.0.1]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.1
 [1.0.0]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.0

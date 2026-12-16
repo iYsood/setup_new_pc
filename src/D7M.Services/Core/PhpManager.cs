@@ -137,7 +137,7 @@ public static class PhpManager
     public static async Task<string> UrlAsync(PhpPick p)
     {
         var b = (await BuildsAsync()).FirstOrDefault(x => x.Version == p.Version && x.Ts == p.Ts && x.Arch == p.Arch);
-        return b?.Url ?? throw new Exception($"No build for PHP {p.Version}");
+        return b?.Url ?? throw new AppError("phpNoBuild", p.Version);
     }
 
     public static async Task<long> SizeOfAsync(IEnumerable<PhpPick> picks)
@@ -156,7 +156,7 @@ public static class PhpManager
         foreach (var p in picks)
         {
             var b = builds.FirstOrDefault(x => x.Version == p.Version && x.Ts == p.Ts && x.Arch == p.Arch)
-                    ?? throw new Exception($"PHP {p.Version} {(p.Ts ? "TS" : "NTS")} {p.Arch} isn't published for Windows");
+                    ?? throw new AppError("phpNoBuild", $"{p.Version} {(p.Ts ? "TS" : "NTS")} {p.Arch}");
             files.Add((p, await ctx.DownloadAsync(b.Url, Path.GetFileName(new Uri(b.Url).LocalPath), $"PHP {p.Version}")));
         }
         // VC++ runtime check: PHP refuses to start without it.
@@ -174,15 +174,15 @@ public static class PhpManager
             }
             Directory.CreateDirectory(dir);
             var idx = i;
-            Zip.Extract(zip, dir, f => ctx.Install((idx + f / 100.0) / files.Count * 85, $"Extracting PHP {p.Version}"));
+            Zip.Extract(zip, dir, f => ctx.Install((idx + f / 100.0) / files.Count * 85, Txt.T("extract", "PHP " + p.Version)));
             if (p.Arch == "x86") File.WriteAllText(Path.Combine(dir, "x86.d7m"), "");
             ServiceManager.NoteOwnWrite(keepIni);
-            if (savedIni != null) File.WriteAllText(keepIni, savedIni);
+            if (savedIni != null) File.WriteAllText(keepIni, RemoveRepeatedExtensions(savedIni));
             else WriteDefaultIni(dir, p.Version);
             Log.Ok($"PHP {p.Version} extracted to {dir}");
             i++;
         }
-        ctx.Install(90, "Setting the active version");
+        ctx.Install(90, Txt.T("phpActivate"));
         var target = active ?? Active() ?? picks.Select(p => p.Branch).OrderByDescending(V).First();
         await SetActiveAsync(target);
         ctx.Install(100, null);
@@ -200,8 +200,7 @@ public static class PhpManager
         {
             var name = e == "gd" && v < new Version(8, 0) ? "gd2" : e;
             if (e == "sodium" && v < new Version(7, 2)) continue;
-            var pat = oldStyle ? $@"^;\s*extension\s*=\s*php_{name}\.dll\s*$" : $@"^;\s*extension\s*=\s*{name}\s*$";
-            ini = Regex.Replace(ini, pat, oldStyle ? $"extension=php_{name}.dll" : $"extension={name}", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+            ini = SetIniExtension(ini, e, true, oldStyle ? $"php_{name}.dll" : name, addIfMissing: false);
         }
         var tz = TimeZoneInfo.TryConvertWindowsIdToIanaId(TimeZoneInfo.Local.Id, out var iana) ? iana : "UTC";
         ini = Regex.Replace(ini, @"^;\s*date\.timezone\s*=.*$", $"date.timezone = {tz}", RegexOptions.Multiline);
@@ -215,7 +214,7 @@ public static class PhpManager
     public static async Task SetActiveAsync(string branch)
     {
         var dir = Path.Combine(Paths.PhpRoot, branch);
-        if (!File.Exists(Path.Combine(dir, "php.exe"))) throw new Exception($"PHP {branch} isn't installed");
+        if (!File.Exists(Path.Combine(dir, "php.exe"))) throw new AppError("notInstalled", "PHP " + branch);
         await Junction.SetAsync(Paths.PhpCurrent, dir);
         EnvPath.EnsureMachine(Paths.PhpCurrent, front: true);
         Log.Ok($"PHP {branch} is now active ({Paths.PhpCurrent} → {dir})");
@@ -269,7 +268,7 @@ public static class PhpManager
         foreach (var e in KnownExt)
         {
             if (!File.Exists(Path.Combine(ext, $"php_{e}.dll")) && !(e == "gd" && File.Exists(Path.Combine(ext, "php_gd2.dll")))) continue;
-            var on = Regex.IsMatch(text, $@"(?m)^\s*extension\s*=\s*(php_)?{(e == "gd" ? "gd2?" : e)}(\.dll)?\s*$", RegexOptions.IgnoreCase);
+            var on = ExtLine(e).Matches(text).Any(m => !m.Groups["off"].Success);
             list.Add((e, on));
         }
         return list;
@@ -277,17 +276,71 @@ public static class PhpManager
 
     public static void SetExtension(string name, bool on)
     {
-        var active = Active() ?? throw new Exception("No active PHP");
+        var active = Active() ?? throw new AppError("phpNoActive");
         var ini = Path.Combine(Paths.PhpRoot, active, "php.ini");
         var text = File.ReadAllText(ini);
-        var pattern = $@"(?m)^\s*;?\s*extension\s*=\s*(php_)?{(name == "gd" ? "gd2?" : Regex.Escape(name))}(\.dll)?\s*$";
-        var oldStyle = V(active) < new Version(7, 2);
-        var line = oldStyle ? $"extension=php_{(name == "gd" ? "gd2" : name)}.dll" : $"extension={(name == "gd" && V(active) < new Version(8, 0) ? "gd2" : name)}";
-        if (Regex.IsMatch(text, pattern)) text = Regex.Replace(text, pattern, on ? line : ";" + line);
-        else if (on) text += Environment.NewLine + line + Environment.NewLine;
+        var module = name == "gd" && V(active) < new Version(8, 0) ? "gd2" : name;
+        text = SetIniExtension(text, name, on, V(active) < new Version(7, 2) ? $"php_{module}.dll" : module);
         ServiceManager.NoteOwnWrite(ini);
         File.WriteAllText(ini, text);
         ServiceManager.MarkPending("apache", $"ext|{name}|{(on ? "on" : "off")}");
         Log.Info($"PHP {active}: {name} {(on ? "enabled" : "disabled")}");
+    }
+
+    // One "extension=name" line, on or commented out. Spaces only ([ \t], not \s), so a match never runs into the next line.
+    private static Regex ExtLine(string name) =>
+        new($@"^[ \t]*(?<off>;[; \t]*)?extension[ \t]*=[ \t]*""?(php_)?{(name == "gd" ? "gd2?" : Regex.Escape(name))}(\.dll)?""?(?<note>[ \t]*(;[^\r\n]*)?)(?=\r?$)", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Turns an extension on or off in php.ini text and leaves at most one active line for it.
+    /// php.ini also has "extension=mysqli" as an example in its comments, above the real line, so the last match is the one to use.
+    /// </summary>
+    internal static string SetIniExtension(string text, string name, bool on, string module, bool addIfMissing = true)
+    {
+        var rx = ExtLine(name);
+        var lines = rx.Matches(text);
+        var active = lines.Where(m => !m.Groups["off"].Success).ToList();
+        if (lines.Count == 0)
+            return on && addIfMissing ? text.TrimEnd() + "\r\n" + $"extension={module}\r\n" : text;
+        var use = !on ? -1 : (active.LastOrDefault() ?? lines[^1]).Index;
+        return rx.Replace(text, m =>
+            m.Index == use ? $"extension={module}{m.Groups["note"].Value}"
+            : m.Groups["off"].Success ? m.Value
+            : ";" + m.Value);
+    }
+
+    /// <summary>Comments out repeated lines for the same extension: PHP warns "Module is already loaded" on every run.</summary>
+    internal static string RemoveRepeatedExtensions(string text)
+    {
+        foreach (var e in KnownExt)
+        {
+            var active = ExtLine(e).Matches(text).Where(m => !m.Groups["off"].Success).ToList();
+            foreach (var m in active.SkipLast(1).Reverse()) text = text.Insert(m.Index, ";");
+        }
+        return text;
+    }
+
+    /// <summary>D7M 1.0.2 and older turned mysqli on twice in every php.ini they wrote. Repairs the installed versions at startup.</summary>
+    public static void RepairInis() => RepairInis(Paths.PhpRoot);
+
+    internal static void RepairInis(string root)
+    {
+        if (!Directory.Exists(root)) return;
+        foreach (var dir in Directory.GetDirectories(root))
+        {
+            var ini = Path.Combine(dir, "php.ini");
+            // "current" is a link to one of the other folders.
+            if (File.GetAttributes(dir).HasFlag(FileAttributes.ReparsePoint) || !File.Exists(ini)) continue;
+            try
+            {
+                var text = File.ReadAllText(ini);
+                var next = RemoveRepeatedExtensions(text);
+                if (next == text) continue;
+                ServiceManager.NoteOwnWrite(ini);
+                File.WriteAllText(ini, next);
+                Log.Ok($"PHP {Path.GetFileName(dir)}: removed repeated extension lines from php.ini");
+            }
+            catch (Exception ex) { Log.Error($"Couldn't repair {ini}", ex); }
+        }
     }
 }

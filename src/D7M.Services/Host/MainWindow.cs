@@ -59,7 +59,7 @@ internal sealed class MainWindow
         if (Handle == 0) throw new Exception($"Couldn't create the window (error {Marshal.GetLastPInvokeError()})");
         int round = 2; // DWMWCP_ROUND
         DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
-        _retryBtn = CreateWindowExW(0, "BUTTON", "Try again", WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON, 0, 0, 0, 0, Handle, RetryId, inst, 0);
+        _retryBtn = CreateWindowExW(0, "BUTTON", Txt.T("retry"), WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON, 0, 0, 0, 0, Handle, RetryId, inst, 0);
         MakeFonts();
         // Re-apply the frame so WM_NCCALCSIZE removes the title bar before the first paint,
         // then grow the window by its invisible resize borders so the visible part has the intended size.
@@ -114,14 +114,14 @@ internal sealed class MainWindow
     private async Task StartAsync()
     {
         ShowWindow(_retryBtn, SW_HIDE);
-        SetStatus("Starting…", -1);
+        SetStatus(Txt.T("winStarting"), -1);
         try
         {
             if (!WebViewRuntime.IsInstalled())
             {
-                SetStatus("Installing the Microsoft Edge WebView2 runtime that D7M uses to draw its window. This happens once.", -1);
+                SetStatus(Txt.T("webviewGet"), -1);
                 await WebViewRuntime.InstallAsync(p => UiThread.Post(() => SetStatus(_status, p)));
-                SetStatus("Starting…", -1);
+                SetStatus(Txt.T("winStarting"), -1);
             }
 
             var env = await CoreWebView2Environment.CreateAsync(null, Paths.WebViewData,
@@ -176,7 +176,7 @@ internal sealed class MainWindow
             _web?.Close();
             _web = null;
             KillTimer(Handle, ProgressTimer);
-            SetStatus("D7M couldn't start its display engine. Check your internet connection and try again.\n" + ex.Message, 0);
+            SetStatus(Txt.T("webviewFail") + "\n" + Txt.Of(ex), 0);
             ShowWindow(_retryBtn, SW_SHOW);
             Layout();
         }
@@ -227,7 +227,7 @@ internal sealed class MainWindow
         {
             var old = SelectObject(hdc, _fontText);
             var measure = text;
-            DrawTextW(hdc, _status, -1, ref measure, 0x0400 | 0x0010 | 0x0001); // DT_CALCRECT | DT_WORDBREAK | DT_CENTER
+            DrawTextW(hdc, _status, -1, ref measure, 0x0400 | 0x0010 | 0x0001 | RtlText); // DT_CALCRECT | DT_WORDBREAK | DT_CENTER
             textH = measure.Height;
             SelectObject(hdc, old);
         }
@@ -238,6 +238,8 @@ internal sealed class MainWindow
         var btn = new RECT { left = cx - S(60), right = cx + S(60), top = bar.bottom + S(22), bottom = bar.bottom + S(58) };
         return (text, bar, btn);
     }
+
+    private static uint RtlText => Txt.Rtl ? 0x00020000u : 0; // DT_RTLREADING
 
     private void Paint()
     {
@@ -266,7 +268,7 @@ internal sealed class MainWindow
         DrawTextW(hdc, "D7M", -1, ref title, 0x0001 | 0x0004 | 0x0020); // DT_CENTER | DT_VCENTER | DT_SINGLELINE
         SelectObject(hdc, _fontText);
         SetTextColor(hdc, Rgb(0xED, 0xEB, 0xF7));
-        DrawTextW(hdc, _status, -1, ref text, 0x0010 | 0x0001);
+        DrawTextW(hdc, _status, -1, ref text, 0x0010 | 0x0001 | RtlText);
         SelectObject(hdc, old);
 
         var track = CreateSolidBrush(Rgb(0x25, 0x25, 0x34));

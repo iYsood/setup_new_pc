@@ -95,7 +95,7 @@ public static class Win7Pack
                     {
                         dst.Close();
                         File.Delete(part);
-                        throw new InvalidDataException($"{it.Kb} didn't match Microsoft's checksum. Try again.");
+                        throw new AppError("w7Sum", it.Kb);
                     }
                 }
                 File.Move(part, path, overwrite: true);
@@ -253,12 +253,12 @@ public static class Win7PackJob
     /// Progress goes to <paramref name="emit"/> as {kb, i, n, done, total}.</summary>
     public static async Task<string> RunAsync(string parent, string arch, bool sp1, Action<object> emit)
     {
-        if (_cts != null) throw new InvalidOperationException("The Windows 7 updates are already downloading.");
+        if (_cts != null) throw new AppError("w7Busy");
         var dir = Path.Combine(parent, Win7Pack.FolderName(arch));
         var need = Win7Pack.For(arch, sp1).Where(x => !(File.Exists(Path.Combine(dir, x.FileName)) && new FileInfo(Path.Combine(dir, x.FileName)).Length == x.Size)).Sum(x => x.Size);
         var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(parent))!).AvailableFreeSpace;
         if (free < need + (64L << 20))
-            throw new IOException($"Not enough free space: the updates need {need / 1e9:0.0} GB and the drive has {free / 1e9:0.0} GB free.");
+            throw new AppError("w7Space", $"{need / 1e9:0.0}", $"{free / 1e9:0.0}");
         _cts = new CancellationTokenSource();
         try
         {

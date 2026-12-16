@@ -27,7 +27,7 @@ public static class Reboot
         var exe = Environment.ProcessPath!;
         var user = $"{Environment.UserDomainName}\\{Environment.UserName}";
         Shell.RunSync("schtasks.exe", $"/Create /TN \"{TaskName}\" /TR \"\\\"{exe}\\\" --resume\" /SC ONLOGON /RU \"{user}\" /IT /RL HIGHEST /F");
-        Shell.RunSync("shutdown.exe", $"/r /t {seconds} /c \"D7M Services is restarting Windows to finish an installation. It continues after you sign in.\"");
+        Shell.RunSync("shutdown.exe", $"/r /t {seconds} /c \"{Txt.T("rebootMsg")}\"");
     }
 
     public static void Now()

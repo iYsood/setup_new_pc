@@ -40,7 +40,7 @@ export function call(cmd: string, args?: object): Promise<any> {
 export function onHostMessage(m) {
   if (m.id && pending.has(m.id)) {
     const p = pending.get(m.id); pending.delete(m.id);
-    m.ok ? p.res(m.data) : p.rej(new Error(m.error || 'Failed'));
+    m.ok ? p.res(m.data) : p.rej(new Error(m.error || t('failed')));
   } else if (m.evt) onEvent(m.evt, m.data);
 }
 if (wv2) window.chrome!.webview!.addEventListener('message', e => onHostMessage(e.data));
@@ -162,7 +162,7 @@ export function appCard(a) {
   if (a.id === 'vs') extra = `<div class="meta">${(S.settings?.vsWorkloads || []).map(w => `<span class="tag">${esc(VS_WL.find(x => x[0] === w)?.[1] || w)}</span>`).join('')}</div>`;
   else if (isPhp && a.installed && S.php) extra = `<div class="meta">${S.php!.installed.map(x => `<span class="tag" style="${x.branch === S.php!.active ? 'border-color:var(--primary);color:var(--primary)' : ''}">PHP ${esc(x.version)}</span>`).join('')}</div>`;
   else if (a.legacy || (a.installed && a.updatable && a.latest))
-    extra = `<div class="meta">${a.legacy ? `<span class="pill gold"><i class="ti ti-archive"></i>Legacy</span>` : ''}${a.installed && a.latest && !a.legacy ? `<span class="tag">${esc(tf('latestV', a.latest))}</span>` : ''}</div>`;
+    extra = `<div class="meta">${a.legacy ? `<span class="pill gold"><i class="ti ti-archive"></i>${t('legacy')}</span>` : ''}${a.installed && a.latest && !a.legacy ? `<span class="tag">${esc(tf('latestV', a.latest))}</span>` : ''}</div>`;
   return `<div class="card app ${active ? 'active' : ''}" data-id="${a.id}">
     <div class="app-top"><div class="logo"><i class="ti ${a.icon}"></i></div><span class="st">${a.updatable && st === 'installed' ? `<span class="pill gold" style="margin-inline-end:6px">${t('updateAvail')}</span>` : ''}${pill(st)}</span>${a.custom && !active && st !== 'queued' ? `<button class="icon-btn tip" data-tip="${t('removeFromList')}" style="height:24px;min-width:24px;padding:0;margin-inline-start:4px" onclick="removeCustom('${a.id}')"><i class="ti ti-x" style="font-size:14px"></i></button>` : ''}</div>
     <div style="min-width:0"><h3 title="${esc(a.name)}"><bdi>${esc(a.name)}</bdi></h3><p>${esc(t('desc')[a.id] || (a.custom ? 'winget · ' + a.src : ''))}</p></div>
@@ -329,7 +329,7 @@ export function pgDrivers() {
     const key = 'wu-' + w.id, st = jobState(key, false), j = S.jobs[key];
     const right = ['download', 'install'].includes(st) ? progHTML(j) : st === 'queued' ? pill('queued')
       : `${st === 'failed' ? `<span class="pill fail tip" data-tip="${esc(j?.error || '')}">${t('failed')}</span>` : ''}<button class="btn sm pri" onclick="wuInstall('${w.id}')"><i class="ti ti-download"></i>${st === 'failed' ? t('retry') : t('install')}</button>`;
-    return `<div class="li"><div class="logo"><i class="ti ti-brand-windows"></i></div><div class="t"><h4 title="${esc(w.title)}">${esc(w.title)}</h4><p>${esc(w.class || 'Driver')} · ${fmtMb(w.sizeMb || 1)}</p></div>${right}</div>`;
+    return `<div class="li"><div class="logo"><i class="ti ti-brand-windows"></i></div><div class="t"><h4 title="${esc(w.title)}">${esc(w.title)}</h4><p>${esc(w.class || t('driver'))} · ${fmtMb(w.sizeMb || 1)}</p></div>${right}</div>`;
   };
   const d = S.drv;
   return `<div class="fade"><div class="head"><div><div class="eyebrow">${t('drvEy')}</div><h1>${t('drvH')}</h1><p class="lead">${t('drvL')}</p></div>
