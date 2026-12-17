@@ -4,6 +4,11 @@ Notable changes to D7M Services. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-17
+
+### Added
+- **Windows tweaks:** "No grouping in folders" sets Group by to None in every folder, including Downloads, which Windows groups by date. Icon sizes, sorting and columns stay as they are, and turning it off brings the old grouping back.
+
 ## [1.0.3] - 2026-12-17
 
 ### Changed
@@ -77,7 +82,8 @@ First public release.
 - **Looks:** light and dark themes, and a light mode that turns itself on for older PCs.
 - **Automatic updates** from GitHub releases. Every download is checked against GitHub's SHA-256, and the update installs when you close the app. You can choose *Automatic*, *Notify only* or *Off*.
 
-[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/iYsood/setup_new_pc/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.4
 [1.0.3]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.3
 [1.0.2]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.2
 [1.0.1]: https://github.com/iYsood/setup_new_pc/releases/tag/v1.0.1

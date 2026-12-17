@@ -388,6 +388,10 @@
    "Vista compacta",
    "Menos espacio entre archivos"
   ],
+  "noGrouping": [
+   "Sin agrupar en las carpetas",
+   "Pone «Agrupar por» en Ninguno en todas partes, también en Descargas"
+  ],
   "hideSearch": [
    "Ocultar la búsqueda de la barra de tareas",
    "Quita el cuadro de búsqueda; pulsa Win y escribe"

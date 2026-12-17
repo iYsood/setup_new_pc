@@ -385,6 +385,10 @@
    "Affichage compact",
    "Moins d’espace entre les fichiers"
   ],
+  "noGrouping": [
+   "Aucun regroupement dans les dossiers",
+   "Règle « Regrouper par » sur Aucun partout, y compris Téléchargements"
+  ],
   "hideSearch": [
    "Masquer la recherche dans la barre des tâches",
    "Retire la zone de recherche ; appuyez sur Win et tapez"

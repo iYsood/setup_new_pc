@@ -361,6 +361,10 @@
    "Sıkışık görünüm",
    "Dosyalar arasında daha az boşluk"
   ],
+  "noGrouping": [
+   "Klasörlerde gruplama yok",
+   "Gruplandırma ölçütünü İndirilenler dahil her yerde Yok yapar"
+  ],
   "hideSearch": [
    "Görev çubuğunda aramayı gizle",
    "Arama kutusunu kaldırır; Win’e basıp yazın"

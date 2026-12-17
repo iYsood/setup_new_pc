@@ -67,6 +67,7 @@ public static class Tweaks
             on => { foreach (var n in new[] { "ShowRecent", "ShowFrequent" }) if (on) SetDword(U, @"Software\Microsoft\Windows\CurrentVersion\Explorer", n, 0); else DelValue(U, @"Software\Microsoft\Windows\CurrentVersion\Explorer", n); }, Explorer: true),
         Dw("fullPath", "explorer", U, @"Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState", "FullPath", 1, 0, explorer: true),
         Dw("compact", "explorer", U, Adv, "UseCompactMode", 1, 0, explorer: true),
+        new("noGrouping", "explorer", () => FolderGrouping.IsOn(U), on => FolderGrouping.Set(U, M, on), Explorer: true),
 
         // Taskbar and Start
         new("taskbarLeft", "taskbar", () => GetDword(U, Adv, "TaskbarAl") == 0, on => SetDword(U, Adv, "TaskbarAl", on ? 0 : 1)),
@@ -158,6 +159,8 @@ public static class Tweaks
     public static void RestartExplorer()
     {
         foreach (var p in System.Diagnostics.Process.GetProcessesByName("explorer")) { try { p.Kill(); } catch { } }
+        // Windows open until now may have saved their grouping again after the switch was turned on.
+        try { if (FolderGrouping.IsOn(U)) FolderGrouping.ClearSaved(U); } catch (Exception ex) { Log.Warn($"Folder grouping: {ex.Message}"); }
         Thread.Sleep(800);
         if (System.Diagnostics.Process.GetProcessesByName("explorer").Length == 0)
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true });

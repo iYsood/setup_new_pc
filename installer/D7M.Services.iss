@@ -2,7 +2,7 @@
 ; Build: powershell -File build.ps1   (publishes the app, then compiles this script)
 
 #ifndef AppVersion
-  #define AppVersion "1.0.3"
+  #define AppVersion "1.0.4"
 #endif
 
 [Setup]

@@ -184,11 +184,11 @@ Meanwhile D7M keeps the PC awake and restarts it when an installer asks. It cont
 
 <img src="docs/images/tweaks-light.png" width="860" alt="The Windows tweaks page: a find box, a button per group, and the groups as cards in two columns with a switch per setting">
 
-38 reversible switches in seven groups. The groups sit side by side as cards, each showing how many of its settings are on. Find a setting by name, or pick a group at the top to see only that one:
+39 reversible switches in seven groups. The groups sit side by side as cards, each showing how many of its settings are on. Find a setting by name, or pick a group at the top to see only that one:
 
 | Group | Examples |
 |---|---|
-| File Explorer | file extensions, hidden files, classic right-click menu, open to This PC, full path in the title bar |
+| File Explorer | file extensions, hidden files, classic right-click menu, open to This PC, full path in the title bar, no grouping in any folder |
 | Taskbar and Start | taskbar on the left, hide search, Task View and widgets, End task, seconds in the clock, no recommendations or web results |
 | Look | dark mode, no transparency, accent color on title bars |
 | Privacy | no ads and suggestions, no advertising ID, required diagnostic data only, hide Copilot, no Recall snapshots |
@@ -243,7 +243,7 @@ The French, Spanish, Turkish and Urdu translations are machine translated, so co
 **Requirements:** .NET 10 SDK, Node.js 20+ (builds the UI), and Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.3
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.4
 ```
 
 `build.ps1` runs the unit tests, then puts the installer, the x64 and ARM64 portable exes, and both Linux tarballs in `dist/`. Options:

@@ -364,6 +364,10 @@
    "Compact view",
    "Less space between files, more fits on screen"
   ],
+  "noGrouping": [
+   "No grouping in folders",
+   "Sets Group by to None everywhere, including Downloads"
+  ],
   "hideSearch": [
    "Hide search on the taskbar",
    "Removes the search box; press Win and type instead"
